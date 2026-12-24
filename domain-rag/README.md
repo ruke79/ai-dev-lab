@@ -23,7 +23,7 @@ domain-analysis/*.md ─────┐
                           ├─▶ ingest_app :8101 ──▶ PostgreSQL + pgvector (drag.*) ◀── query_app :8102 ◀── 画面 · API
 player.rag_*_docs ビュー ─┘        │                                                      │
         ▲                          └────────────▶ model-serving :8000 ◀───────────────────┤
- python3 -m domain_rag.player                player_app :8103 ◀── 定型照会 ───────────┤
+ python -m domain_rag.player                player_app :8103 ◀── 定型照会 ───────────┤
                                                                                     Ollama :11434
 ```
 
@@ -125,7 +125,7 @@ uvicorn domain_rag.review_app:app --port 8104
 - **金額はリクエストから受け取りません。** 商品の価格で請求します。
 - **同じリクエストが 2 回来ても請求は 1 回だけです**(`Idempotency-Key`、ゲートウェイには請求番号 `tx-<id>`)。
 - **同時に 2 回押しても成立するのは 1 つだけです** — 処理中の決済 · 有効な所有権は商品ごとに 1 つ(部分ユニークインデックス)。
-- **成否がわからない決済を失敗として記録しません。** pending のままにし、`confirm` · `python3 -m domain_rag.player reconcile` がゲートウェイに問い合わせて整理します。
+- **成否がわからない決済を失敗として記録しません。** pending のままにし、`confirm` · `python -m domain_rag.player reconcile` がゲートウェイに問い合わせて整理します。
 - ゲートウェイの呼び出しは DB トランザクションの外で、完了の記録と所有権付与は 1 つのトランザクションで行います。
 - 停止 · 退会したアカウントは購入できません。サブスクリプション · ウォレットチャージはここでは販売しません。
 - player_app の DB アカウントは、決済の `status`、所有権の `revoked_at` だけを更新でき、削除はできません。
@@ -140,102 +140,16 @@ uvicorn domain_rag.payment_sandbox:app --port 8105
 curl -X POST localhost:8103/api/player/purchases -H 'Content-Type: application/json' -H 'User-Role: PLAYER' -H 'User-Id: 4' -H 'Idempotency-Key: demo-0001' -d '{"storeItemId":1,"paymentMethod":"credit_card"}'
 ```
 
-## 事前の環境準備
-
-Ubuntu 22.04 / 24.04 を例にします(他の OS では同等のパッケージを入れてください)。入っているものは飛ばして構いません。
-
-**① Python 3.11 以上 · git**
-
-```bash
-python3 --version
-```
-
-3.11 以上が出れば(Ubuntu 24.04 は 3.12)、venv と pip だけ入れます。
-
-```bash
-sudo apt update && sudo apt install -y python3 python3-venv python3-pip git
-```
-
-3.10 以下の場合(Ubuntu 22.04 など)は 3.11 を追加し、以降の `python3` を `python3.11` に読み替えます。
-
-```bash
-sudo add-apt-repository -y ppa:deadsnakes/ppa && sudo apt update && sudo apt install -y python3.11 python3.11-venv
-```
-
-**② Docker(PostgreSQL + pgvector 用)**
-
-```bash
-sudo apt install -y docker.io docker-compose-v2
-```
-
-```bash
-sudo usermod -aG docker $USER
-```
-
-グループの変更は、ログインし直すと有効になります(それまでは `sudo docker ...`)。
-
-```bash
-docker compose version
-```
-
-**③ PostgreSQL + pgvector を起動**(リポジトリのルートで)
-
-```bash
-docker compose up -d
-```
-
-```bash
-docker compose ps
-```
-
-`rag-pgvector` が `healthy` になれば、データベース `rag` が `localhost:5432` で使えます。
-
-**④ psql クライアント**(任意 — なければ `docker exec -i rag-pgvector psql ...` を使います)
-
-```bash
-sudo apt install -y postgresql-client
-```
-
-**⑤ Ollama(回答用の LLM · 埋め込み)**
-
-```bash
-curl -fsSL https://ollama.com/install.sh | sh
-```
-
-```bash
-ollama pull qwen3:14b
-```
-
-```bash
-ollama pull bge-m3
-```
-
-GPU がない、または動作確認だけなら Ollama は省略できます — model-serving をテスト用バックエンドで起動します([RUNBOOK.md](RUNBOOK.md) 2 節)。
-
-**⑥ Python の依存パッケージ**
-
-```bash
-cd domain-rag && python3 -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt
-```
-
-```bash
-cd model-serving && python3 -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt
-```
-
-**⑦ 設計ドキュメント**
-
-```bash
-git clone https://github.com/ruke79/domain-analysis ~/domain-analysis
-```
-
-> 上のインストールコマンドは Ubuntu の標準的な手順を書いたもので、この README の作成環境(Docker · Ollama なし)では実行して確かめていません。
-
 ## 実行
 
-前提: 上の「事前の環境準備」が済んでいること(PostgreSQL が起動していないと最初のコマンドが接続エラーになります)。
+必要なもの: Python 3.11+ · PostgreSQL + pgvector(`docker compose up -d`、リポジトリのルート) · model-serving · Ollama · 隣に domain-analysis のクローン。
 
 ```bash
-python3 -m domain_rag.player migrate --sample
+cd domain-rag && python -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt
+```
+
+```bash
+python -m domain_rag.player migrate --sample
 ```
 
 ```bash
