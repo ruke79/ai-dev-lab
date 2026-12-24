@@ -111,6 +111,10 @@ DR_DOMAIN_ANALYSIS_DIR=$HOME/domain-analysis uvicorn domain_rag.ingest_app:app -
 
 インデックスサービスは初回の起動時に `drag` スキーマを作成します。そのあとで読み取り用アカウントを作成します。
 
+> **注意**: 次のコマンドは、インデックスサービスのログに `Application startup complete` が出てから実行します。
+> 先に実行すると `ERROR:  schema "drag" does not exist` で止まります(アカウントは作成済みで、権限だけが付いていない状態)。
+> その場合はインデックスサービスを起動してから同じコマンドをもう一度実行します — 何度実行しても構いません。最後に `GRANT` が出れば完了です。
+
 ```bash
 docker exec -i rag-pgvector psql -U postgres -d rag -v reader_password='<決めた値>' < domain_rag/sql/reader_role.sql
 ```
