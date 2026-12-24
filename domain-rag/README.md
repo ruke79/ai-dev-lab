@@ -71,8 +71,10 @@ player.rag_*_docs ビュー ─┘        │                                   
 - 障害: 照会を選ぶモデルが落ちたら `degraded: router`、player_app が落ちたら `degraded: lookup` — どちらもドキュメントだけで答えます。
 
 ```bash
-psql -h localhost -U postgres -d rag -v service_password=player_service -f domain_rag/sql/player_service_role.sql
+docker exec -i rag-pgvector psql -U postgres -d rag -v service_password=player_service < domain_rag/sql/player_service_role.sql
 ```
+
+ホストに `psql` があり、DB が Docker でない場合は `psql -h localhost -U postgres -d rag -v service_password=player_service -f domain_rag/sql/player_service_role.sql`。
 
 ```bash
 DR_DB_URL=postgresql://player_service:player_service@localhost:5432/rag uvicorn domain_rag.player_app:app --port 8103
@@ -152,6 +154,9 @@ cd domain-rag && python -m venv .venv && . .venv/bin/activate && pip install -r 
 python -m domain_rag.player migrate --sample
 ```
 
+`DR_DOMAIN_ANALYSIS_DIR` には domain-analysis を**実際にクローンした場所**を指定します(違うとそのソースは `(読み取り失敗)` でスキップされます)。
+インデックス作成の前に model-serving(8000)を起動しておきます — 落ちていると 503 が返ります([RUNBOOK.md](RUNBOOK.md) 2 節)。
+
 ```bash
 DR_DOMAIN_ANALYSIS_DIR=$HOME/domain-analysis uvicorn domain_rag.ingest_app:app --port 8101
 ```
@@ -161,8 +166,13 @@ curl -X POST localhost:8101/api/admin/ingest
 ```
 
 ```bash
-psql -h localhost -U postgres -d rag -v reader_password=drag_reader -f domain_rag/sql/reader_role.sql
+docker exec -i rag-pgvector psql -U postgres -d rag -v reader_password=drag_reader < domain_rag/sql/reader_role.sql
 ```
+
+ホストに `psql` があり、DB が Docker でない場合は `psql -h localhost -U postgres -d rag -v reader_password=drag_reader -f domain_rag/sql/reader_role.sql`。
+
+> **注意**: 上のインデックスサービスのログに `Application startup complete` が出てから実行します。先に実行すると
+> `ERROR:  schema "drag" does not exist` で止まります — その場合は同じコマンドをもう一度実行します。
 
 ```bash
 DR_DB_URL=postgresql://drag_reader:drag_reader@localhost:5432/rag uvicorn domain_rag.query_app:app --port 8102
@@ -195,7 +205,7 @@ DR_TEST_DB_URL=postgresql://postgres:postgres@localhost:5432/rag_test python -m 
 
 ## 検証状況 (2026-12-24)
 
-- pytest 37 件が成功(単体 12 + 実際の PostgreSQL 16 · pgvector 25)。
+- pytest 38 件が成功(単体 12 + 実際の PostgreSQL 16 · pgvector 25)。
 - 実際の domain-analysis(コミット `2c49cae`)で起動して確認したもの: ドキュメント 23 件(チャンク 180) + ビュー 15 行のインデックス作成、読み取り専用アカウント、CS ロールでのみ通報事例が見えること、
   定型照会(CS のみ · ロールなしでは 403)、プロセスを実際に落として起動し直した復旧(model-serving · LLM · DB · player_app)、
   通報審査画面での提案 → 判定 → その判定が事例としてインデックスされること(Chromium)、

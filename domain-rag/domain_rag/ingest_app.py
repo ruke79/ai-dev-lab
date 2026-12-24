@@ -14,7 +14,7 @@ from fastapi import FastAPI, Header, HTTPException
 
 from . import db
 from .config import Settings, load_sources, roles_from_header
-from .ingest import AlreadyRunning, Ingestor, UnknownSource
+from .ingest import AlreadyRunning, Ingestor, UnknownSource, ModelServingDown
 from .upstream import ModelServing
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s — %(message)s")
@@ -52,6 +52,8 @@ def create_app(settings: Settings | None = None, *, ingestor: Ingestor | None = 
             raise HTTPException(status_code=409, detail="ingest already running") from None
         except UnknownSource:
             raise HTTPException(status_code=404, detail="unknown source") from None
+        except ModelServingDown:
+            raise HTTPException(status_code=503, detail="model-serving に接続できない。起動しているか、DR_MODEL_SERVING_URL を確認する") from None
 
     @app.get("/api/admin/index/stats")
     def stats(user_role: Annotated[str | None, Header()] = None, user_id: Annotated[str | None, Header()] = None,
