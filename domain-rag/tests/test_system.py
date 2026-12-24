@@ -13,7 +13,7 @@ from fastapi.testclient import TestClient
 from domain_rag import db
 from domain_rag.answer import Answerer
 from domain_rag.config import Settings, Source
-from domain_rag.ingest import Ingestor
+from domain_rag.ingest import Ingestor, ModelServingDown
 from domain_rag.ingest_app import create_app as ingest_app
 from domain_rag.query_app import create_app as query_app
 from domain_rag.player_app import create_app as player_app
@@ -233,7 +233,7 @@ def test_ingest_failures_keep_old_index_and_retry(env):
         c.commit()
     # model-serving が丸ごと落ちた — 実行は止まり、インデックスはそのまま。「実行中」の印は残らない。
     env.ms.down = True
-    with pytest.raises(Down):
+    with pytest.raises(ModelServingDown):
         env.ingestor.run()
     env.ms.down = False
     # 1文書の埋め込みだけが失敗 — その文書の古いインデックスを保ち、次回の実行でやり直す。
@@ -688,3 +688,17 @@ def test_refund_revokes_without_deleting(env):
     assert env.player_client.post("/api/player/transactions/99999/refund", json=body, headers=staff).status_code == 404
     assert buy(env, item, key="key-again-001").status_code == 201                                   # 返金後は買い直せる
     assert rows(env, "SELECT count(*) FROM player.entitlements WHERE player_id = 4 AND store_item_id = %s", item) == [(2,)]
+
+
+def test_ingest_api_says_why_when_model_serving_is_down(env):
+    """model-serving が落ちていれば、インデックス作成は理由を付けて 503 を返す(インデックスはそのまま)"""
+    from domain_rag.ingest_app import create_app as ingest_app
+    env.ingestor.run()
+    before = env.ingestor.stats()
+    env.ms.down = True
+    client = TestClient(ingest_app(env.s, ingestor=env.ingestor))
+    r = client.post("/api/admin/ingest")
+    assert r.status_code == 503 and "model-serving" in r.json()["detail"]
+    assert env.ingestor.stats() == before
+    env.ms.down = False
+    assert client.post("/api/admin/ingest").status_code == 200

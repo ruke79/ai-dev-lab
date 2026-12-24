@@ -23,6 +23,10 @@ from .upstream import ModelServing
 log = logging.getLogger(__name__)
 
 
+class ModelServingDown(RuntimeError):
+    """model-serving に接続できない — 埋め込みを作れないので、何も始めない。"""
+
+
 class AlreadyRunning(RuntimeError):
     pass
 
@@ -62,6 +66,11 @@ class Ingestor:
             picked = [s for s in self._sources if only is None or s.name == only]
             if only is not None and not picked:
                 raise UnknownSource(only)
+            # 先に model-serving を確かめる — 途中で気づいて 500 になるより、始める前に理由を返す。
+            try:
+                self._ms.model()
+            except Exception as e:  # noqa: BLE001
+                raise ModelServingDown() from e
             return [asdict(self._source(s)) for s in picked]
         finally:
             self._lock.release()
