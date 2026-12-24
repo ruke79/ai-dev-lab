@@ -69,6 +69,15 @@ uvicorn app.main:app --port 8000
 ollama pull qwen3:14b
 ```
 
+すでに別のモデルがある場合は、それを指定できます。まず名前を確認します:
+
+```bash
+curl -s localhost:11434/api/tags
+```
+
+クエリサービス(8102)と審査アシスト(8104)を起動するコマンドと**同じ行の先頭に** `DR_LLM_MODEL=<一覧にある名前>` を付けます(例: `DR_LLM_MODEL=gemma4:12b`)。
+別の行に書いただけでは、`export` しない限りサービスに渡りません。指定したモデルが Ollama にないと 404 になり、回答は `degraded: [llm]` になります。
+
 Ollama がなくても検索(`/api/rag/search`)とインデックス作成は動きます。回答は `degraded: [llm]` になります。
 
 **⑤ 設計ドキュメント**
@@ -133,6 +142,8 @@ DR_DB_URL=postgresql://player_service:<値>@localhost:5432/rag uvicorn domain_ra
 uvicorn domain_rag.review_app:app --port 8104
 ```
 
+`qwen3:14b` 以外のモデルを使う場合は、上の 8102 と 8104 のコマンドの先頭に `DR_LLM_MODEL=<モデル名>` を付けます(2 節 ④)。
+
 > **注意**: インデックス作成の前に、model-serving(8000)が起動していることを確認します(`curl localhost:8000/health`)。
 > 落ちていると 503 が返り、何もインデックスされません(起動手順は 2 節 ③)。ソースの `failed` に `(読み取り失敗)` が出た場合は
 > `DR_DOMAIN_ANALYSIS_DIR` が実際のクローン先を指しているかを確認します。
@@ -166,6 +177,7 @@ curl -s -X POST localhost:8102/api/rag/ask -H 'Content-Type: application/json' -
 |---|---|---|---|
 | 回答の `degraded: [embedding, rerank]` | model-serving に到達できない | `curl localhost:8000/health` | model-serving を再起動。30 秒後に試行呼び出し 3 回が成功すれば自動的に復帰 |
 | `degraded: [llm]` · 審査の `LLM_UNAVAILABLE` | Ollama に到達できない、または遅い | `curl localhost:11434/api/tags` | Ollama を再起動 · モデルのロードを確認。`DR_LLM_TIMEOUT_S` |
+| 同上で、クエリのログに `404 Not Found ... /api/chat` | 指定したモデルが Ollama にない | `curl localhost:11434/api/tags` の一覧 | `DR_LLM_MODEL` を一覧にある名前にして 8102 · 8104 を再起動、または `ollama pull` |
 | `degraded: [lookup]` | player サービスの障害 | `curl localhost:8103/health` · player のログ | player を再起動。その間、回答はドキュメントだけで返される |
 | `degraded: [router]` | 照会を選ぶ LLM の呼び出しに失敗 | Ollama と同じ | 上と同じ |
 | クエリ 503 | インデックスを読めない(DB) | `pg_isready` · クエリのログ | DB を復旧。サービスの再起動は不要 |
