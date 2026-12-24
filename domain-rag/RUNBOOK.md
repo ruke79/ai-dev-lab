@@ -299,4 +299,4 @@ python3 -I ops/tools/rag-eval.py compare build/rag-eval/run-<A>.jsonl build/rag-
 - 決済ゲートウェイの契約(`payment_sandbox.py`)はこのリポジトリが決めたものです。実際のゲートウェイに合わせて `upstream.PaymentGateway` を書き換える必要があります。
 - サブスクリプション · ウォレットチャージは販売しません。部分返金 · 返金期限のポリシーがありません。
 - 措置の執行(利用停止)と異議申し立てがありません。
-- 実際の埋め込みモデル · LLM で確認した品質の数値がありません。
+- 実際の埋め込みモデルで測った検索品質の数値がありません。実際の LLM での評価は、設計ドキュメントの 13 問だけです([README.md](README.md) の「検証状況」)。
