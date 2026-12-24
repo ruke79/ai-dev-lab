@@ -71,7 +71,7 @@ player.rag_*_docs ビュー ─┘        │                                   
 - 障害: 照会を選ぶモデルが落ちたら `degraded: router`、player_app が落ちたら `degraded: lookup` — どちらもドキュメントだけで答えます。
 
 ```bash
-psql -d rag -v service_password=player_service -f domain_rag/sql/player_service_role.sql
+psql -h localhost -U postgres -d rag -v service_password=player_service -f domain_rag/sql/player_service_role.sql
 ```
 
 ```bash
@@ -161,7 +161,7 @@ curl -X POST localhost:8101/api/admin/ingest
 ```
 
 ```bash
-psql -d rag -v reader_password=drag_reader -f domain_rag/sql/reader_role.sql
+psql -h localhost -U postgres -d rag -v reader_password=drag_reader -f domain_rag/sql/reader_role.sql
 ```
 
 ```bash

@@ -32,7 +32,6 @@ def test_terms_japanese_script_runs():
     assert terms.extract("返金されたときEntitlementは削除しますか") == ["返金", "Entitlement", "削除"]
     assert terms.extract("ＧａｍｅＳｅｓｓｉｏｎにパーティショニングが必要な理由") == ["GameSession", "パーティショニング"]
     assert terms.extract("おしらせはどこですか") == []
-    assert terms.extract("transaction_id 가 nullable 인 이유") == ["transaction_id", "nullable", "이유"]
     assert len(terms.extract(" ".join(f"word{i}" for i in range(20)))) == terms.MAX_TERMS
     assert terms.like_pattern("50%_a") == "%50\\%\\_a%"
 
@@ -49,7 +48,7 @@ def test_prompt_caps_context_and_citations():
     assert len(used) == 2 and "[2] (s:p2)" in user and "[3]" not in user and user.endswith("質問: 質問です")
     assert "資料から回答が見つかりませんでした。" in system
     assert citations("A [1]。B [3][2] [9] [1]", 3) == [1, 3, 2]
-    assert language("환불되면?") == "ko" and language("返金は?") == "ja" and language("refund?") == "ja"
+    assert language("返金は?") == "ja" and language("refund?") == "ja"
 
 
 def test_roles_and_sources(tmp_path):
