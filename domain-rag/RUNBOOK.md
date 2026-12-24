@@ -20,7 +20,76 @@
 
 依存関係: クエリ → DB · model-serving · Ollama · player。審査アシスト → player · クエリ · Ollama。player → DB · 決済ゲートウェイ。
 
-## 2. 初回の起動
+## 2. 起動前の準備
+
+サービスより先に、DB と周辺を用意します。ここを飛ばすと `migrate` が `Connection refused` / `PoolTimeout` で止まります。
+
+**① Python 環境**(`domain-rag/` で)
+
+```bash
+python3 -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt
+```
+
+**② PostgreSQL + pgvector**(リポジトリのルートで)。データベース `rag` が `localhost:5432` にできます。
+
+```bash
+docker compose up -d
+```
+
+```bash
+docker compose ps
+```
+
+`rag-pgvector` が `healthy` になってから次へ進みます。すでに別の PostgreSQL を使う場合は、pgvector 拡張が入っていること、
+データベースがあることを確認し、接続先を `DR_DB_URL` で渡します(デフォルト `postgresql://postgres:postgres@localhost:5432/rag`)。
+5432 番が使用中なら `RAG_DB_PORT=5433 docker compose up -d` とし、`DR_DB_URL` のポートも合わせます。
+最初のマイグレーションは `vector` · `pg_trgm` 拡張を作るため、スーパーユーザー(`postgres`)で実行します。
+
+**③ model-serving**(`model-serving/` で、別のターミナル)
+
+```bash
+python3 -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt
+```
+
+GPU · モデルなしで動作だけ確認する場合(テスト用バックエンド — 検索品質は出ません):
+
+```bash
+MS_EMBED_BACKEND=hash MS_RERANK_BACKEND=lexical uvicorn app.main:app --port 8000
+```
+
+実際のモデルを使う場合は Ollama に `bge-m3` を入れ、リランク用に `pip install -r requirements-gpu.txt` をしてから:
+
+```bash
+uvicorn app.main:app --port 8000
+```
+
+**④ Ollama**(回答 · 照会の振り分け · 審査の提案に使う LLM)。モデル名は `DR_LLM_MODEL`(デフォルト `qwen3:14b`)。
+
+```bash
+ollama pull qwen3:14b
+```
+
+Ollama がなくても検索(`/api/rag/search`)とインデックス作成は動きます。回答は `degraded: [llm]` になります。
+
+**⑤ 設計ドキュメント**
+
+```bash
+git clone https://github.com/ruke79/domain-analysis ~/domain-analysis
+```
+
+**⑥ 決済ゲートウェイのスタブ**(購入 API を試す場合のみ、`domain-rag/` で)
+
+```bash
+uvicorn domain_rag.payment_sandbox:app --port 8105
+```
+
+以降のコマンドはすべて `domain-rag/` で、venv を有効にして実行します。`psql` はホストにクライアントがなければコンテナのものを使います:
+
+```bash
+docker exec -i rag-pgvector psql -U postgres -d rag -v service_password='<決めた値>' < domain_rag/sql/player_service_role.sql
+```
+
+## 3. 初回の起動
 
 順序を守ります(スキーマ → アカウント → サービス → インデックス作成)。
 
@@ -31,17 +100,17 @@ python -m domain_rag.player migrate --sample
 `--sample` は架空のサンプルデータです。本番 DB には付けません。
 
 ```bash
-psql -d rag -v service_password='<決めた値>' -f domain_rag/sql/player_service_role.sql
+psql -h localhost -U postgres -d rag -v service_password='<決めた値>' -f domain_rag/sql/player_service_role.sql
 ```
 
 ```bash
-DR_DOMAIN_ANALYSIS_DIR=/path/to/domain-analysis uvicorn domain_rag.ingest_app:app --port 8101
+DR_DOMAIN_ANALYSIS_DIR=$HOME/domain-analysis uvicorn domain_rag.ingest_app:app --port 8101
 ```
 
 インデックスサービスは初回の起動時に `drag` スキーマを作成します。そのあとで読み取り用アカウントを作成します。
 
 ```bash
-psql -d rag -v reader_password='<決めた値>' -f domain_rag/sql/reader_role.sql
+psql -h localhost -U postgres -d rag -v reader_password='<決めた値>' -f domain_rag/sql/reader_role.sql
 ```
 
 ```bash
@@ -63,7 +132,7 @@ curl -X POST localhost:8101/api/admin/ingest
 パスワードには、ドキュメントの例(`drag_reader` など)をそのまま使わないでください。8101 · 8103 · 8104 は外部に公開しません — `User-Role` · `User-Id` ヘッダーは
 ゲートウェイが認証したあとに付ける値であり、サービスはそのヘッダーをそのまま信頼します。
 
-## 3. 正常性の確認
+## 4. 正常性の確認
 
 ```bash
 for p in 8000 8101 8102 8103 8104; do curl -s -o /dev/null -w "$p %{http_code}\n" localhost:$p/health; done
@@ -77,9 +146,9 @@ curl -s localhost:8101/api/admin/index/stats
 curl -s -X POST localhost:8102/api/rag/ask -H 'Content-Type: application/json' -d '{"question":"返金されたときEntitlementは削除しますか"}'
 ```
 
-正常: `degraded` が空のリスト、`sources` が 1 件以上、回答に `[1]` のような引用がある。`degraded` に何か入っていれば 4 節へ。
+正常: `degraded` が空のリスト、`sources` が 1 件以上、回答に `[1]` のような引用がある。`degraded` に何か入っていれば 5 節へ。
 
-## 4. 症状別の対応
+## 5. 症状別の対応
 
 | 症状 | 意味 | 確認 | 措置 |
 |---|---|---|---|
@@ -92,7 +161,7 @@ curl -s -X POST localhost:8102/api/rag/ask -H 'Content-Type: application/json' -
 | インデックス作成結果の `failed` にドキュメントがある | そのドキュメントの埋め込みに失敗 | インデックスのログ | 原因を解消してからインデックス作成を再実行 — 古いインデックスは残っている |
 | インデックス作成結果に `(読み取り失敗)` | フォルダーがない、またはビューの照会に失敗 | `DR_DOMAIN_ANALYSIS_DIR`、DB の権限 | 直してから再実行。そのソースのインデックスは消えていない |
 | インデックス作成 409 | すでに実行中 | — | 終わるのを待つ |
-| 購入が 202 のまま残る | ゲートウェイの応答を受け取れなかった | 5 節 | 5 節 |
+| 購入が 202 のまま残る | ゲートウェイの応答を受け取れなかった | 6 節 | 6 節 |
 | 返金 503 | ゲートウェイに到達できない | ゲートウェイの状態 | 復旧後に再リクエスト。何も変更されていない |
 | 審査の提案の `NO_PRECEDENT` | 類似の判定事例がない | `gns-reports` のインデックス | 正常な場合もある。人が判断する |
 | 判定したのに事例に出てこない | インデックス作成を再実行していない | — | `curl -X POST 'localhost:8101/api/admin/ingest?source=gns-reports'` |
@@ -100,7 +169,7 @@ curl -s -X POST localhost:8102/api/rag/ask -H 'Content-Type: application/json' -
 サーキットブレーカー: 直近 20 回のうち 10 回以上を観測し、その半分以上が失敗すると 30 秒間呼び出しません。そのあと試行呼び出し 3 回がすべて成功すれば閉じます。
 再起動するとブレーカーの状態は初期化されます。
 
-## 5. 決済 — pending の整理
+## 6. 決済 — pending の整理
 
 購入は ① pending を記録 → ② ゲートウェイに請求 → ③ 完了 + 所有権付与。② の応答を受け取れなかった場合は、**失敗として記録せず** pending のままにします
 (請求されている可能性があります)。pending の間は同じ商品を再度購入できません(409 `PURCHASE_IN_PROGRESS`)。
@@ -136,7 +205,7 @@ curl -X POST localhost:8103/api/player/transactions/<id>/refund -H 'Content-Type
 ゲートウェイで返金 → `status=refunded` + 所有権の `revoked_at`。所有権の行は削除されません。ゲートウェイでの返金は成功したのに DB への記録前に
 落ちた場合は、同じリクエストをもう一度送ります(同じ番号の返金は 1 回しか行われません)。
 
-## 6. 定期作業
+## 7. 定期作業
 
 | 何を | 周期 | コマンド |
 |---|---|---|
@@ -146,14 +215,14 @@ curl -X POST localhost:8103/api/player/transactions/<id>/refund -H 'Content-Type
 | 審査の一致率 | 週 1 回 | `GET /api/review/stats?days=7` — 低すぎる、または 100% に近い場合は調べる |
 | 検索の評価 | モデル · チャンクの設定を変えるとき | `ops/tools/rag-eval.py run ops/rag-eval/golden-*.jsonl` |
 
-## 7. デプロイ · ロールバック
+## 8. デプロイ · ロールバック
 
 - スキーマの変更は `sql/<スキーマ>/NNN_*.sql` を追加します。適用済みのファイルは書き換えません(`schema_migrations` に名前で記録されます)。
 - 順序: `player migrate` → アカウント SQL の再実行(権限が増えている可能性があります) → サービスの再起動。マイグレーションには元に戻すスクリプトがありません — 元に戻す場合は新しい番号で書きます。
 - 埋め込みモデルを変えるとドキュメントのハッシュが変わり、次回のインデックス作成ですべて入れ直します。次元が変わる場合は `drag` スキーマを作り直す必要があります。
 - インデックスは捨てても構いません(元データから作り直せます)。`player` · `review` スキーマは元データです — バックアップ対象。
 
-## 8. 記録
+## 9. 記録
 
 | ロガー | 何を | 注意 |
 |---|---|---|
@@ -162,7 +231,7 @@ curl -X POST localhost:8103/api/player/transactions/<id>/refund -H 'Content-Type
 
 どちらも stderr に出力されます。収集 · 保存期間は運用側で決めます。
 
-## 9. 既知の制限
+## 10. 既知の制限
 
 - 認証がありません。ヘッダーを付けるゲートウェイの背後でのみ使います。
 - 決済ゲートウェイの契約(`payment_sandbox.py`)はこのリポジトリが決めたものです。実際のゲートウェイに合わせて `upstream.PaymentGateway` を書き換える必要があります。

@@ -32,7 +32,7 @@
 <body>
 <header>
   <h1 data-t="title"></h1>
-  <select id="lang" style="width:auto" aria-label="Language"><option value="ja">日本語</option><option value="ko">한국어</option></select>
+  <select id="lang" style="width:auto" aria-label="Language"><option value="ja">日本語</option></select>
 </header>
 <main>
   <p class="note" data-t="notice"></p>
@@ -52,13 +52,9 @@ const T = {
         question: "質問", role: "ロール（ローカル検証用）", roleHint: "本番ではゲートウェイがログイン情報から付けます。空欄は全社公開の文書のみ。",
         ask: "質問する", search: "検索のみ", sources: "資料", working: "検索中…", failed: "処理できませんでした。", cited: "引用",
         degraded: d => `一部の機能が動いていない状態の結果です（${d}）。`, none: "該当する文書がありません。" },
-  ko: { title: "도메인 설계 · 데이터 검색", notice: "답은 아래 자료만 근거로 만듭니다. 반드시 인용한 곳 [n] 을 확인해 주세요. 자료에 없는 것은 '찾지 못했습니다' 라고 답합니다.",
-        question: "질문", role: "역할(로컬 검증용)", roleHint: "운영에서는 게이트웨이가 로그인 정보로 붙입니다. 비우면 모두에게 열린 문서만.",
-        ask: "질문하기", search: "검색만", sources: "자료", working: "찾는 중…", failed: "처리하지 못했습니다.", cited: "인용",
-        degraded: d => `일부 기능이 꺼진 채로 찾은 결과입니다(${d}).`, none: "맞는 문서가 없습니다." }
 };
 const $ = id => document.getElementById(id);
-let lang = localStorage.getItem("lang") === "ko" ? "ko" : "ja";
+let lang = "ja";
 function render() {
   document.documentElement.lang = lang;
   document.title = T[lang].title;

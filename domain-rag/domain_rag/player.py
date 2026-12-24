@@ -11,6 +11,8 @@ from __future__ import annotations
 
 import sys
 
+from psycopg_pool import PoolTimeout
+
 from . import db
 from .config import Settings
 
@@ -43,4 +45,9 @@ def main(argv: list[str]) -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:]))
+    try:
+        sys.exit(main(sys.argv[1:]))
+    except PoolTimeout:
+        print("PostgreSQL に接続できない。DB が起動しているか、DR_DB_URL が正しいかを確認する"
+              "(デフォルト: postgresql://postgres:postgres@localhost:5432/rag — RUNBOOK.md「起動前の準備」)。", file=sys.stderr)
+        sys.exit(1)
