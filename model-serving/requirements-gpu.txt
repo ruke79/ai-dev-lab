@@ -1,0 +1,4 @@
+# リランク(cross-encoder) · 埋め込みの直接実行(st)用。RTX 5070(Blackwell)には CUDA 12.8 ビルドの PyTorch が必要である —
+# 先に:  pip install torch --index-url https://download.pytorch.org/whl/cu128
+-r requirements.txt
+sentence-transformers>=3.0

@@ -1,0 +1,6 @@
+# domain-rag — インデックス作成 · 検索 · 回答(FastAPI)。埋め込み · リランクは ../model-serving を HTTP で呼ぶ。
+fastapi>=0.115,<1
+uvicorn[standard]>=0.30
+httpx>=0.27
+pydantic-settings>=2.4
+psycopg[binary,pool]>=3.2

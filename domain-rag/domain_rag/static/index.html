@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ドメイン設計・データ検索</title>
+<style>
+  :root { color-scheme: light dark; --line: #8884; --accent: #2563eb; }
+  body { font: 15px/1.6 system-ui, "Hiragino Sans", "Noto Sans JP", "Malgun Gothic", sans-serif; margin: 0; }
+  header { display: flex; gap: 1rem; align-items: center; padding: .75rem 1.25rem; border-bottom: 1px solid var(--line); }
+  header h1 { font-size: 1.05rem; margin: 0; flex: 1; }
+  main { max-width: 56rem; margin: 0 auto; padding: 1.25rem; }
+  textarea, select, input { font: inherit; width: 100%; box-sizing: border-box; padding: .5rem; border: 1px solid var(--line); border-radius: .4rem; background: transparent; color: inherit; }
+  textarea { min-height: 5rem; resize: vertical; }
+  label { display: block; margin: .75rem 0 .25rem; font-weight: 600; }
+  button { font: inherit; padding: .4rem .9rem; border: 1px solid var(--accent); border-radius: .4rem; background: var(--accent); color: #fff; cursor: pointer; }
+  button.ghost { background: none; color: inherit; border-color: var(--line); }
+  button:disabled { opacity: .5; cursor: progress; }
+  .note { font-size: .85rem; opacity: .75; margin: .4rem 0; }
+  .answer { white-space: pre-wrap; border: 1px solid var(--line); border-radius: .4rem; padding: .75rem; margin-top: 1rem; overflow-wrap: anywhere; }
+  .warn { color: #b45309; }
+  .error { color: #dc2626; }
+  ol { padding-left: 0; list-style: none; }
+  li { border: 1px solid var(--line); border-radius: .4rem; padding: .5rem .75rem; margin: .5rem 0; overflow-wrap: anywhere; }
+  li.cited { border-color: var(--accent); }
+  li small { opacity: .7; }
+  li p { margin: .3rem 0 0; white-space: pre-wrap; font-size: .9rem; }
+  .row { display: flex; gap: .75rem; flex-wrap: wrap; align-items: end; }
+  .row > div { flex: 1; min-width: 12rem; }
+</style>
+</head>
+<body>
+<header>
+  <h1 data-t="title"></h1>
+  <select id="lang" style="width:auto" aria-label="Language"><option value="ja">日本語</option><option value="ko">한국어</option></select>
+</header>
+<main>
+  <p class="note" data-t="notice"></p>
+  <label for="q" data-t="question"></label><textarea id="q" maxlength="1000"></textarea>
+  <div class="row">
+    <div><label for="role" data-t="role"></label><input id="role" placeholder="CS"><p class="note" data-t="roleHint"></p></div>
+    <div style="flex:0;white-space:nowrap"><button id="ask" data-t="ask"></button> <button id="search" class="ghost" data-t="search"></button></div>
+  </div>
+  <p id="status" class="note" aria-live="polite"></p>
+  <div id="answer" class="answer" hidden></div>
+  <h2 id="srcTitle" data-t="sources" hidden style="font-size:1rem;margin-top:1.25rem"></h2>
+  <ol id="sources"></ol>
+</main>
+<script>
+const T = {
+  ja: { title: "ドメイン設計・データ検索", notice: "回答は下の資料だけを根拠に作られます。必ず引用元 [n] を確認してください。資料にないことは「見つかりませんでした」と答えます。",
+        question: "質問", role: "ロール（ローカル検証用）", roleHint: "本番ではゲートウェイがログイン情報から付けます。空欄は全社公開の文書のみ。",
+        ask: "質問する", search: "検索のみ", sources: "資料", working: "検索中…", failed: "処理できませんでした。", cited: "引用",
+        degraded: d => `一部の機能が動いていない状態の結果です（${d}）。`, none: "該当する文書がありません。" },
+  ko: { title: "도메인 설계 · 데이터 검색", notice: "답은 아래 자료만 근거로 만듭니다. 반드시 인용한 곳 [n] 을 확인해 주세요. 자료에 없는 것은 '찾지 못했습니다' 라고 답합니다.",
+        question: "질문", role: "역할(로컬 검증용)", roleHint: "운영에서는 게이트웨이가 로그인 정보로 붙입니다. 비우면 모두에게 열린 문서만.",
+        ask: "질문하기", search: "검색만", sources: "자료", working: "찾는 중…", failed: "처리하지 못했습니다.", cited: "인용",
+        degraded: d => `일부 기능이 꺼진 채로 찾은 결과입니다(${d}).`, none: "맞는 문서가 없습니다." }
+};
+const $ = id => document.getElementById(id);
+let lang = localStorage.getItem("lang") === "ko" ? "ko" : "ja";
+function render() {
+  document.documentElement.lang = lang;
+  document.title = T[lang].title;
+  document.querySelectorAll("[data-t]").forEach(e => e.textContent = T[lang][e.dataset.t]);
+  $("lang").value = lang;
+}
+// モデル · 文書の文章は textContent でのみ挿入する。
+function el(tag, text, cls) { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; }
+
+async function run(path) {
+  const t = T[lang], question = $("q").value.trim();
+  if (!question) return;
+  $("ask").disabled = $("search").disabled = true;
+  $("status").className = "note"; $("status").textContent = t.working;
+  $("answer").hidden = true; $("srcTitle").hidden = true; $("sources").replaceChildren();
+  try {
+    const headers = { "Content-Type": "application/json", "Accept-Language": lang };
+    if ($("role").value.trim()) headers["User-Role"] = $("role").value.trim();
+    const res = await fetch("/api/rag/" + path, { method: "POST", headers, body: JSON.stringify({ question }) });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.message || t.failed);
+    const items = data.sources || data.hits;
+    if (data.answer != null) { $("answer").textContent = data.answer; $("answer").hidden = false; }
+    $("srcTitle").hidden = !items.length;
+    items.forEach((s, i) => {
+      const li = el("li", null, s.cited ? "cited" : "");
+      li.append(el("strong", `[${s.n ?? i + 1}] ${s.title || s.path}`), el("span", s.heading ? ` — ${s.heading}` : ""),
+                el("br"), el("small", `${s.source}:${s.path}${s.cited ? " · " + t.cited : ""}`));
+      if (s.snippet) li.append(el("p", s.snippet));
+      $("sources").append(li);
+    });
+    const d = data.degraded || [];
+    $("status").className = d.length ? "note warn" : "note";
+    $("status").textContent = d.length ? t.degraded(d.join(", ")) : (!items.length && data.answer == null ? t.none : "");
+  } catch (e) {
+    $("status").className = "error"; $("status").textContent = e.message;
+  } finally {
+    $("ask").disabled = $("search").disabled = false;
+  }
+}
+$("ask").onclick = () => run("ask");
+$("search").onclick = () => run("search");
+$("lang").onchange = e => { lang = e.target.value; localStorage.setItem("lang", lang); render(); };
+render();
+</script>
+</body>
+</html>

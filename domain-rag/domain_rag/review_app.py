@@ -1,0 +1,101 @@
+"""通報審査アシスト — 提案は AI、判定は人。
+
+    uvicorn domain_rag.review_app:app --port 8104
+
+    GET  /api/review/reports[?status=open]            審査する通報
+    POST /api/review/reports/{id}/suggestion          判定事例 · 履歴を集めて提案を作る(何も判定しない)
+    POST /api/review/reports/{id}/decision            人の判定 {decision, resolution, note}
+    GET  /api/review/stats[?days=30]                  提案と人の判定がどれだけ一致したか
+
+すべての API は CS · ADMIN ロールのみ(User-Role)。判定には社員番号(User-Id、数値)が必要である。画面は /。
+"""
+from __future__ import annotations
+
+from contextlib import asynccontextmanager
+from pathlib import Path
+from typing import Annotated
+
+from fastapi import FastAPI, Header, HTTPException, Query
+from fastapi.responses import FileResponse, JSONResponse
+from pydantic import BaseModel, Field
+
+from . import db
+from .config import Settings, roles_from_header
+from .lookups import RESOLUTIONS, ROLES
+from .review import AlreadyDecided, Invalid, NotFound, Reviewer, Unavailable
+from .upstream import CircuitBreaker, Ollama, PlayerData, RagSearch
+
+STATIC = Path(__file__).parent / "static"
+
+
+class Decision(BaseModel):
+    decision: str = Field(pattern="^(actioned|dismissed)$")
+    resolution: str | None = None
+    note: str = Field(min_length=10, max_length=2000)
+
+
+def create_app(settings: Settings | None = None, *, reviewer: Reviewer | None = None) -> FastAPI:
+    s = settings or Settings()
+    state = {"reviewer": reviewer}
+
+    @asynccontextmanager
+    async def lifespan(_: FastAPI):
+        pool = None
+        if state["reviewer"] is None:
+            pool = db.pool(s.db_url)
+            db.migrate(pool, "review", "review")
+            state["reviewer"] = Reviewer(
+                s, pool, PlayerData(s.player_url), RagSearch(s.query_url),
+                Ollama(s.ollama_url, s.llm_model, num_ctx=s.llm_num_ctx, timeout_s=s.llm_timeout_s),
+                search_breaker=CircuitBreaker("rag-query"), llm_breaker=CircuitBreaker("ollama"))
+        yield
+        if pool is not None:
+            pool.close()
+
+    app = FastAPI(title="domain-rag review", lifespan=lifespan)
+    for exc, code in ((NotFound, 404), (AlreadyDecided, 409), (Invalid, 422), (Unavailable, 503)):
+        app.add_exception_handler(exc, lambda _, __, code=code: JSONResponse({"status": code}, status_code=code))
+
+    def staff(role: str | None) -> list[str]:
+        roles = [r for r in roles_from_header(role) if r in ROLES]
+        if not roles:
+            raise HTTPException(status_code=403)
+        return roles
+
+    @app.get("/api/review/reports")
+    def reports(status: str = Query("open", pattern="^(open|reviewing|actioned|dismissed)$"),
+                user_role: Annotated[str | None, Header()] = None, user_id: Annotated[str | None, Header()] = None):
+        return {"reports": state["reviewer"].queue(status, staff(user_role), user_id)}
+
+    @app.post("/api/review/reports/{report_id}/suggestion")
+    def suggestion(report_id: int, user_role: Annotated[str | None, Header()] = None,
+                   user_id: Annotated[str | None, Header()] = None):
+        return state["reviewer"].suggest(report_id, staff(user_role), (user_id or "unknown").strip()[:64])
+
+    @app.post("/api/review/reports/{report_id}/decision")
+    def decision(report_id: int, req: Decision, user_role: Annotated[str | None, Header()] = None,
+                 user_id: Annotated[str | None, Header()] = None):
+        roles = staff(user_role)
+        if not (user_id or "").strip().isdigit():
+            raise HTTPException(status_code=400, detail="User-Id must be an employee id")
+        if (req.decision == "actioned") != (req.resolution is not None) or (req.resolution and req.resolution not in RESOLUTIONS):
+            raise HTTPException(status_code=422, detail="resolution does not match decision")
+        return state["reviewer"].decide(report_id, req.decision, req.resolution, req.note, roles, user_id.strip())
+
+    @app.get("/api/review/stats")
+    def stats(days: int = Query(30, ge=1, le=365), user_role: Annotated[str | None, Header()] = None):
+        staff(user_role)
+        return state["reviewer"].stats(days)
+
+    @app.get("/health")
+    def health():
+        return {"status": "UP"}
+
+    @app.get("/")
+    def index():
+        return FileResponse(STATIC / "review.html")
+
+    return app
+
+
+app = create_app()

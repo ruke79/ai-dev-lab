@@ -1,0 +1,92 @@
+"""定型照会の一覧 — プレイヤー1人のデータを、決められた SQL だけで読む。
+
+LLM は SQL を書かない。できるのはこの一覧から1つを選び、引数(username · title)を抜き出すことだけであり、
+その値はコードが検査したうえでバインド変数としてのみ渡される。一覧 · 説明はクエリサービス(選択)と player サービス(実行)が共用する。
+"""
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+
+USERNAME = re.compile(r"[A-Za-z0-9_-]{3,32}")
+MAX_ROWS = 50
+# 通報に対して取れる措置 — 提案(モデル)と判定(人)の両方をこの一覧で検査する。
+RESOLUTIONS = ("warning", "7day_suspension", "30day_suspension", "permanent_ban")
+# 1人のデータである — カスタマーサポート · 管理者のみ。
+ROLES = ("CS", "ADMIN")
+
+
+@dataclass(frozen=True)
+class Lookup:
+    name: str
+    description: str            # 選択用のモデルが読む
+    label: str                  # 回答の資料の見出し
+    columns: tuple[str, ...]    # 結果の列名(資料にそのまま出る)
+    sql: str                    # %(username)s · %(title)s(ILIKE パターンまたは NULL)だけを使う
+    roles: tuple[str, ...] = ROLES
+
+
+TITLE = "(%(title)s::text IS NULL OR t.title_name ILIKE %(title)s OR si.item_name ILIKE %(title)s)"
+
+CATALOG: dict[str, Lookup] = {x.name: x for x in (
+    Lookup("entitlements", "プレイヤーが持っている所有権(ゲーム・DLCを持っているか、いつ・どう取得したか、返金で取り消されたか)",
+           "所有権(Entitlement)", ("商品", "対象タイトル", "取得方法", "取得日時", "取消日時", "決済の状態"), f"""
+        SELECT si.item_name, t.title_name, e.acquisition_type, e.acquired_at, e.revoked_at, tx.status
+          FROM player.entitlements e
+          JOIN player.players p ON p.id = e.player_id
+          JOIN player.store_items si ON si.id = e.store_item_id
+          LEFT JOIN player.titles t ON t.id = si.title_id
+          LEFT JOIN player.transactions tx ON tx.id = e.transaction_id
+         WHERE p.username = %(username)s AND {TITLE}
+         ORDER BY e.acquired_at DESC, e.id DESC"""),
+    Lookup("transactions", "プレイヤーの決済履歴(購入・決済の失敗・返金、金額、支払い方法)",
+           "決済履歴(Transaction)", ("商品", "対象タイトル", "金額", "通貨", "支払い方法", "状態", "日時"), f"""
+        SELECT si.item_name, t.title_name, tx.amount, tx.currency, tx.payment_method, tx.status, tx.created_at
+          FROM player.transactions tx
+          JOIN player.players p ON p.id = tx.player_id
+          JOIN player.store_items si ON si.id = tx.store_item_id
+          LEFT JOIN player.titles t ON t.id = si.title_id
+         WHERE p.username = %(username)s AND {TITLE}
+         ORDER BY tx.created_at DESC, tx.id DESC"""),
+    Lookup("subscriptions", "プレイヤーのサブスクリプション(会員プランに加入しているか、期間、自動更新、状態)",
+           "サブスクリプション(Subscription)", ("プラン", "状態", "開始日", "終了日", "自動更新"), """
+        SELECT si.item_name, s.status, s.start_date, s.end_date, s.auto_renew
+          FROM player.subscriptions s
+          JOIN player.players p ON p.id = s.player_id
+          JOIN player.store_items si ON si.id = s.store_item_id
+         WHERE p.username = %(username)s AND (%(title)s::text IS NULL OR si.item_name ILIKE %(title)s)
+         ORDER BY s.start_date DESC, s.id DESC"""),
+    Lookup("reports_against", "プレイヤーが受けた通報(件数、理由、審査の状態、措置)",
+           "このプレイヤーに対する通報(Report)", ("通報番号", "理由の分類", "状態", "措置", "対象タイトル", "通報日時", "審査日時"), """
+        SELECT r.id, r.reason, r.status, r.resolution, t.title_name, r.created_at, r.reviewed_at
+          FROM player.reports r
+          JOIN player.players p ON p.id = r.reported_id
+          LEFT JOIN player.titles t ON t.id = r.title_id
+         WHERE p.username = %(username)s AND (%(title)s::text IS NULL OR t.title_name ILIKE %(title)s)
+         ORDER BY r.created_at DESC, r.id DESC"""),
+    Lookup("trophies", "プレイヤーが獲得したトロフィー",
+           "獲得トロフィー(PlayerTrophy)", ("対象タイトル", "トロフィー", "レア度", "獲得日時"), """
+        SELECT t.title_name, tr.trophy_name, tr.rarity, pt.earned_at
+          FROM player.player_trophies pt
+          JOIN player.players p ON p.id = pt.player_id
+          JOIN player.trophies tr ON tr.id = pt.trophy_id
+          JOIN player.titles t ON t.id = tr.title_id
+         WHERE p.username = %(username)s AND (%(title)s::text IS NULL OR t.title_name ILIKE %(title)s)
+         ORDER BY pt.earned_at DESC"""),
+)}
+
+
+def allowed(roles) -> list[Lookup]:
+    return [x for x in CATALOG.values() if set(x.roles) & set(roles)]
+
+
+def render(lookup: Lookup, username: str, title: str | None, result: dict) -> str:
+    """照会結果 → 回答の資料。なければ、ないと書く — 空の結果も答えである(「持っていない」)。"""
+    head = f"[業務データ: {lookup.label}]\n- 対象プレイヤー: {username}" + (f"\n- 絞り込み: {title}" if title else "")
+    if not result["found"]:
+        return head + f"\n\nプレイヤー「{username}」は登録されていません。"
+    if not result["rows"]:
+        return head + "\n- 件数: 0\n\n該当するデータはありません。"
+    lines = [" / ".join(f"{c}: {'なし' if v is None else v}" for c, v in zip(lookup.columns, row)) for row in result["rows"]]
+    more = "\n(件数が多いため、新しい順に一部だけを表示しています。)" if result.get("truncated") else ""
+    return head + f"\n- 件数: {len(lines)}\n\n" + "\n".join(f"{i}. {line}" for i, line in enumerate(lines, 1)) + more

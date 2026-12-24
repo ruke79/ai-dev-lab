@@ -1,0 +1,13 @@
+{"id":"da-ps-01","kind":"concept","q":"返金されたときEntitlementは削除しますか","relevant":["domain-analysis:sony-group/player-service/processes.md"]}
+{"id":"da-ps-02","kind":"concept","q":"Entitlementのtransaction_idがnullableなのはなぜですか","relevant":["domain-analysis:sony-group/player-service/class-diagram.md"]}
+{"id":"da-ps-03","kind":"concept","q":"通報の審査者はどのテーブルを参照しますか","relevant":["domain-analysis:sony-group/player-service/class-diagram.md","domain-analysis:sony-group/player-service/processes.md","domain-analysis:sony-group/player-service/overview.md","domain-analysis:sony-group/overview.md"]}
+{"id":"da-ps-04","kind":"concept","q":"GameSessionにパーティショニングが必要な理由","relevant":["domain-analysis:sony-group/player-service/class-diagram.md"]}
+{"id":"da-ps-05","kind":"concept","q":"Friendshipの状態にはどんな値がありますか","relevant":["domain-analysis:sony-group/player-service/class-diagram.md"]}
+{"id":"da-so-01","kind":"concept","q":"corporate-oltpとplayer-serviceはどこで連結されていますか","relevant":["domain-analysis:sony-group/overview.md","domain-analysis:sony-group/player-service/overview.md"]}
+{"id":"da-so-02","kind":"concept","q":"セグメント再表示とは何ですか","relevant":["domain-analysis:sony-group/overview.md","domain-analysis:sony-group/methodology.md"]}
+{"id":"da-co-01","kind":"concept","q":"福利厚生ポイントはどのように記録されますか","relevant":["domain-analysis:sony-group/corporate-oltp/class-diagram.md","domain-analysis:sony-group/corporate-oltp/overview.md","domain-analysis:sony-group/corporate-oltp/processes.md","domain-analysis:sony-group/corporate-oltp/usecases.md"]}
+{"id":"da-bk-01","kind":"concept","q":"赤黒訂正とは何ですか","relevant":["domain-analysis:banking/overview.md","domain-analysis:banking/usecases.md","domain-analysis:banking/class-diagram.md","domain-analysis:banking/processes.md","domain-analysis:README.md"]}
+{"id":"da-bk-02","kind":"howto","q":"振込の組戻しはどのように処理しますか","relevant":["domain-analysis:banking/processes.md","domain-analysis:banking/usecases.md"]}
+{"id":"da-mf-01","kind":"concept","q":"月次締めで原価差異はどう計算しますか","relevant":["domain-analysis:manufacturing/processes.md","domain-analysis:manufacturing/usecases.md","domain-analysis:manufacturing/class-diagram.md"]}
+{"id":"da-rw-01","kind":"howto","q":"入金消込の流れを教えてください","relevant":["domain-analysis:retail-wholesale/processes.md","domain-analysis:retail-wholesale/usecases.md"]}
+{"id":"da-none-01","kind":"unanswerable","q":"PlayStation 5の本体の販売台数は何台ですか","relevant":[]}

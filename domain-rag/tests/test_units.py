@@ -1,0 +1,107 @@
+import pytest
+
+from domain_rag import chunker, terms
+from domain_rag.answer import build_prompt, citations, language
+from domain_rag.config import Source, load_sources, roles_from_header
+from domain_rag.ingest import row_markdown
+from domain_rag.search import Hit, rrf
+from domain_rag.upstream import CircuitBreaker, CircuitOpen
+
+from .fakes import Clock
+
+
+def test_chunker_heading_path_and_fences():
+    text = "# 題名\n\n前書き\n\n## 設計\n\n本文A\n\n```mermaid\n# これは見出しではない\nclass A\n```\n\n### ① 細目\n\n本文B\n\n## 空の節\n\n## 次\n\n本文C\n"
+    cs = chunker.chunk(text)
+    assert [c.heading for c in cs] == ["題名", "題名 > 設計", "題名 > 設計 > ① 細目", "題名 > 次"]
+    assert "# これは見出しではない" in cs[1].content and cs[1].content.startswith("[題名 > 設計]\n")
+    assert chunker.title(text) == "題名"
+    assert chunker.title("```\n# x\n```\n## only h2") is None
+    assert chunker.chunk("   \n\n") == []
+
+
+def test_chunker_splits_long_sections_without_losing_text():
+    body = "\n\n".join(f"段落{i} " + "あ" * 300 for i in range(6)) + "\n\n" + "長" * 1500
+    cs = chunker.chunk("# T\n\n" + body, max_chars=500)
+    assert len(cs) > 6 and all(len(c.content) <= 500 for c in cs)
+    assert "".join(c.content.removeprefix("[T]\n") for c in cs).count("長") == 1500
+    assert [c.ordinal for c in cs] == list(range(len(cs)))
+
+
+def test_terms_japanese_script_runs():
+    assert terms.extract("返金されたときEntitlementは削除しますか") == ["返金", "Entitlement", "削除"]
+    assert terms.extract("ＧａｍｅＳｅｓｓｉｏｎにパーティショニングが必要な理由") == ["GameSession", "パーティショニング"]
+    assert terms.extract("おしらせはどこですか") == []
+    assert terms.extract("transaction_id 가 nullable 인 이유") == ["transaction_id", "nullable", "이유"]
+    assert len(terms.extract(" ".join(f"word{i}" for i in range(20)))) == terms.MAX_TERMS
+    assert terms.like_pattern("50%_a") == "%50\\%\\_a%"
+
+
+def test_rrf_prefers_documents_found_by_both():
+    h = lambda i: Hit(i, "s", f"p{i}", None, None, "c", 0.0)  # noqa: E731
+    fused = rrf([h(1), h(2), h(3)], [h(3), h(4)])
+    assert [x.id for x in fused][0] == 3 and {x.id for x in fused} == {1, 2, 3, 4}
+
+
+def test_prompt_caps_context_and_citations():
+    hits = [Hit(i, "s", f"p{i}", None, None, "あ" * 60, 0.0) for i in range(1, 4)]
+    system, user, used = build_prompt("質問です", hits, 150, "ja")
+    assert len(used) == 2 and "[2] (s:p2)" in user and "[3]" not in user and user.endswith("質問: 質問です")
+    assert "資料から回答が見つかりませんでした。" in system
+    assert citations("A [1]。B [3][2] [9] [1]", 3) == [1, 3, 2]
+    assert language("환불되면?") == "ko" and language("返金は?") == "ja" and language("refund?") == "ja"
+
+
+def test_roles_and_sources(tmp_path):
+    assert roles_from_header("ROLE_cs, admin,bad role,,CS") == ["CS", "ADMIN"]
+    assert roles_from_header(None) == []
+    with pytest.raises(ValueError):
+        Source(name="a:b", root="/x")
+    with pytest.raises(ValueError):
+        Source(name="a", root="/x", query="SELECT 1")
+    with pytest.raises(ValueError):
+        Source(name="a")
+    f = tmp_path / "s.toml"
+    f.write_text('[[source]]\nname="r"\nquery="SELECT 1"\nallowed_roles=["role_cs","CS"]\n')
+    assert load_sources(str(f))[0].allowed_roles == ("CS",)
+    f.write_text('[[source]]\nname="r"\nquery="SELECT 1"\nallowed_roles=["cs team"]\n')
+    with pytest.raises(ValueError):     # 誤記したロールを黙って捨てると、ソースが全員に公開されてしまう
+        load_sources(str(f))
+    assert row_markdown("k", " 題\n名 ", " 本文 ") == "# 題 名\n\n本文\n" and row_markdown("k", None, None).startswith("# k")
+
+
+def test_breaker_opens_probes_and_closes():
+    clock = Clock()
+    b = CircuitBreaker("x", clock=clock)
+    calls = []
+
+    def fail():
+        calls.append(1)
+        raise RuntimeError("down")
+
+    for _ in range(10):
+        with pytest.raises(RuntimeError):
+            b.call(fail)
+    assert b.state == "open"
+    with pytest.raises(CircuitOpen):        # 開いている間は、落ちている上流を呼ばない
+        b.call(fail)
+    assert len(calls) == 10
+
+    clock.now += 30
+    with pytest.raises(RuntimeError):       # まだ落ちている — 試行呼び出し1回で再び開く
+        b.call(fail)
+    assert b.state == "open" and len(calls) == 11
+
+    clock.now += 30
+    assert [b.call(lambda: "ok") for _ in range(3)] == ["ok"] * 3
+    assert b.state == "closed"
+
+
+def test_breaker_stays_closed_under_occasional_failures():
+    b = CircuitBreaker("x", clock=Clock())
+    for i in range(40):
+        try:
+            b.call((lambda: 1) if i % 4 else (lambda: 1 / 0))
+        except ZeroDivisionError:
+            pass
+    assert b.state == "closed"

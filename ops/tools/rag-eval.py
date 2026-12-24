@@ -1,0 +1,317 @@
+#!/usr/bin/env python3
+"""RAG ゴールデンセット評価 — 検索(Recall@k · MRR · nDCG@k)と回答(拒否 · 引用)を同じ質問で測る。
+
+正解はチャンクではなく**ドキュメント**(source:path)である — チャンクの境界はチャンカーを変えるたびに動くが、「この質問の答えはこのドキュメントにある」ことは
+変わらない。検索結果のチャンクをドキュメントに畳み(最初の順位だけを残す)、ドキュメントの順位で測る。
+  relevant = 答えのあるドキュメント(グレード 2) · also = 一緒に出ても正しいドキュメント(グレード 1) · relevant が [] なら「答えのない質問」(kind=unanswerable)
+
+  validate  [GOLDEN]                 質問ファイルの検査(形式 · 重複 id) — ネットワーク不要
+  run       [GOLDEN]                 BASE の /api/rag/search を質問ごとに 1 回 → OUT(jsonl、質問ごとに 1 行)
+                                     ASK=1 なら /api/rag/ask も(LLM — 質問ごとに数秒〜数十秒)
+  report    RUN.jsonl                指標 — 全体 · kind ごと
+  compare   A.jsonl B.jsonl          2 つの実行を同じ質問どうしで — 指標の差と順位が変わった質問
+  selftest                           指標の計算を固定の例で確認
+
+環境変数: BASE(http://localhost:8102) · OUT(build/rag-eval/run-<UTC>.jsonl) · K(10) · ASK(0) · TIMEOUT_S(60、ASK なら 300) · GAP_MS(0)
+外部パッケージ不要 — `python3 -I ops/tools/rag-eval.py run` で実行する。
+"""
+import datetime
+import json
+import math
+import os
+import statistics
+import sys
+import time
+import urllib.error
+import urllib.request
+
+ENV = os.environ
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(HERE))
+DEFAULT_GOLDEN = os.path.join(ROOT, "ops", "rag-eval", "golden-domain-analysis-ja.jsonl")
+KINDS = {"howto", "fact", "concept", "incident", "decision", "unanswerable"}
+# 質問応答サービスの固定文言(domain_rag/answer.py) — 拒否として数える。
+def _headers():
+    """USER_ROLE があれば、ゲートウェイが付けるロールヘッダーを模倣する — 閲覧権限のかかったソースを評価するとき。"""
+    h = {"Content-Type": "application/json", "Accept": "application/json"}
+    if os.environ.get("USER_ROLE"):
+        h["User-Role"] = os.environ["USER_ROLE"]
+    return h
+
+
+REFUSALS = ("자료에서 답을 찾지 못했습니다.", "관련 문서를 찾지 못했습니다.",
+            "資料から回答が見つかりませんでした。", "関連するドキュメントが見つかりませんでした。")
+
+
+def die(msg):
+    print(f"⛔ {msg}", file=sys.stderr)
+    sys.exit(1)
+
+
+# ------------------------------------------------------------------ 質問ファイル
+def load_jsonl(path):
+    if not os.path.isfile(path):
+        die(f"ファイルがない: {path}")
+    rows = []
+    with open(path, encoding="utf-8") as fh:
+        for i, line in enumerate(fh, 1):
+            if not line.strip():
+                continue
+            try:
+                rows.append(json.loads(line))
+            except ValueError as e:
+                die(f"{path}:{i} JSON ではない — {e}")
+    return rows
+
+
+def validate(rows):
+    errors, seen = [], set()
+    for r in rows:
+        rid = r.get("id")
+        if not rid or rid in seen:
+            errors.append(f"id がないか重複している: {rid!r}")
+        seen.add(rid)
+        if not isinstance(r.get("q"), str) or not r["q"].strip():
+            errors.append(f"{rid}: q が空である")
+        if r.get("kind") not in KINDS:
+            errors.append(f"{rid}: kind は {sorted(KINDS)} のいずれか")
+        rel = r.get("relevant")
+        if not isinstance(rel, list):
+            errors.append(f"{rid}: relevant はリスト")
+            continue
+        for key in rel + r.get("also", []):
+            if ":" not in key:
+                errors.append(f"{rid}: '{key}' は source:path の形式でなければならない")
+        if (r.get("kind") == "unanswerable") != (len(rel) == 0):
+            errors.append(f"{rid}: relevant が [] であることと kind=unanswerable はセット")
+    return errors
+
+
+# ------------------------------------------------------------------ 指標
+def grades(row):
+    g = {k: 1 for k in row.get("also", [])}
+    g.update({k: 2 for k in row["relevant"]})
+    return g
+
+
+def fold_documents(hits):
+    """チャンクの順位 → ドキュメントの順位(最初の順位のみ)。"""
+    out, seen = [], set()
+    for h in hits:
+        key = f"{h['source']}:{h['path']}"
+        if key not in seen:
+            seen.add(key)
+            out.append(key)
+    return out
+
+
+def metrics(docs, row, k):
+    """1 つの質問の検索指標。答えのない質問は None(検索指標から除く)。"""
+    rel = set(row["relevant"])
+    if not rel:
+        return None
+    g = grades(row)
+    top = docs[:k]
+    first = next((i for i, d in enumerate(docs) if d in rel), None)
+    dcg = sum((2 ** g.get(d, 0) - 1) / math.log2(i + 2) for i, d in enumerate(top))
+    ideal = sorted(g.values(), reverse=True)[:k]
+    idcg = sum((2 ** v - 1) / math.log2(i + 2) for i, v in enumerate(ideal))
+    return {
+        "hit": 1.0 if first is not None and first < k else 0.0,
+        "recall": len(rel & set(top)) / len(rel),
+        "mrr": 0.0 if first is None or first >= k else 1.0 / (first + 1),
+        "ndcg": dcg / idcg if idcg else 0.0,
+        "rank": None if first is None else first + 1,
+    }
+
+
+def percentile(values, p):
+    if not values:
+        return None
+    s = sorted(values)
+    return s[min(len(s) - 1, max(0, math.ceil(p / 100 * len(s)) - 1))]
+
+
+def summarize(results, k):
+    m = [r["metrics"] for r in results if r.get("metrics")]
+    out = {"n": len(results), "scored": len(m)}
+    for name in ("hit", "recall", "mrr", "ndcg"):
+        out[f"{name}@{k}"] = round(statistics.fmean(x[name] for x in m), 4) if m else None
+    lat = [r["search_ms"] for r in results if r.get("search_ms") is not None]
+    out["search_p50_ms"], out["search_p95_ms"] = percentile(lat, 50), percentile(lat, 95)
+    degraded = sum(1 for r in results if r.get("degraded"))
+    out["degraded"] = degraded
+    asked = [r for r in results if "answer" in r]
+    if asked:
+        ans = [r for r in asked if r["relevant"]]
+        una = [r for r in asked if not r["relevant"]]
+        out["answer_refusal_rate"] = round(sum(r["refused"] for r in ans) / len(ans), 4) if ans else None
+        out["unanswerable_refused"] = round(sum(r["refused"] for r in una) / len(una), 4) if una else None
+        cited = [c for r in ans for c in r.get("cited", [])]
+        ok = [c for r in ans for c in r.get("cited", []) if c in r["relevant"] or c in r.get("also", [])]
+        out["citation_precision"] = round(len(ok) / len(cited), 4) if cited else None
+        alat = [r["ask_ms"] for r in asked if r.get("ask_ms") is not None]
+        out["ask_p50_ms"], out["ask_p95_ms"] = percentile(alat, 50), percentile(alat, 95)
+    return out
+
+
+# ------------------------------------------------------------------ 実行
+def post(base, path, body, timeout):
+    req = urllib.request.Request(base.rstrip("/") + path, data=json.dumps(body).encode("utf-8"), method="POST",
+                                 headers=_headers())
+    t = time.monotonic()
+    with urllib.request.urlopen(req, timeout=timeout) as res:
+        data = json.loads(res.read().decode("utf-8"))
+    return data, int((time.monotonic() - t) * 1000)
+
+
+def run(golden_path):
+    rows = load_jsonl(golden_path)
+    errs = validate(rows)
+    if errs:
+        die("質問ファイルのエラー:\n  " + "\n  ".join(errs))
+    base = ENV.get("BASE", "http://localhost:8102")
+    k = int(ENV.get("K", "10"))
+    ask = ENV.get("ASK", "0") == "1"
+    timeout = float(ENV.get("TIMEOUT_S", "300" if ask else "60"))
+    gap = int(ENV.get("GAP_MS", "0")) / 1000
+    stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    out = ENV.get("OUT", os.path.join(ROOT, "build", "rag-eval", f"run-{stamp}.jsonl"))
+    os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
+    results = []
+    with open(out, "w", encoding="utf-8") as fh:
+        fh.write(json.dumps({"_meta": {"base": base, "k": k, "ask": ask, "golden": os.path.basename(golden_path),
+                                       "at": stamp}}, ensure_ascii=False) + "\n")
+        for row in rows:
+            r = {"id": row["id"], "kind": row["kind"], "q": row["q"], "relevant": row["relevant"], "also": row.get("also", [])}
+            try:
+                data, ms = post(base, "/api/rag/search", {"question": row["q"], "topK": k}, timeout)
+                docs = fold_documents(data.get("hits", []))
+                r.update(search_ms=ms, docs=docs, terms=data.get("terms"), degraded=data.get("degraded", []),
+                         reranked=data.get("reranked"), metrics=metrics(docs, row, k))
+                if ask:
+                    a, ams = post(base, "/api/rag/ask", {"question": row["q"]}, timeout)
+                    answer = a.get("answer") or ""
+                    r.update(ask_ms=ams, answer=answer, model=a.get("model"),
+                             refused=bool(a.get("refused")) or any(x in answer for x in REFUSALS),
+                             cited=[f"{s['source']}:{s['path']}" for s in a.get("sources", []) if s.get("cited")],
+                             ask_degraded=a.get("degraded", []))
+            except (urllib.error.URLError, OSError, ValueError) as e:
+                r["error"] = str(e)
+            results.append(r)
+            fh.write(json.dumps(r, ensure_ascii=False) + "\n")
+            mark = "✗" if r.get("error") else ("·" if not r.get("metrics") else ("✓" if r["metrics"]["hit"] else "✗"))
+            print(f"{mark} {row['id']:<8} {r.get('search_ms', '-'):>5}ms  {row['q']}", flush=True)
+            if gap:
+                time.sleep(gap)
+    print(f"\n→ {out}")
+    print_report(results, k)
+    failed = sum(1 for r in results if r.get("error"))
+    if failed:
+        die(f"{failed} 件の質問で呼び出しに失敗した(サービスは起動しているか? BASE={base})")
+
+
+def read_run(path):
+    rows = load_jsonl(path)
+    meta = rows[0].get("_meta", {}) if rows and "_meta" in rows[0] else {}
+    return meta, [r for r in rows if "_meta" not in r]
+
+
+def print_report(results, k):
+    s = summarize(results, k)
+    print(json.dumps(s, ensure_ascii=False, indent=2))
+    by_kind = {}
+    for r in results:
+        by_kind.setdefault(r["kind"], []).append(r)
+    print(f"\n{'kind':<14}{'n':>4}{'hit@' + str(k):>9}{'mrr':>8}{'ndcg':>8}")
+    for kind, rs in sorted(by_kind.items()):
+        ks = summarize(rs, k)
+        fmt = lambda v: "-" if v is None else f"{v:.3f}"
+        print(f"{kind:<14}{len(rs):>4}{fmt(ks[f'hit@{k}']):>9}{fmt(ks[f'mrr@{k}']):>8}{fmt(ks[f'ndcg@{k}']):>8}")
+    misses = [r for r in results if r.get("metrics") and not r["metrics"]["hit"]]
+    if misses:
+        print("\n取りこぼした質問(上位 3 ドキュメント):")
+        for r in misses:
+            print(f"  {r['id']}: {r['q']}\n    正解 {r['relevant']}\n    結果 {r.get('docs', [])[:3]}")
+
+
+def report(path):
+    meta, results = read_run(path)
+    print_report(results, int(meta.get("k", ENV.get("K", "10"))))
+
+
+def compare(a_path, b_path):
+    ma, a = read_run(a_path)
+    mb, b = read_run(b_path)
+    k = int(ma.get("k", 10))
+    if int(mb.get("k", 10)) != k:
+        die("2 つの実行の K が異なる")
+    sa, sb = summarize(a, k), summarize(b, k)
+    print(f"{'指標':<24}{'A':>10}{'B':>10}{'B-A':>10}")
+    for key in sa:
+        va, vb = sa.get(key), sb.get(key)
+        diff = "" if not isinstance(va, (int, float)) or not isinstance(vb, (int, float)) else f"{vb - va:+.4f}"
+        print(f"{key:<24}{str(va):>10}{str(vb):>10}{diff:>10}")
+    bi = {r["id"]: r for r in b}
+    moved = []
+    for r in a:
+        o = bi.get(r["id"])
+        if not o or not r.get("metrics") or not o.get("metrics"):
+            continue
+        ra, rb = r["metrics"]["rank"], o["metrics"]["rank"]
+        if ra != rb:
+            moved.append((r["id"], ra, rb, r["q"]))
+    if moved:
+        print("\n最初の正解の順位が変わった質問(A → B、None = 見つからず):")
+        for rid, ra, rb, q in moved:
+            print(f"  {rid:<8} {ra} → {rb}  {q}")
+
+
+# ------------------------------------------------------------------ セルフテスト
+def selftest():
+    row = {"id": "t", "kind": "fact", "q": "q", "relevant": ["s:a"], "also": ["s:b"]}
+    docs = fold_documents([{"source": "s", "path": p} for p in ["c", "b", "b", "a"]])
+    assert docs == ["s:c", "s:b", "s:a"], docs
+    m = metrics(docs, row, 10)
+    assert m["hit"] == 1.0 and m["rank"] == 3 and abs(m["mrr"] - 1 / 3) < 1e-9, m
+    # DCG = (2^1-1)/log2(3) + (2^2-1)/log2(4) · IDCG = 3/log2(2) + 1/log2(3)
+    expect = (1 / math.log2(3) + 3 / 2) / (3 + 1 / math.log2(3))
+    assert abs(m["ndcg"] - expect) < 1e-9, (m["ndcg"], expect)
+    assert metrics(docs, row, 2)["hit"] == 0.0 and metrics(docs, row, 2)["mrr"] == 0.0
+    assert metrics(["s:a"], row, 10)["ndcg"] < 1.0  # also が欠けると理想(ideal)より低い
+    assert metrics([], {"id": "u", "kind": "unanswerable", "q": "q", "relevant": []}, 10) is None
+    assert percentile([5, 1, 3, 2, 4], 50) == 3 and percentile([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 95) == 10
+    assert validate([row, row]) == ["id がないか重複している: 't'"]
+    assert validate([{"id": "x", "kind": "fact", "q": "q", "relevant": []}])
+    s = summarize([{"kind": "fact", "relevant": ["s:a"], "metrics": m, "search_ms": 10, "answer": "A [1]",
+                    "refused": False, "cited": ["s:a", "s:z"]},
+                   {"kind": "unanswerable", "relevant": [], "metrics": None, "search_ms": 20, "answer": REFUSALS[0],
+                    "refused": True, "cited": []}], 10)
+    assert s["hit@10"] == 1.0 and s["citation_precision"] == 0.5 and s["unanswerable_refused"] == 1.0, s
+    assert s["answer_refusal_rate"] == 0.0 and s["search_p95_ms"] == 20, s
+    print("selftest ok")
+
+
+def main(argv):
+    if len(argv) < 2:
+        die(__doc__)
+    cmd, args = argv[1], argv[2:]
+    if cmd == "validate":
+        errs = validate(load_jsonl(args[0] if args else DEFAULT_GOLDEN))
+        if errs:
+            die("\n".join(errs))
+        print("ok")
+    elif cmd == "run":
+        run(args[0] if args else DEFAULT_GOLDEN)
+    elif cmd == "report" and len(args) == 1:
+        report(args[0])
+    elif cmd == "compare" and len(args) == 2:
+        compare(args[0], args[1])
+    elif cmd == "selftest":
+        selftest()
+    else:
+        die(__doc__)
+
+
+if __name__ == "__main__":
+    main(sys.argv)

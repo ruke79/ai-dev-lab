@@ -1,0 +1,58 @@
+from domain_rag import lookups
+from domain_rag.router import Router, candidates
+from domain_rag.upstream import CircuitBreaker
+
+from .fakes import Clock, FakeOllama
+
+CS = lookups.allowed(["CS"])
+
+
+def router(route):
+    llm = FakeOllama()
+    llm.route = route
+    return Router(llm, CircuitBreaker("llm", clock=Clock())), llm
+
+
+def test_candidates_need_a_username_shaped_token():
+    assert candidates("sample_player_01 は星降る王国を持っていますか") == ["sample_player_01"]
+    assert candidates("ｐｌａｙｅｒ＿７ の決済履歴") == ["player_7"]
+    assert candidates("返金されたときEntitlementは削除しますか") == []          # 英単語は名前ではない
+    assert candidates("GameSessionのパーティショニング") == []
+
+
+def test_no_model_call_without_role_or_username():
+    r, llm = router({"lookup": "entitlements", "username": "sample_player_01", "title": None})
+    assert r.route("sample_player_01 の所有権", []) is None                     # ロールがない — 候補が空である
+    assert r.route("返金されたときEntitlementは削除しますか", CS) is None        # 名前がない
+    assert llm.calls == 0
+    assert lookups.allowed(["USER"]) == [] and lookups.allowed([]) == []
+    assert {x.name for x in lookups.allowed(["ADMIN"])} == set(lookups.CATALOG)
+
+
+def test_model_output_is_validated():
+    q = "sample_player_01 は星降る王国を持っていますか"
+    r, llm = router({"lookup": "entitlements", "username": "sample_player_01", "title": "星降る王国"})
+    route = r.route(q, CS)
+    assert (route.lookup.name, route.username, route.title) == ("entitlements", "sample_player_01", "星降る王国")
+    assert llm.last_router[1] == q and "entitlements" in llm.last_router[2]["properties"]["lookup"]["enum"]
+    assert "- reports_against:" in llm.last_router[0]
+
+    for bad in ({"lookup": "none", "username": "sample_player_01", "title": None},
+                {"lookup": "drop_table", "username": "sample_player_01", "title": None},       # 一覧にない照会
+                {"lookup": "entitlements", "username": "sample_player_02", "title": None},     # 質問にない名前(捏造)
+                {"lookup": "entitlements", "username": "x' OR '1'='1", "title": None},
+                {"lookup": "entitlements", "username": None, "title": None},
+                ["entitlements"], "not json"):
+        assert router(bad)[0].route(q, CS) is None
+    # 質問にない title は捨てるが、照会は行う。
+    assert router({"lookup": "entitlements", "username": "sample_player_01", "title": "ネオン・ドリフト"})[0].route(q, CS).title is None
+
+
+def test_render_says_when_there_is_nothing():
+    spec = lookups.CATALOG["entitlements"]
+    assert "登録されていません" in lookups.render(spec, "ghost_1", None, {"found": False, "rows": []})
+    empty = lookups.render(spec, "sample_player_04", "星降る王国", {"found": True, "rows": []})
+    assert "件数: 0" in empty and "絞り込み: 星降る王国" in empty and "該当するデータはありません" in empty
+    text = lookups.render(spec, "p_1", None, {"found": True, "truncated": True,
+                                              "rows": [["通常版", "星降る王国", "purchase", "2026-03-12T10:00+09:00", None, "completed"]]})
+    assert "1. 商品: 通常版 / 対象タイトル: 星降る王国 / 取得方法: purchase" in text and "取消日時: なし" in text and "一部だけ" in text

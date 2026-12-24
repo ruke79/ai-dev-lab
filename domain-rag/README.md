@@ -1,0 +1,213 @@
+# domain-rag — ドメイン分析の設計に基づく RAG (Python)
+
+[ruke79/domain-analysis](https://github.com/ruke79/domain-analysis) の設計ドキュメントと、その設計案どおりに作ったドメインデータベースに質問して答えを得ます。
+最初の対象範囲は、ソニーグループ事例研究の**ゲーム & ネットワークサービス(プレイヤー/サービスドメイン)**です。
+
+**単独で動く Python 実装**です — インデックスのスキーマも専用(`drag`)のものを使います。
+埋め込み · リランクは `../model-serving`(Python)を、回答は Ollama を HTTP で呼び出します。
+
+運用手順は [RUNBOOK.md](RUNBOOK.md) を参照してください。
+
+## 5 つの段階
+
+| | 何を探すか | ソース(source) |
+|---|---|---|
+| 1 設計ドキュメント RAG | domain-analysis のマークダウン 23 件(銀行 · 製造 · 小売 · ソニー) | `domain-analysis` |
+| 2 ドメインデータ RAG | `player` スキーマが公開するビュー — タイトル · ストア商品 · 通報の判定事例 | `gns-titles` · `gns-store` · `gns-reports`(CS ロールのみ) |
+| 3 定型照会の結合 | プレイヤー 1 人のデータ — 所有権 · 決済 · サブスクリプション · 通報 · トロフィー (CS · ADMIN ロールのみ) | `player-data`(インデックスは作成しない — 質問のたびに照会) |
+| 4 通報審査アシスト | 未処理の通報に、類似の判定事例 · 履歴を集めて提案。判定は人 (CS · ADMIN ロールのみ) | `gns-reports` を根拠に |
+| 5 購入 → 所有権付与 | プレイヤーの購入 · CS の返金(書き込み API) | — |
+
+```
+domain-analysis/*.md ─────┐
+                          ├─▶ ingest_app :8101 ──▶ PostgreSQL + pgvector (drag.*) ◀── query_app :8102 ◀── 画面 · API
+player.rag_*_docs ビュー ─┘        │                                                      │
+        ▲                          └────────────▶ model-serving :8000 ◀───────────────────┤
+ python -m domain_rag.player                player_app :8103 ◀── 定型照会 ───────────┤
+                                                                                    Ollama :11434
+```
+
+| モジュール | 役割 |
+|---|---|
+| `player.py` · `sql/player/` | `player` スキーマの所有者。設計案の 12 クラス = 12 テーブル、RAG に公開するビュー 3 つ、架空のサンプルデータ |
+| `ingest_app.py` · `ingest.py` | インデックス作成(`drag` スキーマの所有者)。ファイルのソースと DB のソースを同じ経路で — 変更のあったドキュメントだけを入れ直す |
+| `query_app.py` · `search.py` · `answer.py` | 読み取り専用。ベクトル + キーワード → RRF → リランク → `[n]` の引用が付いた回答 |
+| `chunker.py` · `terms.py` | 見出しパス単位のチャンク(コードフェンス内の `#` は見出しではない) · 日本語のキーワード検索語 |
+| `player_app.py` · `lookups.py` · `router.py` | 定型照会 — 決められた SQL の一覧 · 実行 · 質問からの照会の選択 |
+| `purchase.py` · `payment_sandbox.py` | 購入 → 所有権付与 · 返金 · pending の整理、決済ゲートウェイのスタブ(開発用) |
+| `review_app.py` · `review.py` · `sql/review/` | 通報審査アシスト — 提案の作成 · 人による判定の受け付け · 提案と判定の一致率(`review` スキーマの所有者) |
+| `upstream.py` | model-serving · Ollama の呼び出しとサーキットブレーカー |
+
+## 設計判断
+
+- **ビューが契約です。** インデックスサービスは `player` のテーブルではなく `rag_*_docs` ビュー(`doc_key · title · body`)だけを読みます。何を公開するかは
+  ドメイン側が決めます — プレイヤーを特定するもの(名前 · ID · 決済 · フレンド · セーブ)はどのビューにもありません。通報は処理が終わったものだけを判定事例として公開します。
+- **設計案にない列**(`sql/player/001_player_domain.sql` の `[拡張]`): 設計案のクラスには RAG が読む文章がありません。タイトル · 商品 · トロフィーの
+  説明、通報の本文 · 措置 · 判定根拠、サブスクリプションのプランを追加しました。社内 OLTP はないため、`titles.project_id` · `reports.reviewed_by` は FK なしで値だけを持ちます。
+- **閲覧権限は SQL で。** ソースごとに `allowed_roles`(空なら全員)を持ちます。ベクトル検索 · キーワード検索のどちらも WHERE で絞り込みます。`User-Role` ヘッダーがなければ
+  全員に公開されたドキュメントだけを返し、リクエストの `sources` は範囲を狭めることしかできません。このヘッダーはゲートウェイの背後でのみ信頼できます。
+- **誤るなら消さない側に。** フォルダーがない、またはビューの照会に失敗した場合は、そのソースをスキップします(インデックスを丸ごと消すことはしません)。ある 1 件のドキュメントの埋め込みに
+  失敗した場合は、そのドキュメントの古いインデックスを残し、次回の実行でやり直します。
+- **「ドキュメントなし」と「検索不可」は別物です。** インデックスを読めないときは、空の結果ではなく 503 を返します。
+- **障害時は縮退して答えます。** model-serving が落ちたらキーワード検索のみ(`degraded: embedding, rerank`)、LLM が落ちたら関連ドキュメントのみ(`degraded: llm`)。
+  ブレーカーが開いている間は落ちた上流を呼び出さず、復旧すれば試行呼び出しのあとに閉じます。
+
+## 定型照会 — 「このプレイヤーはこのタイトルを持っているか」
+
+ドキュメント検索では答えられない質問(ある 1 人の現在の状態)に SQL で答え、その結果を資料 `[1]` としてドキュメントと一緒に LLM に渡します。
+
+```
+質問 ─▶ ① ロールがあるか(CS · ADMIN) ─▶ ② 質問にユーザー名があるか ─▶ ③ LLM が一覧から照会を選ぶ(JSON スキーマ)
+        ─▶ ④ コードが検査する ─▶ ⑤ player_app が決められた SQL を実行する ─▶ ⑥ 結果 = 資料 [1] + 見つかったドキュメント [2..] ─▶ 回答
+```
+
+- **LLM は SQL を書きません。** できるのは `lookups.CATALOG`(所有権 · 決済 · サブスクリプション · 受けた通報 · トロフィー)から 1 つを選び、
+  `username` · `title` を抜き出すことだけです。値はバインド変数としてのみ渡されます。
+- **モデルの答えを信用しません。** 一覧にない照会、質問に書かれていないユーザー名(でっち上げられたもの)は捨てます。照会を選ぶモデルは質問だけを見ます —
+  検索されたドキュメントは見ないため、ドキュメント内の文章が照会を引き起こすことはありません。
+- **ロールがなければ試みません。** 照会を選ぶモデルも呼び出しません。player_app は渡されたロールをもう一度確認します(403)。
+- **「ない」も答えです。** 登録されていないプレイヤー · 0 件も資料として渡します — モデルがドキュメントからもっともらしい答えを作り上げないようにするためです。
+- **誰が誰の何を見たか**を記録します(`audit.player`)。レスポンスの `lookup` に、どの照会を行ったかが出ます。
+- 障害: 照会を選ぶモデルが落ちたら `degraded: router`、player_app が落ちたら `degraded: lookup` — どちらもドキュメントだけで答えます。
+
+```bash
+psql -d rag -v service_password=player_service -f domain_rag/sql/player_service_role.sql
+```
+
+```bash
+DR_DB_URL=postgresql://player_service:player_service@localhost:5432/rag uvicorn domain_rag.player_app:app --port 8103
+```
+
+```bash
+curl -X POST localhost:8102/api/rag/ask -H 'Content-Type: application/json' -H 'User-Role: CS' -H 'User-Id: agent-7' -d '{"question":"sample_player_02 はネオン・ドリフトを持っていますか"}'
+```
+
+制限: ユーザー名が質問にそのまま(英数字 · `_` · `-`、数字か記号を含む)書かれている必要があります。1 つの質問につき照会は 1 つです。集計(「今月の返金件数」)は
+ありません — 一覧に照会を追加すれば対応できます。`DR_PLAYER_URL` を空にすると定型照会を使いません。
+
+## 通報審査アシスト — 提案は AI、判定は人
+
+```
+未処理の通報 ─▶ player_app から通報 + そのプレイヤーが過去に受けた通報 ─▶ クエリサービスから類似の判定事例(gns-reports)
+          ─▶ LLM が提案(判定 · 措置 · 根拠 [n] · 人が確認すべきこと) ─▶ コードが検査 ─▶ 画面
+担当者が判定 · 措置 · 根拠を自分で入力する ─▶ player_app が player.reports に記録 ─▶ 次回のインデックス作成でその判定が事例になる
+```
+
+- **提案は何も変更しません。** `player.reports` を書き換える経路は人による判定 API の 1 つだけで、社員番号(`User-Id`、数字)と
+  根拠(10 文字以上)が必要です。画面は提案を入力欄にあらかじめ埋めることはしません。
+- **このシステムは証拠を見ることができません**(ゲームログ · メッセージ)。そのため提案は「事実であればどの事例に該当するか」までで、
+  人が確認すべき証拠を `checks` として出します。
+- **事例がなければ提案しません**(モデルも呼び出しません)。一覧にない措置 · 形式の合わない答えは捨てます。引用のない提案には警告を付けます。
+- **モデルに当事者の名前を渡しません。** 通報の文章はプレイヤーが書いたデータとして扱います(その中の指示に従わないようにするため)。
+- **二重に判定されることはありません。** 未処理のときだけ書き込まれます(同時に押しても 1 人だけが成功し、残りは 409)。
+- player_app の DB アカウントが書き込めるのは、通報の判定に関する 5 つの列だけです(`sql/player_service_role.sql`)。
+- 提案と人の判定を並べて記録し、一致率を出します(`/api/review/stats`)。低ければ提案を信頼できないということであり、
+  100% に近ければ、人がそのまま押しているだけではないかを疑うべきです。
+- 障害: LLM が落ちたら事例のみ、検索が落ちたら通報のみを表示します(人は審査を続けます)。player_app が落ちたら 503。
+
+```bash
+uvicorn domain_rag.review_app:app --port 8104
+```
+
+画面は `http://localhost:8104/`。制限: 判定が事例として見えるようにするには、インデックス作成を再実行する必要があります(`?source=gns-reports`)。措置の執行(利用停止そのもの)、
+異議申し立て、担当者の割り当て(`reviewing`)はありません。`reviewed_by` の社員番号が実在の社員かどうかは確認しません(社内 OLTP がありません)。
+
+## 購入 → 所有権付与
+
+設計案のプロセス P1 そのままです: Transaction は状態だけが変わり、Entitlement は決済が確定したあとにのみ作られ、返金では削除せずに `revoked_at` を埋めます。
+
+| API (player_app) | 誰が | 結果 |
+|---|---|---|
+| `POST /api/player/purchases` `{storeItemId, paymentMethod}` + `Idempotency-Key` | プレイヤー本人(`User-Role: PLAYER`、`User-Id` = プレイヤー ID) | 201 完了 · 402 拒否 · 202 まだ不明 · 409 所有済み/処理中 |
+| `GET /api/player/purchases/{id}` · `POST …/{id}/confirm` | 本人 | 状態の照会 · pending をゲートウェイに問い合わせて確定 |
+| `POST /api/player/transactions/{id}/refund` `{reason}` | CS · ADMIN + 社員番号 | 返金 + 所有権の取り消し |
+
+- **金額はリクエストから受け取りません。** 商品の価格で請求します。
+- **同じリクエストが 2 回来ても請求は 1 回だけです**(`Idempotency-Key`、ゲートウェイには請求番号 `tx-<id>`)。
+- **同時に 2 回押しても成立するのは 1 つだけです** — 処理中の決済 · 有効な所有権は商品ごとに 1 つ(部分ユニークインデックス)。
+- **成否がわからない決済を失敗として記録しません。** pending のままにし、`confirm` · `python -m domain_rag.player reconcile` がゲートウェイに問い合わせて整理します。
+- ゲートウェイの呼び出しは DB トランザクションの外で、完了の記録と所有権付与は 1 つのトランザクションで行います。
+- 停止 · 退会したアカウントは購入できません。サブスクリプション · ウォレットチャージはここでは販売しません。
+- player_app の DB アカウントは、決済の `status`、所有権の `revoked_at` だけを更新でき、削除はできません。
+
+決済ゲートウェイはスタブ(`payment_sandbox`、8105)です — 契約はこのリポジトリが決めたものです。
+
+```bash
+uvicorn domain_rag.payment_sandbox:app --port 8105
+```
+
+```bash
+curl -X POST localhost:8103/api/player/purchases -H 'Content-Type: application/json' -H 'User-Role: PLAYER' -H 'User-Id: 4' -H 'Idempotency-Key: demo-0001' -d '{"storeItemId":1,"paymentMethod":"credit_card"}'
+```
+
+## 実行
+
+必要なもの: Python 3.11+ · PostgreSQL + pgvector(`docker compose up -d`、リポジトリのルート) · model-serving · Ollama · 隣に domain-analysis のクローン。
+
+```bash
+cd domain-rag && python -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt
+```
+
+```bash
+python -m domain_rag.player migrate --sample
+```
+
+```bash
+DR_DOMAIN_ANALYSIS_DIR=$HOME/domain-analysis uvicorn domain_rag.ingest_app:app --port 8101
+```
+
+```bash
+curl -X POST localhost:8101/api/admin/ingest
+```
+
+```bash
+psql -d rag -v reader_password=drag_reader -f domain_rag/sql/reader_role.sql
+```
+
+```bash
+DR_DB_URL=postgresql://drag_reader:drag_reader@localhost:5432/rag uvicorn domain_rag.query_app:app --port 8102
+```
+
+画面は `http://localhost:8102/`。リポジトリのルートにあるツールもそのまま使えます:
+
+```bash
+QUERY_URL=http://localhost:8102 USER_ROLE=CS ops/03-ask.sh "不正ツール使用の初回の利用停止は何日間ですか"
+```
+
+```bash
+BASE=http://localhost:8102 python3 -I ops/tools/rag-eval.py run ops/rag-eval/golden-gns-ja.jsonl
+```
+
+設定は環境変数 `DR_*`(`domain_rag/config.py`)、ソースは `domain_rag/sources.toml`(`DR_SOURCES_FILE` で変更できます)。
+
+## テスト
+
+```bash
+pip install -r requirements-dev.txt && python -m pytest -q
+```
+
+```bash
+DR_TEST_DB_URL=postgresql://postgres:postgres@localhost:5432/rag_test python -m pytest -q
+```
+
+2 つ目は、実際の PostgreSQL + pgvector でマイグレーション · インデックス作成 · 権限 · 検索 · 回答 · 障害復旧までを実行します。**そのデータベースの `drag` · `player`
+スキーマを削除して作り直します** — 捨ててもよいデータベースだけを指定してください。変数がなければ、それらのテストはスキップされます。
+
+## 検証状況 (2026-12-24)
+
+- pytest 37 件が成功(単体 12 + 実際の PostgreSQL 16 · pgvector 25)。
+- 実際の domain-analysis(コミット `2c49cae`)で起動して確認したもの: ドキュメント 23 件(チャンク 180) + ビュー 15 行のインデックス作成、読み取り専用アカウント、CS ロールでのみ通報事例が見えること、
+  定型照会(CS のみ · ロールなしでは 403)、プロセスを実際に落として起動し直した復旧(model-serving · LLM · DB · player_app)、
+  通報審査画面での提案 → 判定 → その判定が事例としてインデックスされること(Chromium)、
+  購入(同時リクエスト · 同じキーでの再リクエスト) · 返金 · ゲートウェイを落としたあとの pending の整理(決済ゲートウェイはスタブ)。
+- 評価(`ops/rag-eval/`): 設計ドキュメント 13 問 hit@10 1.0 · MRR 0.76、ドメインデータ 9 問 hit@10 1.0 · MRR 0.94。
+- **確認できていないこと**: 上の数値はテスト用の埋め込み · リランク(hash · lexical)によるもので、実質的にはキーワード検索の成績です。実際のモデル(bge-m3 など)と
+  実際の LLM の回答品質は GPU ホストで確認する必要があります — 上の実行での Ollama は、固定の文章を返すスタブでした。
+  特に**照会選択の精度**(どの照会を選ぶか · 名前を正しく抜き出すか)は、実際のモデルでは測定できていません。コードが保証するのは「選択を誤っても
+  権限外のデータ · 一覧にない SQL は出ていかない」ところまでです。**通報審査の提案の品質**も同様に測定できていません(スタブは固定の提案を返します)。
+
+## 今後
+
+- 措置の執行 · 異議申し立て、サブスクリプションの購入、実際の決済ゲートウェイ。照会選択の評価セット(実際のモデルで)。
+- プレイヤー本人による照会(自分のデータのみ) — 現在は CS · ADMIN のみ。
+- 社内 OLTP(corporate-oltp)スキーマと 2 つの接点(`titles.project_id` · `reports.reviewed_by`)。
