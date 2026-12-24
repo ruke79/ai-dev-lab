@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>通報審査アシスト</title>
+<style>
+body{font-family:system-ui,"Hiragino Sans","Noto Sans JP",sans-serif;margin:0;background:#f6f7f9;color:#1d2330}
+header{background:#1d2330;color:#fff;padding:12px 20px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header h1{font-size:16px;margin:0 auto 0 0}
+input,select,textarea,button{font:inherit;padding:6px 8px;border:1px solid #c5cad3;border-radius:6px}
+button{background:#2f6fed;color:#fff;border:0;cursor:pointer}button.ghost{background:#e7eaf0;color:#1d2330}button:disabled{opacity:.5}
+main{display:grid;grid-template-columns:320px 1fr;gap:16px;padding:16px;max-width:1200px;margin:auto}
+@media(max-width:800px){main{grid-template-columns:1fr}}
+.card{background:#fff;border:1px solid #e1e4ea;border-radius:8px;padding:12px;margin-bottom:12px}
+.item{cursor:pointer}.item.on{border-color:#2f6fed}
+.tag{display:inline-block;background:#eef1f6;border-radius:4px;padding:1px 6px;font-size:12px;margin-right:4px}
+.warn{background:#fff4d6}.ai{border-left:4px solid #8a5cf6}
+pre{white-space:pre-wrap;font:inherit;margin:6px 0}
+h2{font-size:14px;margin:0 0 8px}small{color:#667}
+textarea{width:100%;box-sizing:border-box;min-height:90px}
+</style></head><body>
+<header><h1>通報審査アシスト <small style="color:#aab">提案はAI、判定は担当者</small></h1>
+<label>社員番号 <input id="uid" size="6" value="9001"></label>
+<label>ロール <input id="role" size="6" value="CS"></label>
+<button class="ghost" id="reload">再読み込み</button></header>
+<main><section><div id="queue"></div><div class="card" id="stats"></div></section><section id="detail"><div class="card">左の一覧から通報を選んでください。</div></section></main>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const WARN={PRIOR_ACTIONS:'過去に措置歴があります(加重を確認)',NO_PRECEDENT:'類似の判定事例が見つかりません',SEARCH_UNAVAILABLE:'事例検索が利用できません',
+SEARCH_DEGRADED:'事例検索が一部機能で動いています',LLM_UNAVAILABLE:'AIが利用できません(事例のみ表示)',LLM_INVALID:'AIの出力が不正でした',
+INSUFFICIENT:'AI: 事例からは判断できません',UNCITED:'提案に根拠の引用がありません'};
+async function api(path,opt={}){const r=await fetch(path,{...opt,headers:{'Content-Type':'application/json','User-Role':$('role').value,'User-Id':$('uid').value}});
+ if(!r.ok)throw new Error(r.status);return r.json()}
+async function load(){
+ try{const d=await api('/api/review/reports');
+  $('queue').innerHTML=d.reports.map(r=>`<div class="card item" data-id="${r.id}"><b>#${r.id}</b> <span class="tag">${esc(r.reason)}</span>${esc(r.title||'')}<br><small>${esc(r.createdAt)}</small><pre>${esc(r.detail)}</pre></div>`).join('')||'<div class="card">審査待ちの通報はありません。</div>';
+  document.querySelectorAll('.item').forEach(e=>e.onclick=()=>open(e.dataset.id));
+  const s=await api('/api/review/stats');
+  $('stats').innerHTML=`<h2>直近${s.days}日</h2>提案 ${s.suggestions} / 判定済み ${s.decided}<br>提案どおり: ${s.agreementRate==null?'—':Math.round(s.agreementRate*100)+'%'}`;
+ }catch(e){$('queue').innerHTML=`<div class="card warn">読み込めません (${esc(e.message)})</div>`}}
+async function open(id){
+ $('detail').innerHTML='<div class="card">提案を作成しています…</div>';
+ let d;try{d=await api(`/api/review/reports/${id}/suggestion`,{method:'POST'})}catch(e){$('detail').innerHTML=`<div class="card warn">提案を作成できません (${esc(e.message)})</div>`;return}
+ const r=d.report;
+ $('detail').innerHTML=`<div class="card"><h2>通報 #${r.id}</h2><span class="tag">${esc(r.reason)}</span>${esc(r.title||'')}
+  <br><small>通報者 ${esc(r.reporter)} → 対象 ${esc(r.reported)} / ${esc(r.createdAt)}</small><pre>${esc(r.detail)}</pre>
+  <h2>対象プレイヤーの過去の通報</h2>${r.prior.map(p=>`<div><small>${esc(p.createdAt.slice(0,10))}</small> ${esc(p.reason)} → ${esc(p.status)} ${esc(p.resolution||'')}</div>`).join('')||'なし'}</div>
+  ${d.warnings.map(w=>`<div class="card warn">${esc(WARN[w]||w)}</div>`).join('')}
+  <div class="card ai"><h2>AIの提案(参考)</h2>${d.decision?`<b>${esc(d.decision)}</b> ${esc(d.resolution||'')}`:'提案なし'}<pre>${esc(d.note||'')}</pre>
+  ${d.checks.length?'<h2>担当者が確認すること</h2><ul>'+d.checks.map(c=>`<li>${esc(c)}</li>`).join('')+'</ul>':''}</div>
+  <div class="card"><h2>類似の判定事例</h2>${d.precedents.map(p=>`<details ${p.cited?'open':''}><summary>[${p.n}] ${esc(p.title)} ${p.cited?'<span class="tag">引用</span>':''}</summary><pre>${esc(p.content)}</pre></details>`).join('')||'なし'}</div>
+  <div class="card"><h2>判定(担当者)</h2>
+  <select id="dec"><option value="">選択…</option><option value="actioned">actioned(措置)</option><option value="dismissed">dismissed(却下)</option></select>
+  <select id="res"><option value="">措置なし</option><option>warning</option><option>7day_suspension</option><option>30day_suspension</option><option>permanent_ban</option></select>
+  <p><textarea id="note" placeholder="判定の根拠(確認した証拠を書く)。次の審査の事例になります。"></textarea></p>
+  <button id="go">判定を確定</button> <small id="msg"></small></div>`;
+ // 提案をあらかじめ入力しておかない — 人が自分で選び、根拠を書く。
+ $('go').onclick=async()=>{const body={decision:$('dec').value,resolution:$('res').value||null,note:$('note').value};
+  try{const x=await api(`/api/review/reports/${id}/decision`,{method:'POST',body:JSON.stringify(body)});
+   $('msg').textContent='確定しました'+(x.agreedWithSuggestion==null?'':x.agreedWithSuggestion?'(提案どおり)':'(提案と異なる)');$('go').disabled=true;load()}
+  catch(e){$('msg').textContent={409:'すでに判定済みです',422:'入力を確認してください(根拠は10文字以上、措置は判定に合わせる)',400:'社員番号が必要です',403:'権限がありません'}[e.message]||'失敗しました ('+e.message+')'}}}
+$('reload').onclick=load;load();
+</script></body></html>

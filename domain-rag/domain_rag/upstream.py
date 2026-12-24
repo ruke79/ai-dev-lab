@@ -1,0 +1,202 @@
+"""上流の呼び出し — model-serving(埋め込み · リランク) · Ollama(回答) — とサーキットブレーカー。"""
+from __future__ import annotations
+
+import threading
+import time
+from collections import deque
+from typing import Callable, TypeVar
+
+import httpx
+
+T = TypeVar("T")
+
+
+class CircuitOpen(RuntimeError):
+    pass
+
+
+class CircuitBreaker:
+    """直近 window 回のうち min_calls 回以上を観測し、失敗が半数以上なら open_s 秒間は呼び出さない。
+    その後、試験呼び出し probes 回がすべて成功すれば閉じ、1 回でも失敗すれば再び開く。"""
+
+    def __init__(self, name: str, *, window: int = 20, min_calls: int = 10, failure_rate: float = 0.5,
+                 open_s: float = 30.0, probes: int = 3, clock: Callable[[], float] = time.monotonic):
+        self.name, self.min_calls, self.failure_rate, self.open_s, self.probes = name, min_calls, failure_rate, open_s, probes
+        self._clock = clock
+        self._lock = threading.Lock()
+        self._calls: deque[bool] = deque(maxlen=window)
+        self._state = "closed"
+        self._opened_at = 0.0
+        self._probe_started = 0
+        self._probe_ok = 0
+
+    @property
+    def state(self) -> str:
+        with self._lock:
+            if self._state == "open" and self._clock() - self._opened_at >= self.open_s:
+                return "half_open"
+            return self._state
+
+    def call(self, fn: Callable[[], T]) -> T:
+        with self._lock:
+            if self._state == "open":
+                if self._clock() - self._opened_at < self.open_s:
+                    raise CircuitOpen(self.name)
+                self._state, self._probe_started, self._probe_ok = "half_open", 0, 0
+            if self._state == "half_open":
+                if self._probe_started >= self.probes:
+                    raise CircuitOpen(self.name)
+                self._probe_started += 1
+        try:
+            result = fn()
+        except Exception:
+            self._record(False)
+            raise
+        self._record(True)
+        return result
+
+    def _record(self, ok: bool) -> None:
+        with self._lock:
+            if self._state == "half_open":
+                if not ok:
+                    self._open()
+                else:
+                    self._probe_ok += 1
+                    if self._probe_ok >= self.probes:
+                        self._state = "closed"
+                        self._calls.clear()
+                return
+            self._calls.append(ok)
+            if len(self._calls) >= self.min_calls and self._calls.count(False) / len(self._calls) >= self.failure_rate:
+                self._open()
+
+    def _open(self) -> None:
+        self._state, self._opened_at = "open", self._clock()
+        self._calls.clear()
+
+
+class ModelServing:
+    def __init__(self, base_url: str, *, timeout_s: float = 30.0, transport: httpx.BaseTransport | None = None):
+        self._http = httpx.Client(base_url=base_url, timeout=httpx.Timeout(timeout_s, connect=2.0), transport=transport)
+
+    def model(self) -> str:
+        """埋め込みモデルの名前 — ハッシュに含まれる(モデルを変えるとすべて再インデックス)。"""
+        r = self._http.get("/health")
+        r.raise_for_status()
+        return str(r.json()["embed"])
+
+    def embed(self, texts: list[str], kind: str) -> tuple[str, list[list[float]]]:
+        r = self._http.post("/embed", json={"texts": texts, "kind": kind})
+        r.raise_for_status()
+        body = r.json()
+        if len(body["vectors"]) != len(texts):
+            raise RuntimeError("埋め込みの数がリクエストと一致しない")
+        return body["model"], body["vectors"]
+
+    def rerank(self, query: str, documents: list[str]) -> list[tuple[int, float]]:
+        r = self._http.post("/rerank", json={"query": query, "documents": documents})
+        r.raise_for_status()
+        return [(int(x["index"]), float(x["score"])) for x in r.json()["results"]]
+
+
+class Ollama:
+    def __init__(self, base_url: str, model: str, *, num_ctx: int = 8192, timeout_s: float = 180.0,
+                 transport: httpx.BaseTransport | None = None):
+        self._http = httpx.Client(base_url=base_url, timeout=httpx.Timeout(timeout_s, connect=2.0), transport=transport)
+        self._model, self._num_ctx = model, num_ctx
+
+    def chat(self, system: str, user: str) -> tuple[str, str]:
+        """(モデル名, 回答)。回答が空なら例外 — 空の回答を回答として返さない。"""
+        return self._chat(system, user, None)
+
+    def chat_json(self, system: str, user: str, schema: dict) -> str:
+        """JSON スキーマで出力を制約した回答(Ollama の structured outputs)。"""
+        return self._chat(system, user, schema)[1]
+
+    def _chat(self, system: str, user: str, schema: dict | None) -> tuple[str, str]:
+        body = {"model": self._model, "stream": False, "think": False,
+                "options": {"num_ctx": self._num_ctx, "temperature": 0},
+                "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]}
+        if schema is not None:
+            body["format"] = schema
+        r = self._http.post("/api/chat", json=body)
+        r.raise_for_status()
+        body = r.json()
+        content = ((body.get("message") or {}).get("content") or "").strip()
+        if not content:
+            raise RuntimeError("Ollama の回答が空である")
+        return str(body.get("model") or self._model), content
+
+
+class PlayerData:
+    """player サービスの定型照会。要求者のロール · ID をそのまま渡す — 向こうでもう一度確認する。"""
+
+    def __init__(self, base_url: str = "", *, http=None, timeout_s: float = 10.0):
+        self._http = http or httpx.Client(base_url=base_url, timeout=httpx.Timeout(timeout_s, connect=2.0))
+
+    def lookup(self, name: str, username: str, title: str | None, roles, user_id: str | None) -> dict:
+        headers = {"User-Role": ",".join(roles)}
+        if user_id:
+            headers["User-Id"] = user_id
+        r = self._http.post(f"/api/player/lookups/{name}", json={"username": username, "title": title}, headers=headers)
+        r.raise_for_status()
+        return r.json()
+
+    @staticmethod
+    def _headers(roles, user_id):
+        return {"User-Role": ",".join(roles), **({"User-Id": user_id} if user_id else {})}
+
+    def reports(self, status: str, roles, user_id: str | None) -> list[dict]:
+        r = self._http.get("/api/player/reports", params={"status": status}, headers=self._headers(roles, user_id))
+        r.raise_for_status()
+        return r.json()["reports"]
+
+    def report(self, report_id: int, roles, user_id: str | None) -> dict | None:
+        r = self._http.get(f"/api/player/reports/{report_id}", headers=self._headers(roles, user_id))
+        if r.status_code == 404:
+            return None
+        r.raise_for_status()
+        return r.json()
+
+    def decide(self, report_id: int, decision: str, resolution: str | None, note: str, roles, user_id: str | None) -> int:
+        """判定を書き込み、HTTP ステータスを返す(200 · 400 · 404 · 409 · 422) — それ以外は例外。"""
+        r = self._http.post(f"/api/player/reports/{report_id}/decision",
+                            json={"decision": decision, "resolution": resolution, "note": note}, headers=self._headers(roles, user_id))
+        if r.status_code not in (200, 400, 404, 409, 422):
+            r.raise_for_status()
+        return r.status_code
+
+
+class RagSearch:
+    """質問サービスの /api/rag/search — 判定事例の検索。"""
+
+    def __init__(self, base_url: str = "", *, http=None, timeout_s: float = 20.0):
+        self._http = http or httpx.Client(base_url=base_url, timeout=httpx.Timeout(timeout_s, connect=2.0))
+
+    def search(self, question: str, sources: list[str], top_k: int, roles) -> dict:
+        r = self._http.post("/api/rag/search", json={"question": question, "sources": sources, "topK": top_k, "includeContent": True},
+                            headers={"User-Role": ",".join(roles)})
+        r.raise_for_status()
+        return r.json()
+
+
+class PaymentGateway:
+    """決済ゲートウェイ(契約は payment_sandbox.py)。リトライしない — 成否が不明な請求は purchase.confirm が問い合わせて整理する。"""
+
+    def __init__(self, base_url: str = "", *, http=None, timeout_s: float = 10.0):
+        self._http = http or httpx.Client(base_url=base_url, timeout=httpx.Timeout(timeout_s, connect=2.0))
+
+    def charge(self, reference: str, amount: str, currency: str, method: str) -> str:
+        r = self._http.post("/charges", json={"reference": reference, "amount": amount, "currency": currency, "method": method})
+        r.raise_for_status()
+        return r.json()["status"]
+
+    def status(self, reference: str) -> str | None:
+        r = self._http.get(f"/charges/{reference}")
+        if r.status_code == 404:
+            return None
+        r.raise_for_status()
+        return r.json()["status"]
+
+    def refund(self, reference: str) -> None:
+        self._http.post(f"/charges/{reference}/refund").raise_for_status()

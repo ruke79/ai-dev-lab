@@ -1,0 +1,690 @@
+"""実際の PostgreSQL + pgvector によるエンドツーエンド — マイグレーション · インデックス · 権限 · 検索 · 回答 · 障害復旧。
+
+DR_TEST_DB_URL が指すデータベースの drag · player スキーマを削除して作り直す — 捨ててよいデータベースだけを指定すること。
+未設定ならスキップする。
+"""
+from __future__ import annotations
+
+import os
+
+import pytest
+from fastapi.testclient import TestClient
+
+from domain_rag import db
+from domain_rag.answer import Answerer
+from domain_rag.config import Settings, Source
+from domain_rag.ingest import Ingestor
+from domain_rag.ingest_app import create_app as ingest_app
+from domain_rag.query_app import create_app as query_app
+from domain_rag.player_app import create_app as player_app
+from domain_rag.review import Reviewer
+from domain_rag.review_app import create_app as review_app
+from domain_rag.router import Router
+from domain_rag.search import Retriever, Scope, SearchUnavailable
+from domain_rag.upstream import CircuitBreaker, PlayerData, RagSearch
+
+from .fakes import FakeGateway, DIM, Clock, Down, FakeModelServing, FakeOllama
+
+URL = os.environ.get("DR_TEST_DB_URL")
+pytestmark = pytest.mark.skipif(not URL, reason="DR_TEST_DB_URL が未設定")
+
+QUERIES = {
+    "gns-titles": "SELECT doc_key, title, body FROM player.rag_title_docs",
+    "gns-store": "SELECT doc_key, title, body FROM player.rag_store_docs",
+    "gns-reports": "SELECT doc_key, title, body FROM player.rag_report_docs",
+}
+
+
+@pytest.fixture()
+def env(tmp_path):
+    pool = db.pool(URL)
+    with pool.connection() as c:
+        c.execute("DROP SCHEMA IF EXISTS drag CASCADE")
+        c.execute("DROP SCHEMA IF EXISTS player CASCADE")
+        c.commit()
+    assert db.migrate(pool, "drag", "rag", embedding_dim=DIM) == ["001_index.sql"]
+    assert db.migrate(pool, "drag", "rag", embedding_dim=DIM) == []          # 2回目は何もしない
+    assert db.migrate(pool, "player", "player") == ["001_player_domain.sql", "002_rag_views.sql", "003_purchase.sql"]
+    db.run_file(pool, "player", "sample_data.sql")
+    db.run_file(pool, "player", "sample_data.sql")                            # 再実行しても同じ
+    docs = tmp_path / "docs"
+    (docs / "sony-group").mkdir(parents=True)
+    (docs / "sony-group" / "processes.md").write_text(
+        "# プロセス\n\n## P1. 購入 → 所有権付与\n\n返金が来てもEntitlementを削除せずrevoked_atを埋める方式(append-only原則)を使う。\n", encoding="utf-8")
+    (docs / "README.md").write_text("# domain-analysis\n\n締め日で期間をロックする。\n", encoding="utf-8")
+    s = Settings(db_url=URL, embed_dim=DIM, vector_candidates=10, keyword_candidates=10, rerank_candidates=10)
+    sources = [Source("domain-analysis", root=str(docs)), Source("gns-titles", query=QUERIES["gns-titles"]),
+               Source("gns-store", query=QUERIES["gns-store"]),
+               Source("gns-reports", query=QUERIES["gns-reports"], allowed_roles=("CS",))]
+    ms, llm, clock = FakeModelServing(), FakeOllama(), Clock()
+    ms_breaker, llm_breaker = CircuitBreaker("ms", clock=clock), CircuitBreaker("llm", clock=clock)
+    retriever = Retriever(s, pool, ms, ms_breaker)
+
+    class Env:
+        pass
+
+    e = Env()
+    e.pool, e.s, e.sources, e.ms, e.llm, e.clock, e.docs = pool, s, sources, ms, llm, clock, docs
+    e.ms_breaker, e.llm_breaker = ms_breaker, llm_breaker
+    e.ingestor = Ingestor(s, pool, ms, sources)
+    e.retriever = retriever
+    e.gateway = FakeGateway()
+    e.player_client = TestClient(player_app(s, pool=pool, gateway=e.gateway))       # 実際の SQL を実行する player サービス
+    e.player_breaker = CircuitBreaker("player", clock=clock)
+    e.answerer = Answerer(s, retriever, llm, llm_breaker, router=Router(llm, llm_breaker),
+                          player=PlayerData(http=e.player_client), player_breaker=e.player_breaker)
+    yield e
+    pool.close()
+
+
+def by_source(reports):
+    return {r["source"]: r for r in reports}
+
+
+def test_ingest_files_and_views_incrementally(env):
+    first = by_source(env.ingestor.run())
+    assert first["domain-analysis"]["indexed"] == 2
+    assert first["gns-titles"]["indexed"] == 3 and first["gns-store"]["indexed"] == 9
+    assert first["gns-reports"]["indexed"] == 3            # 処理済みの通報のみ(未処理の1件はビューにない)
+    assert all(not r["failed"] for r in first.values())
+
+    second = by_source(env.ingestor.run())
+    assert all(r["indexed"] == 0 and r["deleted"] == 0 for r in second.values())
+
+    # 行が変わればその文書だけを更新し、消えれば削除する。ファイルも同じ。
+    with env.pool.connection() as c:
+        c.execute("UPDATE player.store_items SET price = 9480 WHERE id = 1")
+        c.execute("DELETE FROM player.store_items WHERE id = 9")
+        c.commit()
+    (env.docs / "README.md").unlink()
+    third = by_source(env.ingestor.run())
+    assert (third["gns-store"]["indexed"], third["gns-store"]["deleted"]) == (1, 1)
+    assert third["gns-titles"]["indexed"] == 1             # タイトル文書の「ストア商品」節が変わった
+    assert third["domain-analysis"]["deleted"] == 1
+    assert by_source(env.ingestor.stats())["gns-store"]["documents"] == 8
+
+
+def test_views_expose_no_player_identity(env):
+    with env.pool.connection() as c:
+        bodies = "\n".join(r[0] + r[1] for v in QUERIES.values() for r in c.execute(f"SELECT title, body FROM ({v}) x").fetchall())
+        c.rollback()
+    assert "sample_player" not in bodies and "9001" not in bodies
+    assert "7日間の利用停止" in bodies and "ネットワーク会員プラン" in bodies
+
+
+def test_acl_is_enforced_in_sql(env):
+    env.ingestor.run()
+    q = "不正ツール使用の初回の利用停止は何日間ですか"
+    assert not [h for h in env.retriever.retrieve(q, 10, Scope()).hits if h.source == "gns-reports"]
+    assert not [h for h in env.retriever.retrieve(q, 10, Scope(("USER",))).hits if h.source == "gns-reports"]
+    # sources は絞り込むだけである — 権限のないソースを指定しても見えない。
+    assert env.retriever.retrieve(q, 10, Scope((), ("gns-reports",))).hits == []
+    cs = env.retriever.retrieve(q, 10, Scope(("CS",)))
+    assert cs.hits[0].source == "gns-reports" and cs.hits[0].path == "report/1"
+    assert {h.source for h in env.retriever.retrieve(q, 10, Scope(("CS",), ("gns-store",))).hits} == {"gns-store"}
+
+    # 設定でソースを絞ると、次回のインデックス実行が取り込みの前に合わせる(内容が同じでも)。
+    narrowed = [Source(s.name, root=s.root, query=s.query, allowed_roles=("CS",) if s.name == "gns-store" else s.allowed_roles)
+                for s in env.sources]
+    assert by_source(Ingestor(env.s, env.pool, env.ms, narrowed).run())["gns-store"]["indexed"] == 0
+    assert not [h for h in env.retriever.retrieve("ウォレットチャージ 有効期限", 10, Scope()).hits if h.source == "gns-store"]
+
+
+def test_search_finds_design_and_domain_data(env):
+    env.ingestor.run()
+    r = env.retriever.retrieve("返金されたときEntitlementは削除しますか", 3, Scope())
+    assert (r.hits[0].source, r.hits[0].path, r.hits[0].heading) == ("domain-analysis", "sony-group/processes.md", "プロセス > P1. 購入 → 所有権付与")
+    assert r.degraded == [] and r.reranked and r.terms == ["返金", "Entitlement", "削除"]
+    r = env.retriever.retrieve("12か月プランを途中で解約したら返金されますか", 3, Scope())
+    assert (r.hits[0].source, r.hits[0].path) == ("gns-store", "store-item/8")
+    r = env.retriever.retrieve("トロフィー「無敗の夜」の獲得条件", 3, Scope())
+    assert (r.hits[0].source, r.hits[0].path) == ("gns-titles", "title/2")
+
+
+def test_answer_cites_and_refuses(env):
+    env.ingestor.run()
+    a = env.answerer.ask("12か月プランを途中で解約したら返金されますか", None, Scope())
+    assert a.model == "fake-llm" and not a.refused and a.sources[0]["cited"] and not a.sources[1]["cited"]
+    assert "<資料>\n[1] (gns-store:store-item/8)" in env.llm.last[1]
+    env.llm.reply = "資料から回答が見つかりませんでした。"
+    assert env.answerer.ask("社員食堂の営業時間", None, Scope()).refused
+    with env.pool.connection() as c:
+        c.execute("TRUNCATE drag.document CASCADE")
+        c.commit()
+    calls = env.llm.calls
+    empty = env.answerer.ask("何か", None, Scope())
+    assert empty.refused and empty.sources == [] and env.llm.calls == calls      # 資料がなければ LLM を呼ばない
+
+
+# ---------------------------------------------------------------- 障害復旧
+def open_breaker(breaker, fn):
+    for _ in range(12):
+        if breaker.state == "open":
+            break
+        fn()
+    assert breaker.state == "open"
+
+
+def test_model_serving_down_then_back(env):
+    env.ingestor.run()
+    q = "12か月プランを途中で解約したら返金されますか"
+    env.ms.down = True
+
+    def degraded_search():
+        r = env.retriever.retrieve(q, 3, Scope())
+        assert "embedding" in r.degraded and r.vector_hits == 0 and not r.reranked
+        assert r.hits and r.hits[0].source == "gns-store"                       # 単語検索だけで答える
+    open_breaker(env.ms_breaker, degraded_search)
+    calls = env.ms.calls
+    degraded_search()
+    assert env.ms.calls == calls                                                 # 開いている間は呼ばない
+    with pytest.raises(SearchUnavailable):                                       # 埋め込みも単語もなければ、空の結果では答えない
+        env.retriever.retrieve("おしらせはどこですか", 3, Scope())
+
+    env.ms.down = False
+    env.clock.now += 30
+    r = None
+    for _ in range(3):                                                           # 試行呼び出し — 埋め込み · リランクが1回ずつなので、2回で閉じる
+        r = env.retriever.retrieve(q, 3, Scope())
+    assert env.ms_breaker.state == "closed" and r.degraded == [] and r.reranked and r.vector_hits > 0
+
+
+def test_llm_down_then_back(env):
+    env.ingestor.run()
+    env.llm.down = True
+
+    def degraded_ask():
+        a = env.answerer.ask("ウォレットチャージに有効期限はありますか", None, Scope())
+        assert a.degraded == ["llm"] and a.model is None and a.sources and not any(s["cited"] for s in a.sources)
+        assert a.answer.startswith("現在、回答を作成できません")
+    open_breaker(env.llm_breaker, degraded_ask)
+    calls = env.llm.calls
+    degraded_ask()
+    assert env.llm.calls == calls
+
+    env.llm.down = False
+    env.clock.now += 30
+    a = None
+    for _ in range(3):
+        a = env.answerer.ask("ウォレットチャージに有効期限はありますか", None, Scope())
+    assert env.llm_breaker.state == "closed" and a.degraded == [] and a.sources[0]["cited"]
+
+
+def test_database_down_then_back(env):
+    env.ingestor.run()
+    with env.pool.connection() as c:
+        c.execute("ALTER TABLE drag.chunk RENAME TO chunk_gone")
+        c.commit()
+    with pytest.raises(SearchUnavailable):                                       # 「文書なし」ではなく「検索不可」
+        env.retriever.retrieve("ウォレットチャージ", 3, Scope())
+    assert TestClient(query_app(env.s, retriever=env.retriever, answerer=env.answerer)).post(
+        "/api/rag/ask", json={"question": "ウォレットチャージ"}, headers={"Accept-Language": "ko"}).status_code == 503
+    assert env.ms_breaker.state == "closed"                                      # DB の失敗で model-serving のブレーカーを開かない
+    with env.pool.connection() as c:
+        c.execute("ALTER TABLE drag.chunk_gone RENAME TO chunk")
+        c.commit()
+    assert env.retriever.retrieve("ウォレットチャージ", 3, Scope()).hits
+
+
+def test_ingest_failures_keep_old_index_and_retry(env):
+    env.ingestor.run()
+    with env.pool.connection() as c:
+        c.execute("UPDATE player.store_items SET description = '新しい説明。有効期限は5年。' WHERE id = 9")
+        c.commit()
+    # model-serving が丸ごと落ちた — 実行は止まり、インデックスはそのまま。「実行中」の印は残らない。
+    env.ms.down = True
+    with pytest.raises(Down):
+        env.ingestor.run()
+    env.ms.down = False
+    # 1文書の埋め込みだけが失敗 — その文書の古いインデックスを保ち、次回の実行でやり直す。
+    real = env.ms.embed
+    env.ms.embed = lambda texts, kind: (_ for _ in ()).throw(Down("embed")) if kind == "passage" else real(texts, kind)
+    r = by_source(env.ingestor.run())["gns-store"]
+    assert r["failed"] == ["store-item/9"] and r["deleted"] == 0
+    assert "有効期限はない" in env.retriever.retrieve("ウォレットチャージ 有効期限", 1, Scope()).hits[0].content
+    env.ms.embed = real
+    r = by_source(env.ingestor.run())["gns-store"]
+    assert (r["indexed"], r["skipped"], r["failed"]) == (1, 8, [])
+    assert "5年" in env.retriever.retrieve("ウォレットチャージ 有効期限", 1, Scope()).hits[0].content
+
+    # ビューが消えた(player スキーマの障害) — そのソースだけをスキップし、インデックスは消さない。ルートのないファイルソースも同じ。
+    with env.pool.connection() as c:
+        c.execute("ALTER VIEW player.rag_store_docs RENAME TO rag_store_docs_gone")
+        c.commit()
+    broken = [Source("domain-analysis", root=str(env.docs / "missing")) if s.name == "domain-analysis" else s for s in env.sources]
+    rep = by_source(Ingestor(env.s, env.pool, env.ms, broken).run())
+    assert rep["gns-store"]["failed"] == ["(読み取り失敗)"] and rep["domain-analysis"]["failed"] == ["(読み取り失敗)"]
+    assert rep["gns-titles"]["failed"] == []
+    stats = by_source(env.ingestor.stats())
+    assert stats["gns-store"]["documents"] == 9 and stats["domain-analysis"]["documents"] == 2
+
+
+# ---------------------------------------------------------------- API
+def test_query_api(env):
+    env.ingestor.run()
+    client = TestClient(query_app(env.s, retriever=env.retriever, answerer=env.answerer))
+    q = {"question": "不正ツール使用の初回の利用停止は何日間ですか", "sources": ["gns-reports"]}
+    assert client.post("/api/rag/search", json=q).json()["hits"] == []
+    hit = client.post("/api/rag/search", json={**q, "includeContent": True}, headers={"User-Role": "ROLE_CS", "User-Id": "7"}).json()["hits"][0]
+    assert hit["path"] == "report/1" and "7日間" in hit["content"]
+    a = client.post("/api/rag/ask", json={"question": "ウォレットチャージに有効期限はありますか"}).json()
+    assert a["answer"] and a["sources"][0]["n"] == 1 and a["degraded"] == []
+    for bad in ({"question": " "}, {"question": "x" * 1001}, {"question": "x", "sources": ["a:b"]}, {"question": "x", "topK": 0}):
+        assert client.post("/api/rag/search", json=bad).status_code == 422
+    assert "<html" in client.get("/").text
+
+
+def test_ingest_api_is_internal_only(env):
+    client = TestClient(ingest_app(env.s, ingestor=env.ingestor))
+    assert client.post("/api/admin/ingest", headers={"User-Role": "ROLE_USER", "User-Id": "1"}).status_code == 403
+    assert client.get("/api/admin/index/stats", headers={"User-Id": "1"}).status_code == 403
+    assert client.post("/api/admin/ingest?source=nope").status_code == 404
+    r = client.post("/api/admin/ingest?source=gns-store", headers={"User-Role": "ADMIN", "User-Id": "1"})
+    assert r.status_code == 200 and r.json()["sources"][0]["indexed"] == 9
+
+
+# ---------------------------------------------------------------- 定型照会
+CS = Scope(("CS",), None, "agent-7")
+
+
+def route(env, name, username, title=None):
+    env.llm.route = {"lookup": name, "username": username, "title": title}
+
+
+def test_player_service_lookups(env):
+    c = env.player_client
+    cs = {"User-Role": "ROLE_CS", "User-Id": "agent-7"}
+    own = c.post("/api/player/lookups/entitlements", json={"username": "sample_player_01"}, headers=cs).json()
+    assert own["found"] and [r[0] for r in own["rows"]] == ["ミッドナイト・ハーバー", "星降る王国 通常版"]
+    assert own["rows"][0][2:] == ["giveaway", "2026-05-31T15:00+00:00", None, None]      # 決済なしで生じた所有権
+    one = c.post("/api/player/lookups/entitlements", json={"username": "sample_player_01", "title": "星降る王国"}, headers=cs).json()
+    assert [r[0] for r in one["rows"]] == ["星降る王国 通常版"] and one["rows"][0][5] == "completed"
+    revoked = c.post("/api/player/lookups/entitlements", json={"username": "sample_player_02"}, headers=cs).json()["rows"][0]
+    assert revoked[4] is not None and revoked[5] == "refunded"                           # 返金 — 削除せず revoked_at
+    assert c.post("/api/player/lookups/transactions", json={"username": "sample_player_04"}, headers=cs).json()["rows"][0][2:6] == [
+        "2480", "JPY", "credit_card", "failed"]
+    assert c.post("/api/player/lookups/subscriptions", json={"username": "sample_player_01"}, headers=cs).json()["rows"] == [
+        ["ネットワーク会員プラン(1か月)", "active", "2026-03-01", None, True]]
+    assert len(c.post("/api/player/lookups/reports_against", json={"username": "sample_player_03"}, headers=cs).json()["rows"]) == 2
+    assert c.post("/api/player/lookups/trophies", json={"username": "sample_player_01"}, headers=cs).json()["rows"][0][1] == "最初の一歩"
+    assert c.post("/api/player/lookups/entitlements", json={"username": "ghost_99"}, headers=cs).json() == {
+        "found": False, "columns": own["columns"], "rows": [], "truncated": False}
+    # LIKE の特殊文字は文字として扱う — '%' で全件を取得することはできない。
+    assert c.post("/api/player/lookups/entitlements", json={"username": "sample_player_01", "title": "%"}, headers=cs).json()["rows"] == []
+
+    # ロールがなければ返さない(質問サービスの検査とは別に)。
+    for headers in ({}, {"User-Role": "USER"}, {"User-Id": "1"}):
+        assert c.post("/api/player/lookups/entitlements", json={"username": "sample_player_01"}, headers=headers).status_code == 403
+    assert c.post("/api/player/lookups/nope", json={"username": "sample_player_01"}, headers=cs).status_code == 404
+    for bad in ("a", "x' OR '1'='1", "名前"):
+        assert c.post("/api/player/lookups/entitlements", json={"username": bad}, headers=cs).status_code == 422
+
+
+def test_ask_combines_lookup_with_documents(env):
+    env.ingestor.run()
+    route(env, "entitlements", "sample_player_02", "ネオン・ドリフト")
+    a = env.answerer.ask("sample_player_02 はネオン・ドリフトを持っていますか", None, CS)
+    assert a.lookup == {"name": "entitlements", "username": "sample_player_02", "title": "ネオン・ドリフト", "found": True, "rows": 1}
+    first = a.sources[0]
+    assert (first["n"], first["source"], first["path"], first["cited"]) == (1, "player-data", "entitlements/sample_player_02", True)
+    prompt = env.llm.last[1]
+    assert "[1] (player-data:entitlements/sample_player_02)\n[業務データ: 所有権(Entitlement)]" in prompt
+    assert "決済の状態: refunded" in prompt and "[2] (" in prompt                          # データ + 文書が一緒に入る
+    assert a.degraded == [] and len(a.sources) > 1
+
+    # 存在しないプレイヤー · 0件も資料として入る — 「ない」が答えである。
+    route(env, "subscriptions", "sample_player_04")
+    a = env.answerer.ask("sample_player_04 は会員プランに加入していますか", None, CS)
+    assert a.lookup["rows"] == 0 and "該当するデータはありません" in env.llm.last[1]
+
+
+def test_lookup_needs_the_role(env):
+    env.ingestor.run()
+    route(env, "entitlements", "sample_player_01")
+    for scope in (Scope(), Scope(("USER",), None, "u1")):
+        a = env.answerer.ask("sample_player_01 は星降る王国を持っていますか", None, scope)
+        assert a.lookup is None and all(s["source"] != "player-data" for s in a.sources)
+    assert getattr(env.llm, "router_calls", 0) == 0                                      # 振り分けモデルも呼ばなかった
+    # 設計についての質問は CS でも照会しない(名前がない → モデルを呼ばない)。
+    assert env.answerer.ask("返金されたときEntitlementは削除しますか", None, CS).lookup is None
+    assert getattr(env.llm, "router_calls", 0) == 0
+    # モデルが質問にない名前を捏造したら捨てる。
+    route(env, "entitlements", "sample_player_02")
+    assert env.answerer.ask("sample_player_01 は星降る王国を持っていますか", None, CS).lookup is None
+
+
+def test_player_service_down_then_back(env):
+    env.ingestor.run()
+    route(env, "entitlements", "sample_player_01")
+    q = "sample_player_01 は星降る王国を持っていますか"
+    with env.pool.connection() as c:
+        c.execute("ALTER TABLE player.entitlements RENAME TO entitlements_gone")
+        c.commit()
+    failing = TestClient(player_app(env.s, pool=env.pool, gateway=env.gateway), raise_server_exceptions=False)
+    env.answerer._player = PlayerData(http=failing)
+
+    def degraded_ask():
+        a = env.answerer.ask(q, None, CS)
+        assert a.degraded == ["lookup"] and a.lookup is None and a.sources          # 文書だけで答える
+        assert all(s["source"] != "player-data" for s in a.sources)
+    open_breaker(env.player_breaker, degraded_ask)
+
+    with env.pool.connection() as c:
+        c.execute("ALTER TABLE player.entitlements_gone RENAME TO entitlements")
+        c.commit()
+    env.clock.now += 30
+    a = None
+    for _ in range(3):
+        a = env.answerer.ask(q, None, CS)
+    assert env.player_breaker.state == "closed" and a.degraded == [] and a.lookup["rows"] == 2
+
+    # 振り分けモデルが落ちれば文書だけで答え(router)、LLM の回答も作れない(llm)。
+    env.llm.down = True
+    a = env.answerer.ask(q, None, CS)
+    assert a.degraded == ["router", "llm"] and a.lookup is None
+
+
+def test_ask_api_passes_identity(env):
+    env.ingestor.run()
+    route(env, "reports_against", "sample_player_03")
+    client = TestClient(query_app(env.s, retriever=env.retriever, answerer=env.answerer))
+    q = {"question": "sample_player_03 は何回通報されていますか"}
+    a = client.post("/api/rag/ask", json=q, headers={"User-Role": "ROLE_CS", "User-Id": "agent-7"}).json()
+    assert a["lookup"]["rows"] == 2 and a["sources"][0]["source"] == "player-data"
+    assert client.post("/api/rag/ask", json=q, headers={"User-Role": "USER"}).json()["lookup"] is None
+
+
+# ---------------------------------------------------------------- 通報審査補助
+STAFF = {"User-Role": "ROLE_CS", "User-Id": "9003"}
+
+
+@pytest.fixture()
+def review(env):
+    with env.pool.connection() as c:
+        c.execute("DROP SCHEMA IF EXISTS review CASCADE")
+        c.commit()
+    assert db.migrate(env.pool, "review", "review") == ["001_review.sql"]
+    env.ingestor.run()
+    env.search_client = TestClient(query_app(env.s, retriever=env.retriever, answerer=env.answerer), raise_server_exceptions=False)
+    env.search_breaker = CircuitBreaker("rag-query", clock=env.clock)
+    env.reviewer = Reviewer(env.s, env.pool, PlayerData(http=env.player_client), RagSearch(http=env.search_client), env.llm,
+                            search_breaker=env.search_breaker, llm_breaker=env.llm_breaker)
+    env.review = TestClient(review_app(env.s, reviewer=env.reviewer))
+    return env
+
+
+def report4(env):
+    with env.pool.connection() as c:
+        r = c.execute("SELECT status, resolution, resolution_note, reviewed_by, reviewed_at IS NOT NULL FROM player.reports WHERE id = 4").fetchone()
+        c.rollback()
+    return r
+
+
+def test_review_suggestion_then_human_decision(review):
+    env = review
+    assert [r["id"] for r in env.review.get("/api/review/reports", headers=STAFF).json()["reports"]] == [4]
+    s = env.review.post("/api/review/reports/4/suggestion", headers=STAFF).json()
+    assert (s["status"], s["decision"], s["resolution"]) == ("PENDING", "actioned", "warning")
+    assert s["warnings"] == [] and s["checks"] and s["report"]["reported"] == "sample_player_04"
+    assert s["precedents"] and all(p["path"].startswith("report/") for p in s["precedents"]) and s["precedents"][0]["cited"]
+    paths = [p["path"] for p in s["precedents"]]
+    assert len(paths) == len(set(paths)) and "判定の根拠" in s["precedents"][0]["content"]      # 1通報 = 1事例(チャンクをまとめる)
+    env.review.post("/api/review/reports/4/suggestion", headers=STAFF)                           # 提案をもう一度受け取った
+    system, user, schema = env.llm.last_review
+    assert "協力プレイ中に何度もわざと味方を妨害された" in user and "<判定事例>\n[1] " in user and "<過去の措置歴>\nなし" in user
+    assert "sample_player" not in user                       # モデルに当事者の名前を渡さない
+    assert schema["properties"]["resolution"]["enum"][-1] == "none"
+    # 提案は何も判定しない。
+    assert report4(env) == ("open", None, None, None, False)
+
+    # 人が提案と異なる判定をする。
+    d = env.review.post("/api/review/reports/4/decision", headers=STAFF, json={
+        "decision": "actioned", "resolution": "7day_suspension", "note": "マッチ記録で5試合連続の妨害行為を確認した。"}).json()
+    assert d == {"reportId": 4, "status": "actioned", "resolution": "7day_suspension", "agreedWithSuggestion": False}
+    assert report4(env) == ("actioned", "7day_suspension", "マッチ記録で5試合連続の妨害行為を確認した。", 9003, True)
+    # 2回はできない · 終了した通報には提案も作らない。
+    again = {"decision": "dismissed", "resolution": None, "note": "二重の判定を試みるテストです。"}
+    assert env.review.post("/api/review/reports/4/decision", headers=STAFF, json=again).status_code == 409
+    assert env.review.post("/api/review/reports/4/suggestion", headers=STAFF).status_code == 409
+    assert report4(env)[0] == "actioned"
+    st = env.review.get("/api/review/stats", headers=STAFF).json()
+    assert (st["suggestions"], st["decided"], st["pending"], st["agreementRate"], st["decisionAgreementRate"]) == (2, 1, 0, 0.0, 1.0)
+
+    # 人の判定は次回のインデックスで判定事例になる。
+    assert env.ingestor.run()[-1]["indexed"] == 1
+    hits = env.retriever.retrieve("味方を妨害 マッチ記録", 5, Scope(("CS",), ("gns-reports",))).hits
+    assert hits[0].path == "report/4"
+
+
+def test_review_is_staff_only_and_validates(review):
+    env = review
+    for headers in ({}, {"User-Role": "USER", "User-Id": "9003"}):
+        assert env.review.get("/api/review/reports", headers=headers).status_code == 403
+        assert env.review.post("/api/review/reports/4/suggestion", headers=headers).status_code == 403
+        assert env.review.post("/api/review/reports/4/decision", headers=headers, json={
+            "decision": "dismissed", "note": "権限のない判定のテストです。"}).status_code == 403
+        assert env.review.get("/api/review/stats", headers=headers).status_code == 403
+    ok = {"decision": "dismissed", "resolution": None, "note": "根拠となる記録は確認できなかった。"}
+    assert env.review.post("/api/review/reports/4/decision", headers={"User-Role": "CS"}, json=ok).status_code == 400   # 社員番号がない
+    assert env.review.post("/api/review/reports/4/decision", headers={"User-Role": "CS", "User-Id": "bob"}, json=ok).status_code == 400
+    for bad in ({**ok, "resolution": "warning"}, {**ok, "decision": "actioned"}, {**ok, "note": "短い"},
+                {"decision": "actioned", "resolution": "delete_account", "note": ok["note"]}, {**ok, "decision": "reviewing"}):
+        assert env.review.post("/api/review/reports/4/decision", headers=STAFF, json=bad).status_code == 422
+    assert env.review.post("/api/review/reports/999/suggestion", headers=STAFF).status_code == 404
+    assert env.review.post("/api/review/reports/999/decision", headers=STAFF, json=ok).status_code == 404
+    assert report4(env)[0] == "open"
+    # player サービスも自ら拒否する(審査サービスを経由しなくても)。
+    assert env.player_client.post("/api/player/reports/4/decision", json=ok, headers={"User-Role": "USER", "User-Id": "9003"}).status_code == 403
+    assert env.player_client.post("/api/player/reports/4/decision", json={**ok, "resolution": "warning"}, headers=STAFF).status_code == 422
+    assert "通報審査" in env.review.get("/").text
+
+
+def test_review_distrusts_the_model(review):
+    env = review
+    def suggest():
+        return env.review.post("/api/review/reports/4/suggestion", headers=STAFF).json()
+    env.llm.review = {"decision": "actioned", "resolution": "delete_account", "note": "x [1]", "checks": []}     # 一覧にない措置
+    s = suggest()
+    assert (s["status"], s["decision"], s["warnings"]) == ("NO_SUGGESTION", None, ["LLM_INVALID"])
+    env.llm.review = "not json"
+    assert suggest()["warnings"] == ["LLM_INVALID"]
+    env.llm.review = {"decision": "insufficient", "resolution": "none", "note": "事例からは判断できない。", "checks": []}
+    s = suggest()
+    assert (s["status"], s["decision"], s["warnings"]) == ("NO_SUGGESTION", None, ["INSUFFICIENT"])
+    env.llm.review = {"decision": "dismissed", "resolution": "warning", "note": "根拠が弱い。[9]", "checks": ["a"] * 9}
+    s = suggest()                                             # 棄却なら措置は捨てる · 存在しない番号の引用は引用ではない
+    assert (s["decision"], s["resolution"], s["warnings"], len(s["checks"])) == ("dismissed", None, ["UNCITED"], 5)
+    # 人が提案どおりに判定すれば agreed。
+    d = env.review.post("/api/review/reports/4/decision", headers=STAFF, json={
+        "decision": "dismissed", "resolution": None, "note": "マッチ記録に妨害行為は確認できなかった。"}).json()
+    assert d["agreedWithSuggestion"] is True
+    st = env.review.get("/api/review/stats", headers=STAFF).json()
+    assert (st["suggestions"], st["noSuggestion"], st["decided"], st["agreementRate"]) == (4, 3, 1, 1.0)
+
+
+def test_review_prior_actions_and_no_precedent(review):
+    env = review
+    with env.pool.connection() as c:        # すでに措置を受けたプレイヤー(3)に対する新しい通報
+        rid = c.execute("INSERT INTO player.reports (reporter_id, reported_id, title_id, reason, detail, status)"
+                        " VALUES (1, 3, 2, 'harassment', '対戦後のメッセージでまた暴言を送られた。', 'open') RETURNING id").fetchone()[0]
+        c.commit()
+    s = env.review.post(f"/api/review/reports/{rid}/suggestion", headers=STAFF).json()
+    assert s["warnings"] == ["PRIOR_ACTIONS"] and len(s["report"]["prior"]) == 2
+    assert "harassment → actioned(warning)" in env.llm.last_review[1]
+    # 判定事例がなければ提案しない(モデルも呼ばない)。
+    with env.pool.connection() as c:
+        c.execute("DELETE FROM drag.document WHERE source = 'gns-reports'")
+        c.commit()
+    before = env.llm.calls
+    s = env.review.post("/api/review/reports/4/suggestion", headers=STAFF).json()
+    assert (s["status"], s["precedents"], s["warnings"]) == ("NO_SUGGESTION", [], ["NO_PRECEDENT"]) and env.llm.calls == before
+
+
+def test_review_upstreams_down_then_back(review):
+    env = review
+    def suggest():
+        return env.review.post("/api/review/reports/4/suggestion", headers=STAFF).json()
+    # LLM が落ちれば事例だけを示す — 人は審査を続けられる。
+    env.llm.down = True
+    def llm_down():
+        s = suggest()
+        assert s["status"] == "NO_SUGGESTION" and s["warnings"] == ["LLM_UNAVAILABLE"] and s["precedents"]
+    open_breaker(env.llm_breaker, llm_down)
+    env.llm.down = False
+    env.clock.now += 30
+    for _ in range(3):
+        s = suggest()
+    assert env.llm_breaker.state == "closed" and s["status"] == "PENDING" and s["warnings"] == []
+
+    # インデックスが落ちれば(検索 503)提案なしで通報のみ — 判定は引き続きできる。
+    with env.pool.connection() as c:
+        c.execute("ALTER TABLE drag.chunk RENAME TO chunk_gone")
+        c.commit()
+    def search_down():
+        s = suggest()
+        assert s["status"] == "NO_SUGGESTION" and s["warnings"] == ["SEARCH_UNAVAILABLE"] and s["report"]["id"] == 4
+    open_breaker(env.search_breaker, search_down)
+    with env.pool.connection() as c:
+        c.execute("ALTER TABLE drag.chunk_gone RENAME TO chunk")
+        c.commit()
+    env.clock.now += 30
+    for _ in range(3):
+        s = suggest()
+    assert env.search_breaker.state == "closed" and s["status"] == "PENDING"
+
+    # player サービスが落ちれば 503 — 通報を読めなければ何も捏造しない。
+    env.reviewer._player = PlayerData(http=__import__("httpx").Client(base_url="http://127.0.0.1:9", timeout=1))
+    assert env.review.post("/api/review/reports/4/suggestion", headers=STAFF).status_code == 503
+    assert env.review.post("/api/review/reports/4/decision", headers=STAFF, json={
+        "decision": "dismissed", "resolution": None, "note": "根拠となる記録は確認できなかった。"}).status_code == 503
+    assert report4(env)[0] == "open"
+
+
+# ---------------------------------------------------------------- 購入 → 所有権付与
+P4 = {"User-Role": "PLAYER", "User-Id": "4"}
+
+
+def buy(env, item=1, key="key-00000001", headers=P4, method="credit_card"):
+    return env.player_client.post("/api/player/purchases", json={"storeItemId": item, "paymentMethod": method},
+                                  headers={**headers, "Idempotency-Key": key})
+
+
+def rows(env, sql, *args):
+    with env.pool.connection() as c:
+        r = c.execute(sql, args).fetchall()
+        c.rollback()
+    return r
+
+
+def test_purchase_grants_entitlement(env):
+    item = rows(env, "SELECT id, price::text, currency FROM player.store_items WHERE item_type = 'game' AND id NOT IN"
+                     " (SELECT store_item_id FROM player.entitlements WHERE player_id = 4) ORDER BY id LIMIT 1")[0]
+    r = buy(env, item[0])
+    assert r.status_code == 201
+    b = r.json()
+    assert (b["status"], b["amount"], b["currency"]) == ("completed", item[1], item[2]) and b["entitlementId"]
+    assert env.gateway.charges == {f"tx-{b['transactionId']}": "approved"}
+    assert env.gateway.calls[0] == ("charge", f"tx-{b['transactionId']}", item[1], item[2], "credit_card")     # 価格は商品から取る
+    assert rows(env, "SELECT acquisition_type, transaction_id, revoked_at FROM player.entitlements WHERE id = %s", b["entitlementId"]) == [
+        ("purchase", b["transactionId"], None)]
+    assert rows(env, "SELECT count(*) FROM player.player_library WHERE player_id = 4 AND store_item_id = %s", item[0]) == [(1,)]
+    # 同じキーで再度 — 同じ結果で、再請求しない。
+    again = buy(env, item[0])
+    assert again.status_code == 201 and again.json() == b and len(env.gateway.calls) == 1
+    # 別のキーで同じ商品 — すでに所有している。
+    r = buy(env, item[0], key="key-00000002")
+    assert (r.status_code, r.json()) == (409, {"code": "ALREADY_OWNED"}) and len(env.gateway.calls) == 1
+    # 同じキーで別の商品。
+    assert buy(env, item[0] + 1, key="key-00000001").json() == {"code": "IDEMPOTENCY_KEY_REUSED"}
+    assert env.player_client.get(f"/api/player/purchases/{b['transactionId']}", headers=P4).json() == b
+    # 他人の決済は見えない。
+    assert env.player_client.get(f"/api/player/purchases/{b['transactionId']}", headers={"User-Role": "PLAYER", "User-Id": "1"}).status_code == 404
+    # 定型照会(CS)にもすぐ反映される。
+    own = env.player_client.post("/api/player/lookups/entitlements", json={"username": "sample_player_04"},
+                                 headers={"User-Role": "CS"}).json()["rows"]
+    assert own[0][2] == "purchase" and own[0][5] == "completed"
+
+
+def test_purchase_declined_and_validation(env):
+    n = rows(env, "SELECT count(*) FROM player.entitlements")[0][0]
+    item = rows(env, "SELECT id FROM player.store_items WHERE item_type = 'game' AND id NOT IN"
+                     " (SELECT store_item_id FROM player.entitlements WHERE player_id = 4) ORDER BY id LIMIT 1")[0][0]
+    r = buy(env, item, method="declined_card")
+    assert r.status_code == 402 and r.json()["status"] == "failed" and r.json()["entitlementId"] is None
+    assert rows(env, "SELECT count(*) FROM player.entitlements")[0][0] == n          # 決済が成立していなければ所有権もない
+    assert buy(env, item, key="key-retry-0001").status_code == 201                  # 別の手段で買い直せる
+
+    for headers in ({}, {"User-Role": "PLAYER"}, {"User-Id": "4"}, {"User-Role": "CS", "User-Id": "4"}, {"User-Role": "PLAYER", "User-Id": "x"}):
+        assert buy(env, item, headers=headers).status_code == 403
+    assert env.player_client.post("/api/player/purchases", json={"storeItemId": item, "paymentMethod": "credit_card"}, headers=P4).status_code == 400
+    assert buy(env, item, key="short").status_code == 400
+    assert buy(env, 99999, key="key-00000009").json() == {"code": "ITEM_NOT_FOUND"}
+    sub_item = rows(env, "SELECT id FROM player.store_items WHERE item_type = 'subscription' LIMIT 1")[0][0]
+    assert buy(env, sub_item, key="key-00000010").json() == {"code": "ITEM_NOT_SELLABLE_HERE"}
+    assert env.player_client.post("/api/player/purchases", json={"storeItemId": item, "paymentMethod": "credit_card", "amount": 1},
+                                  headers={**P4, "Idempotency-Key": "key-00000011"}).status_code in (409, 422)   # 金額を送っても使わない
+    with env.pool.connection() as c:
+        c.execute("UPDATE player.players SET status = 'suspended' WHERE id = 4")
+        c.commit()
+    assert buy(env, item, key="key-00000012").json() == {"code": "PLAYER_NOT_ACTIVE"}
+    assert buy(env, item, key="key-00000013", headers={"User-Role": "PLAYER", "User-Id": "777"}).status_code == 403
+
+
+def test_purchase_gateway_down_then_reconciled(env):
+    from domain_rag import purchase
+    item = rows(env, "SELECT id FROM player.store_items WHERE item_type = 'game' AND id NOT IN"
+                     " (SELECT store_item_id FROM player.entitlements WHERE player_id = 4) ORDER BY id LIMIT 1")[0][0]
+    # ゲートウェイは請求を受け付けたが、応答が返ってこなかった(最悪のケース)。
+    env.gateway.lose_response = True
+    r = buy(env, item)
+    tx = r.json()["transactionId"]
+    assert r.status_code == 202 and r.json()["status"] == "pending" and env.gateway.charges[f"tx-{tx}"] == "approved"
+    assert rows(env, "SELECT count(*) FROM player.entitlements WHERE transaction_id = %s", tx) == [(0,)]
+    # その間に再度押す — 同じキーは pending のまま、別のキーは処理中。
+    assert buy(env, item).status_code == 202
+    assert buy(env, item, key="key-00000002").json() == {"code": "PURCHASE_IN_PROGRESS"}
+    # ゲートウェイが落ちていれば確定できない — 失敗としては記録しない。
+    env.gateway.down = True
+    assert env.player_client.post(f"/api/player/purchases/{tx}/confirm", headers=P4).status_code == 503
+    assert purchase.reconcile(env.pool, env.gateway, older_than_s=0) == {"checked": 1, "completed": 0, "failed": 0, "pending": 1}
+    # 復旧したら照会して確定する — 再請求しない。
+    env.gateway.down = env.gateway.lose_response = False
+    charges = sum(1 for c in env.gateway.calls if c[0] == "charge")
+    assert purchase.reconcile(env.pool, env.gateway, older_than_s=0) == {"checked": 1, "completed": 1, "failed": 0, "pending": 0}
+    assert sum(1 for c in env.gateway.calls if c[0] == "charge") == charges
+    assert rows(env, "SELECT count(*) FROM player.entitlements WHERE transaction_id = %s AND revoked_at IS NULL", tx) == [(1,)]
+    assert env.player_client.post(f"/api/player/purchases/{tx}/confirm", headers=P4).status_code == 201       # 再度呼んでも同じ
+    assert rows(env, "SELECT count(*) FROM player.entitlements WHERE transaction_id = %s", tx) == [(1,)]
+
+    # 請求がゲートウェイに届いてもいなかった → confirm が再請求する(同じ番号)。
+    env.gateway.down = True
+    item2 = rows(env, "SELECT id FROM player.store_items WHERE item_type IN ('game', 'dlc') AND id NOT IN"
+                      " (SELECT store_item_id FROM player.entitlements WHERE player_id = 4) ORDER BY id LIMIT 1")[0][0]
+    r = buy(env, item2, key="key-00000003")
+    assert r.status_code == 202 and f"tx-{r.json()['transactionId']}" not in env.gateway.charges
+    env.gateway.down = False
+    assert env.player_client.post(f"/api/player/purchases/{r.json()['transactionId']}/confirm", headers=P4).status_code == 201
+
+
+def test_refund_revokes_without_deleting(env):
+    item = rows(env, "SELECT id FROM player.store_items WHERE item_type = 'game' AND id NOT IN"
+                     " (SELECT store_item_id FROM player.entitlements WHERE player_id = 4) ORDER BY id LIMIT 1")[0][0]
+    tx = buy(env, item).json()["transactionId"]
+    staff = {"User-Role": "CS", "User-Id": "9003"}
+    body = {"reason": "誤って購入したとの申告があり、未プレイを確認した。"}
+    url = f"/api/player/transactions/{tx}/refund"
+    assert env.player_client.post(url, json=body, headers=P4).status_code == 403                     # プレイヤーは返金できない
+    assert env.player_client.post(url, json=body, headers={"User-Role": "CS"}).status_code == 400
+    assert env.player_client.post(url, json={"reason": "短い"}, headers=staff).status_code == 422
+    env.gateway.down = True
+    assert env.player_client.post(url, json=body, headers=staff).status_code == 503
+    assert rows(env, "SELECT status FROM player.transactions WHERE id = %s", tx) == [("completed",)]   # 返金できなかった場合はそのまま
+    env.gateway.down = False
+    r = env.player_client.post(url, json=body, headers=staff)
+    assert r.status_code == 200 and r.json()["status"] == "refunded" and env.gateway.charges[f"tx-{tx}"] == "refunded"
+    assert rows(env, "SELECT count(*), count(revoked_at) FROM player.entitlements WHERE transaction_id = %s", tx) == [(1, 1)]
+    assert rows(env, "SELECT count(*) FROM player.player_library WHERE player_id = 4 AND store_item_id = %s", item) == [(0,)]
+    assert env.player_client.post(url, json=body, headers=staff).json() == {"code": "NOT_REFUNDABLE"}   # 2回はできない
+    assert env.player_client.post("/api/player/transactions/99999/refund", json=body, headers=staff).status_code == 404
+    assert buy(env, item, key="key-again-001").status_code == 201                                   # 返金後は買い直せる
+    assert rows(env, "SELECT count(*) FROM player.entitlements WHERE player_id = 4 AND store_item_id = %s", item) == [(2,)]

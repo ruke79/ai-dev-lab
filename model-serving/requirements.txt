@@ -1,0 +1,5 @@
+# model-serving の基本依存関係 — Ollama 埋め込み(デフォルト) · テスト用バックエンド(hash · lexical)はこれだけで動く。
+fastapi>=0.115,<1
+uvicorn[standard]>=0.30
+httpx>=0.27
+pydantic-settings>=2.4

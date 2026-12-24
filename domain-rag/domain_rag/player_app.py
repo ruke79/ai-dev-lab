@@ -1,0 +1,228 @@
+"""player サービス — プレイヤー 1 人のデータを、決められた照会(lookups.CATALOG)でのみ返す。
+
+    uvicorn domain_rag.player_app:app --port 8103
+
+内部呼び出し専用である(質問サービスが呼ぶ)。呼び出し側が要求者の User-Role をそのまま渡し、ここでもう一度確認する —
+質問サービスの検査が抜けても、ロールがなければデータは出ていかない。
+"""
+from __future__ import annotations
+
+import logging
+from contextlib import asynccontextmanager
+from datetime import date, datetime
+from decimal import Decimal
+from typing import Annotated
+
+from fastapi import FastAPI, Header, HTTPException
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, Field
+
+from . import db
+from .config import Settings, audit_logger, roles_from_header
+from .lookups import CATALOG, MAX_ROWS, RESOLUTIONS, ROLES, USERNAME
+from . import purchase
+from .terms import like_pattern
+from .upstream import PaymentGateway
+
+audit = audit_logger("audit.player")
+
+
+class LookupRequest(BaseModel):
+    username: str = Field(pattern=USERNAME.pattern)
+    title: str | None = Field(default=None, min_length=1, max_length=100)
+
+
+class PurchaseRequest(BaseModel):
+    storeItemId: int = Field(ge=1)
+    paymentMethod: str = Field(pattern="^[a-z_]{3,32}$")     # 金額は受け取らない — 商品の価格で請求する
+
+
+class RefundRequest(BaseModel):
+    reason: str = Field(min_length=10, max_length=500)
+
+
+KEY = __import__("re").compile(r"[A-Za-z0-9_-]{8,64}")
+HTTP_STATUS = {"completed": 201, "failed": 402, "pending": 202, "refunded": 200}
+
+
+class DecisionRequest(BaseModel):
+    decision: str = Field(pattern="^(actioned|dismissed)$")
+    resolution: str | None = None
+    note: str = Field(min_length=10, max_length=2000)   # 判定は次の審査の事例になる — 根拠なしに閉じない
+
+
+def _plain(v):
+    if isinstance(v, Decimal):
+        return format(v.normalize(), "f") if v == v.to_integral() else str(v)
+    if isinstance(v, datetime):
+        return v.isoformat(timespec="minutes")
+    if isinstance(v, date):
+        return v.isoformat()
+    return v
+
+
+def create_app(settings: Settings | None = None, *, pool=None, gateway=None) -> FastAPI:
+    s = settings or Settings()
+    state = {"pool": pool, "gateway": gateway or PaymentGateway(s.payment_url, timeout_s=s.payment_timeout_s)}
+
+    @asynccontextmanager
+    async def lifespan(_: FastAPI):
+        own = None
+        if state["pool"] is None:
+            # 書き込むのは通報の判定 · 決済 · 所有権だけである(アカウントの権限もその範囲 — sql/player_service_role.sql)。
+            own = state["pool"] = db.pool(s.db_url)
+        yield
+        if own is not None:
+            own.close()
+
+    app = FastAPI(title="domain-rag player", lifespan=lifespan)
+
+    @app.post("/api/player/lookups/{name}")
+    def lookup(name: str, req: LookupRequest, user_role: Annotated[str | None, Header()] = None,
+               user_id: Annotated[str | None, Header()] = None):
+        spec = CATALOG.get(name)
+        if spec is None:
+            raise HTTPException(status_code=404)
+        if not set(spec.roles) & set(roles_from_header(user_role)):
+            raise HTTPException(status_code=403)
+        params = {"username": req.username, "title": like_pattern(req.title) if req.title else None}
+        with state["pool"].connection() as conn:
+            try:
+                found = conn.execute("SELECT 1 FROM player.players WHERE username = %s", (req.username,)).fetchone() is not None
+                rows = conn.execute(spec.sql, params).fetchmany(MAX_ROWS + 1) if found else []
+            finally:
+                conn.rollback()
+        # 誰が誰の何を見たか — 個人データの閲覧記録。
+        audit.info("lookup=%s target=%s by=%s rows=%d", name, req.username, (user_id or "-").replace("\n", " ")[:64], len(rows))
+        return {"found": found, "columns": list(spec.columns), "rows": [[_plain(v) for v in r] for r in rows[:MAX_ROWS]],
+                "truncated": len(rows) > MAX_ROWS}
+
+    def cs(role: str | None) -> None:
+        if not set(ROLES) & set(roles_from_header(role)):
+            raise HTTPException(status_code=403)
+
+    REPORT = ("SELECT r.id, r.reason, r.detail, r.status, r.created_at, t.title_name, r.resolution, r.resolution_note,"
+              " r.reviewed_at, r.reviewed_by, r.reported_id, rp.username, pr.username"
+              " FROM player.reports r JOIN player.players rp ON rp.id = r.reporter_id JOIN player.players pr ON pr.id = r.reported_id"
+              " LEFT JOIN player.titles t ON t.id = r.title_id")
+
+    def report_row(r) -> dict:
+        return {"id": r[0], "reason": r[1], "detail": r[2], "status": r[3], "createdAt": _plain(r[4]), "title": r[5],
+                "resolution": r[6], "resolutionNote": r[7], "reviewedAt": _plain(r[8]), "reviewedBy": r[9],
+                "reporter": r[11], "reported": r[12]}
+
+    @app.get("/api/player/reports")
+    def reports(status: str = "open", limit: int = 50, user_role: Annotated[str | None, Header()] = None):
+        cs(user_role)
+        if status not in ("open", "reviewing", "actioned", "dismissed"):
+            raise HTTPException(status_code=422)
+        with state["pool"].connection() as conn:
+            try:
+                rows = conn.execute(REPORT + " WHERE r.status = %s ORDER BY r.created_at, r.id LIMIT %s",
+                                    (status, max(1, min(limit, 200)))).fetchall()
+            finally:
+                conn.rollback()
+        return {"reports": [report_row(r) for r in rows]}
+
+    @app.get("/api/player/reports/{report_id}")
+    def report(report_id: int, user_role: Annotated[str | None, Header()] = None, user_id: Annotated[str | None, Header()] = None):
+        """通報 1 件 + 被通報者がそれ以前に受けた通報(加重判断の材料)。"""
+        cs(user_role)
+        with state["pool"].connection() as conn:
+            try:
+                r = conn.execute(REPORT + " WHERE r.id = %s", (report_id,)).fetchone()
+                prior = [] if r is None else conn.execute(
+                    "SELECT r.id, r.reason, r.status, r.resolution, r.created_at FROM player.reports r"
+                    " WHERE r.reported_id = %s AND r.id <> %s ORDER BY r.created_at DESC, r.id DESC LIMIT %s",
+                    (r[10], report_id, MAX_ROWS)).fetchall()
+            finally:
+                conn.rollback()
+        if r is None:
+            raise HTTPException(status_code=404)
+        audit.info("report=%d by=%s", report_id, (user_id or "-").replace("\n", " ")[:64])
+        return {**report_row(r), "prior": [{"id": p[0], "reason": p[1], "status": p[2], "resolution": p[3],
+                                            "createdAt": _plain(p[4])} for p in prior]}
+
+    @app.post("/api/player/reports/{report_id}/decision")
+    def decide(report_id: int, req: DecisionRequest, user_role: Annotated[str | None, Header()] = None,
+               user_id: Annotated[str | None, Header()] = None):
+        """人の判定を書き込む。まだ open のときだけ — 担当者 2 人が同時に押しても 1 人しか通らない。"""
+        cs(user_role)
+        # reviewed_by は社内 OLTP の employees を指す(設計ポイント ③) — 誰が判定したか分からなければ受け付けない。
+        if not (user_id or "").strip().isdigit():
+            raise HTTPException(status_code=400, detail="User-Id must be an employee id")
+        if (req.decision == "actioned") != (req.resolution is not None) or (req.resolution and req.resolution not in RESOLUTIONS):
+            raise HTTPException(status_code=422, detail="resolution does not match decision")
+        with state["pool"].connection() as conn:
+            n = conn.execute(
+                "UPDATE player.reports SET status = %s, resolution = %s, resolution_note = %s, reviewed_by = %s, reviewed_at = now()"
+                " WHERE id = %s AND status IN ('open', 'reviewing')",
+                (req.decision, req.resolution, req.note.strip(), int(user_id.strip()), report_id)).rowcount
+            exists = n or conn.execute("SELECT 1 FROM player.reports WHERE id = %s", (report_id,)).fetchone()
+            conn.commit()
+        if not n:
+            raise HTTPException(status_code=409 if exists else 404)
+        audit.info("decision report=%d status=%s resolution=%s by=%s", report_id, req.decision, req.resolution, user_id.strip())
+        return {"id": report_id, "status": req.decision, "resolution": req.resolution}
+
+    app.add_exception_handler(purchase.PurchaseError, lambda _, e: JSONResponse({"code": e.code}, status_code=e.status))
+    app.add_exception_handler(purchase.GatewayUnavailable, lambda _, e: JSONResponse({"code": "GATEWAY_UNAVAILABLE"}, status_code=503))
+
+    def player_of(role: str | None, user_id: str | None) -> int:
+        """購入はプレイヤー本人のみ — ゲートウェイがログインしたプレイヤーの ID を User-Id として、ロール PLAYER を User-Role として渡す。"""
+        if "PLAYER" not in roles_from_header(role) or not (user_id or "").strip().isdigit():
+            raise HTTPException(status_code=403)
+        return int(user_id.strip())
+
+    def respond(tx: purchase.Tx) -> JSONResponse:
+        return JSONResponse(tx.body(), status_code=HTTP_STATUS[tx.status])
+
+    @app.post("/api/player/purchases")
+    def buy(req: PurchaseRequest, user_role: Annotated[str | None, Header()] = None, user_id: Annotated[str | None, Header()] = None,
+            idempotency_key: Annotated[str | None, Header()] = None):
+        """購入。201 完了(所有権が付与された) · 402 決済拒否 · 202 まだ不明(しばらくして confirm) · 409 所有済み/処理中。"""
+        player_id = player_of(user_role, user_id)
+        if not idempotency_key or not KEY.fullmatch(idempotency_key):
+            raise HTTPException(status_code=400, detail="Idempotency-Key header is required")
+        tx, created = purchase.begin(state["pool"], player_id, req.storeItemId, req.paymentMethod, idempotency_key)
+        if created:
+            tx = purchase.charge(state["pool"], state["gateway"], tx)
+            audit.info("purchase tx=%d player=%d item=%d status=%s", tx.id, player_id, req.storeItemId, tx.status)
+        return respond(tx)                      # 同じキーの再リクエストには現在の状態をそのまま返す — 再請求しない
+
+    def own(tx_id: int, player_id: int) -> purchase.Tx:
+        tx = purchase.get(state["pool"], tx_id)
+        if tx is None or tx.player_id != player_id:        # 他人の決済には「存在しない」と答える
+            raise HTTPException(status_code=404)
+        return tx
+
+    @app.get("/api/player/purchases/{tx_id}")
+    def purchase_status(tx_id: int, user_role: Annotated[str | None, Header()] = None, user_id: Annotated[str | None, Header()] = None):
+        return JSONResponse(own(tx_id, player_of(user_role, user_id)).body())
+
+    @app.post("/api/player/purchases/{tx_id}/confirm")
+    def purchase_confirm(tx_id: int, user_role: Annotated[str | None, Header()] = None, user_id: Annotated[str | None, Header()] = None):
+        """pending の決済をゲートウェイに問い合わせて確定する。"""
+        tx = purchase.confirm(state["pool"], state["gateway"], own(tx_id, player_of(user_role, user_id)))
+        audit.info("confirm tx=%d status=%s", tx.id, tx.status)
+        return respond(tx)
+
+    @app.post("/api/player/transactions/{tx_id}/refund")
+    def refund(tx_id: int, req: RefundRequest, user_role: Annotated[str | None, Header()] = None,
+               user_id: Annotated[str | None, Header()] = None):
+        """返金(CS · ADMIN、社員番号が必要)。所有権は削除せず revoked_at を埋める。"""
+        cs(user_role)
+        if not (user_id or "").strip().isdigit():
+            raise HTTPException(status_code=400, detail="User-Id must be an employee id")
+        tx = purchase.refund(state["pool"], state["gateway"], tx_id)
+        audit.info("refund tx=%d by=%s reason=%s", tx_id, user_id.strip(), req.reason.replace("\n", " ")[:200])
+        return JSONResponse(tx.body())
+
+    @app.get("/health")
+    def health():
+        return {"status": "UP"}
+
+    return app
+
+
+app = create_app()

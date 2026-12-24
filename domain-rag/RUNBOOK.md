@@ -1,0 +1,171 @@
+# domain-rag ランブック (運用手順書)
+
+当番担当者がこのドキュメントだけを見て、起動し、確認し、直せるように書いています。設計の理由は [README.md](README.md) を参照してください。
+
+> 検証範囲: 以下の手順は PostgreSQL 16 + pgvector、テスト用の埋め込み(hash · lexical)、スタブ LLM · スタブ決済ゲートウェイで実行して確認したものです。
+> 実際のモデル · 実際のゲートウェイを接続した本番運用で検証された手順ではありません — 初めて本番に投入するときに、数値(時間 · しきい値)を決め直してください。
+
+## 1. 全体像
+
+| サービス | ポート | モジュール | DB アカウント(推奨) | 落ちると |
+|---|---|---|---|---|
+| インデックス | 8101 | `domain_rag.ingest_app` | 所有者(`drag` スキーマ) | インデックスが更新されない。検索 · 回答は継続する |
+| クエリ | 8102 | `domain_rag.query_app` | `drag_reader`(読み取り専用) | 検索 · 回答 · 審査の提案ができない |
+| player | 8103 | `domain_rag.player_app` | `player_service` | 定型照会 · 購入 · 返金 · 通報の判定ができない |
+| 審査アシスト | 8104 | `domain_rag.review_app` | 所有者(`review` スキーマ) | 審査画面が使えない。判定は player API で直接可能 |
+| model-serving | 8000 | `../model-serving` | — | キーワード検索だけで答える(`degraded: embedding, rerank`) |
+| Ollama | 11434 | — | — | 関連ドキュメントだけを返す(`degraded: llm`)。審査は事例のみ |
+| 決済ゲートウェイ | 8105(開発) | `domain_rag.payment_sandbox`(スタブ) | — | 購入が 202 pending のまま残る。返金は 503 |
+| PostgreSQL | 5432 | — | — | クエリ 503、購入 5xx。復旧すれば自動的に回復 |
+
+依存関係: クエリ → DB · model-serving · Ollama · player。審査アシスト → player · クエリ · Ollama。player → DB · 決済ゲートウェイ。
+
+## 2. 初回の起動
+
+順序を守ります(スキーマ → アカウント → サービス → インデックス作成)。
+
+```bash
+python -m domain_rag.player migrate --sample
+```
+
+`--sample` は架空のサンプルデータです。本番 DB には付けません。
+
+```bash
+psql -d rag -v service_password='<決めた値>' -f domain_rag/sql/player_service_role.sql
+```
+
+```bash
+DR_DOMAIN_ANALYSIS_DIR=/path/to/domain-analysis uvicorn domain_rag.ingest_app:app --port 8101
+```
+
+インデックスサービスは初回の起動時に `drag` スキーマを作成します。そのあとで読み取り用アカウントを作成します。
+
+```bash
+psql -d rag -v reader_password='<決めた値>' -f domain_rag/sql/reader_role.sql
+```
+
+```bash
+DR_DB_URL=postgresql://drag_reader:<値>@localhost:5432/rag uvicorn domain_rag.query_app:app --port 8102
+```
+
+```bash
+DR_DB_URL=postgresql://player_service:<値>@localhost:5432/rag uvicorn domain_rag.player_app:app --port 8103
+```
+
+```bash
+uvicorn domain_rag.review_app:app --port 8104
+```
+
+```bash
+curl -X POST localhost:8101/api/admin/ingest
+```
+
+パスワードには、ドキュメントの例(`drag_reader` など)をそのまま使わないでください。8101 · 8103 · 8104 は外部に公開しません — `User-Role` · `User-Id` ヘッダーは
+ゲートウェイが認証したあとに付ける値であり、サービスはそのヘッダーをそのまま信頼します。
+
+## 3. 正常性の確認
+
+```bash
+for p in 8000 8101 8102 8103 8104; do curl -s -o /dev/null -w "$p %{http_code}\n" localhost:$p/health; done
+```
+
+```bash
+curl -s localhost:8101/api/admin/index/stats
+```
+
+```bash
+curl -s -X POST localhost:8102/api/rag/ask -H 'Content-Type: application/json' -d '{"question":"返金されたときEntitlementは削除しますか"}'
+```
+
+正常: `degraded` が空のリスト、`sources` が 1 件以上、回答に `[1]` のような引用がある。`degraded` に何か入っていれば 4 節へ。
+
+## 4. 症状別の対応
+
+| 症状 | 意味 | 確認 | 措置 |
+|---|---|---|---|
+| 回答の `degraded: [embedding, rerank]` | model-serving に到達できない | `curl localhost:8000/health` | model-serving を再起動。30 秒後に試行呼び出し 3 回が成功すれば自動的に復帰 |
+| `degraded: [llm]` · 審査の `LLM_UNAVAILABLE` | Ollama に到達できない、または遅い | `curl localhost:11434/api/tags` | Ollama を再起動 · モデルのロードを確認。`DR_LLM_TIMEOUT_S` |
+| `degraded: [lookup]` | player サービスの障害 | `curl localhost:8103/health` · player のログ | player を再起動。その間、回答はドキュメントだけで返される |
+| `degraded: [router]` | 照会を選ぶ LLM の呼び出しに失敗 | Ollama と同じ | 上と同じ |
+| クエリ 503 | インデックスを読めない(DB) | `pg_isready` · クエリのログ | DB を復旧。サービスの再起動は不要 |
+| 回答が「資料にない」ばかりになる | インデックスが空、またはロールがない | `index/stats`、リクエストの `User-Role` | インデックス作成を実行。通報事例は CS ロールだけが閲覧できる |
+| インデックス作成結果の `failed` にドキュメントがある | そのドキュメントの埋め込みに失敗 | インデックスのログ | 原因を解消してからインデックス作成を再実行 — 古いインデックスは残っている |
+| インデックス作成結果に `(読み取り失敗)` | フォルダーがない、またはビューの照会に失敗 | `DR_DOMAIN_ANALYSIS_DIR`、DB の権限 | 直してから再実行。そのソースのインデックスは消えていない |
+| インデックス作成 409 | すでに実行中 | — | 終わるのを待つ |
+| 購入が 202 のまま残る | ゲートウェイの応答を受け取れなかった | 5 節 | 5 節 |
+| 返金 503 | ゲートウェイに到達できない | ゲートウェイの状態 | 復旧後に再リクエスト。何も変更されていない |
+| 審査の提案の `NO_PRECEDENT` | 類似の判定事例がない | `gns-reports` のインデックス | 正常な場合もある。人が判断する |
+| 判定したのに事例に出てこない | インデックス作成を再実行していない | — | `curl -X POST 'localhost:8101/api/admin/ingest?source=gns-reports'` |
+
+サーキットブレーカー: 直近 20 回のうち 10 回以上を観測し、その半分以上が失敗すると 30 秒間呼び出しません。そのあと試行呼び出し 3 回がすべて成功すれば閉じます。
+再起動するとブレーカーの状態は初期化されます。
+
+## 5. 決済 — pending の整理
+
+購入は ① pending を記録 → ② ゲートウェイに請求 → ③ 完了 + 所有権付与。② の応答を受け取れなかった場合は、**失敗として記録せず** pending のままにします
+(請求されている可能性があります)。pending の間は同じ商品を再度購入できません(409 `PURCHASE_IN_PROGRESS`)。
+
+古い pending を探します:
+
+```sql
+SELECT id, player_id, store_item_id, amount, created_at FROM player.transactions
+ WHERE status = 'pending' AND created_at < now() - interval '2 minutes' ORDER BY id;
+```
+
+整理します — ゲートウェイに請求番号(`tx-<id>`)で問い合わせ、承認なら完了 + 所有権、拒否なら失敗、未知の請求なら同じ番号で再請求します:
+
+```bash
+python -m domain_rag.player reconcile 120
+```
+
+結果の `pending` が 0 でなければ、ゲートウェイがまだ応答していないということです。このコマンドを 1〜5 分ごとに実行するよう設定しておきます(スケジューラーはこのリポジトリにありません)。
+
+**禁止事項**: pending を SQL で直接 `failed` · `completed` に書き換えないでください。お金は出ていったのに所有権がない、またはその逆の状態になります。
+
+### 二重所有 (ログに「手動での返金が必要」)
+
+決済は承認されたのに、その間に同じ商品の所有権が別の経路(無料配布など)で作られたケースです。決済は pending のまま残り、reconcile でも解消されません。
+ゲートウェイで `tx-<id>` を返金したあと、担当者 2 人の確認のもとでその決済を `refunded` に書き換えます。まれなケースなので自動化していません。
+
+### 返金
+
+```bash
+curl -X POST localhost:8103/api/player/transactions/<id>/refund -H 'Content-Type: application/json' -H 'User-Role: CS' -H 'User-Id: <社員番号>' -d '{"reason":"<10 文字以上の理由>"}'
+```
+
+ゲートウェイで返金 → `status=refunded` + 所有権の `revoked_at`。所有権の行は削除されません。ゲートウェイでの返金は成功したのに DB への記録前に
+落ちた場合は、同じリクエストをもう一度送ります(同じ番号の返金は 1 回しか行われません)。
+
+## 6. 定期作業
+
+| 何を | 周期 | コマンド |
+|---|---|---|
+| インデックス作成 | 設計ドキュメント · 商品が変わったとき、最低でも 1 日 1 回 | `POST /api/admin/ingest` |
+| 判定事例のインデックス作成 | 審査がある日は頻繁に | `POST /api/admin/ingest?source=gns-reports` |
+| pending の整理 | 1〜5 分 | `python -m domain_rag.player reconcile 120` |
+| 審査の一致率 | 週 1 回 | `GET /api/review/stats?days=7` — 低すぎる、または 100% に近い場合は調べる |
+| 検索の評価 | モデル · チャンクの設定を変えるとき | `ops/tools/rag-eval.py run ops/rag-eval/golden-*.jsonl` |
+
+## 7. デプロイ · ロールバック
+
+- スキーマの変更は `sql/<スキーマ>/NNN_*.sql` を追加します。適用済みのファイルは書き換えません(`schema_migrations` に名前で記録されます)。
+- 順序: `player migrate` → アカウント SQL の再実行(権限が増えている可能性があります) → サービスの再起動。マイグレーションには元に戻すスクリプトがありません — 元に戻す場合は新しい番号で書きます。
+- 埋め込みモデルを変えるとドキュメントのハッシュが変わり、次回のインデックス作成ですべて入れ直します。次元が変わる場合は `drag` スキーマを作り直す必要があります。
+- インデックスは捨てても構いません(元データから作り直せます)。`player` · `review` スキーマは元データです — バックアップ対象。
+
+## 8. 記録
+
+| ロガー | 何を | 注意 |
+|---|---|---|
+| `audit.rag` | 誰がどのロールでどのドキュメントを受け取ったか | 質問の本文は記録しない |
+| `audit.player` | 定型照会 · 通報の閲覧 · 判定 · 購入 · 返金 | 対象のユーザー名 · 社員番号が含まれる — アクセスを制限する |
+
+どちらも stderr に出力されます。収集 · 保存期間は運用側で決めます。
+
+## 9. 既知の制限
+
+- 認証がありません。ヘッダーを付けるゲートウェイの背後でのみ使います。
+- 決済ゲートウェイの契約(`payment_sandbox.py`)はこのリポジトリが決めたものです。実際のゲートウェイに合わせて `upstream.PaymentGateway` を書き換える必要があります。
+- サブスクリプション · ウォレットチャージは販売しません。部分返金 · 返金期限のポリシーがありません。
+- 措置の執行(利用停止)と異議申し立てがありません。
+- 実際の埋め込みモデル · LLM で確認した品質の数値がありません。

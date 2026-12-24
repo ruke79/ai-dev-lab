@@ -1,0 +1,23 @@
+# インデックス対象のソース。名前が引用の先頭に付く(例: domain-analysis:sony-group/overview.md)。
+# root には環境変数を使える。相対パスはサービスを起動したフォルダ基準になるので、絶対パスを推奨する。
+
+# 1) 設計ドキュメント — ruke79/domain-analysis の Markdown すべて。
+[[source]]
+name = "domain-analysis"
+root = "${DR_DOMAIN_ANALYSIS_DIR}"
+include = ["*.md"]
+
+# 2) ドメインデータ — player スキーマが公開するビュー(doc_key · title · body)。1行が1ドキュメント。
+[[source]]
+name = "gns-titles"
+query = "SELECT doc_key, title, body FROM player.rag_title_docs"
+
+[[source]]
+name = "gns-store"
+query = "SELECT doc_key, title, body FROM player.rag_store_docs"
+
+# 処理が完了した通報の判定事例 — CS ロールのみ。
+[[source]]
+name = "gns-reports"
+query = "SELECT doc_key, title, body FROM player.rag_report_docs"
+allowed_roles = ["CS"]
