@@ -83,11 +83,11 @@ git clone https://github.com/ruke79/domain-analysis ~/domain-analysis
 uvicorn domain_rag.payment_sandbox:app --port 8105
 ```
 
-以降のコマンドはすべて `domain-rag/` で、venv を有効にして実行します。`psql` はホストにクライアントがなければコンテナのものを使います:
+以降のコマンドはすべて `domain-rag/` で、venv を有効にして実行します。
 
-```bash
-docker exec -i rag-pgvector psql -U postgres -d rag -v service_password='<決めた値>' < domain_rag/sql/player_service_role.sql
-```
+`psql` は docker compose のコンテナのものを使います。SQL ファイルはコンテナの中にないので、`-f` ではなく標準入力(`-i` と `<`)で渡し、
+接続ユーザー(`-U postgres`)を必ず付けます — 付けないと `role "root" does not exist` になります。
+`-v ..._password=` に書くのは `postgres` のパスワードではなく、**そのスクリプトが作るアカウントに付けるパスワード**です(後で `DR_DB_URL` に書く値)。
 
 ## 3. 初回の起動
 
@@ -100,8 +100,10 @@ python -m domain_rag.player migrate --sample
 `--sample` は架空のサンプルデータです。本番 DB には付けません。
 
 ```bash
-psql -h localhost -U postgres -d rag -v service_password='<決めた値>' -f domain_rag/sql/player_service_role.sql
+docker exec -i rag-pgvector psql -U postgres -d rag -v service_password='<決めた値>' < domain_rag/sql/player_service_role.sql
 ```
+
+ホストに `psql` があり、DB が Docker でない場合: `psql -h localhost -U postgres -d rag -v service_password='<決めた値>' -f domain_rag/sql/player_service_role.sql`
 
 ```bash
 DR_DOMAIN_ANALYSIS_DIR=$HOME/domain-analysis uvicorn domain_rag.ingest_app:app --port 8101
@@ -110,8 +112,10 @@ DR_DOMAIN_ANALYSIS_DIR=$HOME/domain-analysis uvicorn domain_rag.ingest_app:app -
 インデックスサービスは初回の起動時に `drag` スキーマを作成します。そのあとで読み取り用アカウントを作成します。
 
 ```bash
-psql -h localhost -U postgres -d rag -v reader_password='<決めた値>' -f domain_rag/sql/reader_role.sql
+docker exec -i rag-pgvector psql -U postgres -d rag -v reader_password='<決めた値>' < domain_rag/sql/reader_role.sql
 ```
+
+ホストに `psql` があり、DB が Docker でない場合: `psql -h localhost -U postgres -d rag -v reader_password='<決めた値>' -f domain_rag/sql/reader_role.sql`
 
 ```bash
 DR_DB_URL=postgresql://drag_reader:<値>@localhost:5432/rag uvicorn domain_rag.query_app:app --port 8102
