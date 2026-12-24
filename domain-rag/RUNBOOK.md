@@ -238,7 +238,44 @@ curl -X POST localhost:8103/api/player/transactions/<id>/refund -H 'Content-Type
 | 判定事例のインデックス作成 | 審査がある日は頻繁に | `POST /api/admin/ingest?source=gns-reports` |
 | pending の整理 | 1〜5 分 | `python -m domain_rag.player reconcile 120` |
 | 審査の一致率 | 週 1 回 | `GET /api/review/stats?days=7` — 低すぎる、または 100% に近い場合は調べる |
-| 検索の評価 | モデル · チャンクの設定を変えるとき | `ops/tools/rag-eval.py run ops/rag-eval/golden-*.jsonl` |
+| 検索の評価 | モデル · チャンクの設定を変えるとき | 下の「検索 · 回答の評価」 |
+
+### 検索 · 回答の評価
+
+クエリサービス(8102)と model-serving が起動し、インデックスが作成済みの状態で、**リポジトリのルート**で実行します。検索だけを測るので LLM は使いません。
+
+```bash
+python3 -I ops/tools/rag-eval.py run ops/rag-eval/golden-domain-analysis-ja.jsonl
+```
+
+```bash
+python3 -I ops/tools/rag-eval.py run ops/rag-eval/golden-gns-ja.jsonl
+```
+
+`ASK=1` を付けると、質問ごとに実際に回答を作らせて拒否と引用も測ります(質問ごとに数秒〜数十秒)。
+
+```bash
+ASK=1 python3 -I ops/tools/rag-eval.py run ops/rag-eval/golden-domain-analysis-ja.jsonl
+```
+
+| 指標 | 意味 | 見方 |
+|---|---|---|
+| `hit@10` · `recall@10` | 正解のドキュメントが上位 10 件に入ったか | 1 に近いほどよい |
+| `mrr@10` · `ndcg@10` | 正解がどれだけ上位に出たか | 1 に近いほどよい |
+| `degraded` | 縮退したまま答えた質問の数 | **0 でなければ、数値を信じる前に 5 節で原因を直す** |
+| `answer_refusal_rate` | 答えがある質問を拒否した割合(`ASK=1`) | 0 に近いほどよい |
+| `unanswerable_refused` | 答えがない質問を正しく拒否した割合(`ASK=1`) | 1 に近いほどよい |
+| `citation_precision` | 引用が正解のドキュメントを指した割合(`ASK=1`) | 1 に近いほどよい |
+
+結果は `build/rag-eval/run-<日時>.jsonl` に残ります。モデルやチャンクの設定を変えたら、前後の 2 つの結果を比べます:
+
+```bash
+python3 -I ops/tools/rag-eval.py compare build/rag-eval/run-<A>.jsonl build/rag-eval/run-<B>.jsonl
+```
+
+- `golden-gns-ja.jsonl` は `USER_ROLE` を付けずに実行します — ロールなしでは通報事例が見つからないことを確認する質問が入っています。
+- model-serving がテスト用バックエンド(`hash` · `lexical`)の場合、数値は実質的にキーワード検索の成績です。
+- 質問は 13 件と 9 件だけです。1 問の違いで数値が大きく動くので、傾向を見る目安として使います。
 
 ## 8. デプロイ · ロールバック
 
