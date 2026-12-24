@@ -133,6 +133,10 @@ DR_DB_URL=postgresql://player_service:<値>@localhost:5432/rag uvicorn domain_ra
 uvicorn domain_rag.review_app:app --port 8104
 ```
 
+> **注意**: インデックス作成の前に、model-serving(8000)が起動していることを確認します(`curl localhost:8000/health`)。
+> 落ちていると 503 が返り、何もインデックスされません(起動手順は 2 節 ③)。ソースの `failed` に `(読み取り失敗)` が出た場合は
+> `DR_DOMAIN_ANALYSIS_DIR` が実際のクローン先を指しているかを確認します。
+
 ```bash
 curl -X POST localhost:8101/api/admin/ingest
 ```
