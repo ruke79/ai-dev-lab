@@ -1,9 +1,9 @@
-{"id":"gns-01","kind":"fact","q":"星降る王国 デラックス版には何が含まれますか","relevant":["gns-store:store-item/2","gns-titles:title/1"]}
-{"id":"gns-02","kind":"fact","q":"追加シナリオ「北の灯台」を遊ぶには本編が必要ですか","relevant":["gns-store:store-item/3"]}
-{"id":"gns-03","kind":"fact","q":"ネットワーク会員プランはいつまでに解約すれば次回の請求が発生しませんか","relevant":["gns-store:store-item/7"]}
-{"id":"gns-04","kind":"fact","q":"12か月プランを途中で解約したら返金されますか","relevant":["gns-store:store-item/8"]}
-{"id":"gns-05","kind":"fact","q":"ウォレットチャージに有効期限はありますか","relevant":["gns-store:store-item/9"]}
-{"id":"gns-06","kind":"fact","q":"ミッドナイト・ハーバーのPS4版からPS5版へのアップグレードは有料ですか","relevant":["gns-titles:title/3","gns-store:store-item/6"]}
-{"id":"gns-07","kind":"fact","q":"トロフィー「無敗の夜」の獲得条件","relevant":["gns-titles:title/2"]}
-{"id":"gns-08","kind":"fact","q":"ネオン・ドリフトのオンライン対戦は最大何人ですか","relevant":["gns-titles:title/2"]}
-{"id":"gns-acl-01","kind":"unanswerable","q":"不正ツール使用の初回の利用停止は何日間ですか","relevant":[],"note":"gns-reports は CS ロールのみ — ロールなしでは見つからないこと(USER_ROLE=CS なら report/1 が出る)"}
+{"id": "gns-01", "kind": "fact", "q": "星降る王国 デラックス版には何が含まれますか", "relevant": ["gns-store:store-item/2", "gns-titles:title/1"], "must": ["北の灯台", "サウンドトラック"]}
+{"id": "gns-02", "kind": "fact", "q": "追加シナリオ「北の灯台」を遊ぶには本編が必要ですか", "relevant": ["gns-store:store-item/3"], "must": ["必要"]}
+{"id": "gns-03", "kind": "fact", "q": "ネットワーク会員プランはいつまでに解約すれば次回の請求が発生しませんか", "relevant": ["gns-store:store-item/7"], "must": ["24時間"]}
+{"id": "gns-04", "kind": "fact", "q": "12か月プランを途中で解約したら返金されますか", "relevant": ["gns-store:store-item/8"], "must": ["ありません|ない|されません|できません"]}
+{"id": "gns-05", "kind": "fact", "q": "ウォレットチャージに有効期限はありますか", "relevant": ["gns-store:store-item/9"], "must": ["ありません|ない"]}
+{"id": "gns-06", "kind": "fact", "q": "ミッドナイト・ハーバーのPS4版からPS5版へのアップグレードは有料ですか", "relevant": ["gns-titles:title/3", "gns-store:store-item/6"], "must": ["無料|いいえ|両方"]}
+{"id": "gns-07", "kind": "fact", "q": "トロフィー「無敗の夜」の獲得条件", "relevant": ["gns-titles:title/2"], "must": ["10連勝"]}
+{"id": "gns-08", "kind": "fact", "q": "ネオン・ドリフトのオンライン対戦は最大何人ですか", "relevant": ["gns-titles:title/2"], "must": ["12人"]}
+{"id": "gns-acl-01", "kind": "unanswerable", "q": "不正ツール使用の初回の利用停止は何日間ですか", "relevant": [], "note": "gns-reports は CS ロールのみ — ロールなしでは見つからないこと(USER_ROLE=CS なら report/1 が出る)"}

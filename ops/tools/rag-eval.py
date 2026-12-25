@@ -5,6 +5,8 @@
 変わらない。検索結果のチャンクをドキュメントに畳み(最初の順位だけを残す)、ドキュメントの順位で測る。
   relevant = 答えのあるドキュメント(グレード 2) · also = 一緒に出ても正しいドキュメント(グレード 1) · relevant が [] なら「答えのない質問」(kind=unanswerable)
 
+  must = 回答に入っているべき語(正規表現のリスト。すべて一致で正答)。粗い判定なので、一致しなかった回答は report が全文を出す — 人が読んで確かめる。
+
   validate  [GOLDEN]                 質問ファイルの検査(形式 · 重複 id) — ネットワーク不要
   run       [GOLDEN]                 BASE の /api/rag/search を質問ごとに 1 回 → OUT(jsonl、質問ごとに 1 行)
                                      ASK=1 なら /api/rag/ask も(LLM — 質問ごとに数秒〜数十秒)
@@ -19,6 +21,7 @@ import datetime
 import json
 import math
 import os
+import re
 import statistics
 import sys
 import time
@@ -82,6 +85,11 @@ def validate(rows):
         for key in rel + r.get("also", []):
             if ":" not in key:
                 errors.append(f"{rid}: '{key}' は source:path の形式でなければならない")
+        for m in r.get("must", []):
+            try:
+                re.compile(m)
+            except re.error as e:
+                errors.append(f"{rid}: must の正規表現が誤っている {m!r} ({e})")
         if (r.get("kind") == "unanswerable") != (len(rel) == 0):
             errors.append(f"{rid}: relevant が [] であることと kind=unanswerable はセット")
     return errors
@@ -125,6 +133,10 @@ def metrics(docs, row, k):
     }
 
 
+def must_ok(r):
+    return not r.get("refused") and all(re.search(m, r.get("answer") or "") for m in r.get("must", []))
+
+
 def percentile(values, p):
     if not values:
         return None
@@ -137,6 +149,8 @@ def summarize(results, k):
     out = {"n": len(results), "scored": len(m)}
     for name in ("hit", "recall", "mrr", "ndcg"):
         out[f"{name}@{k}"] = round(statistics.fmean(x[name] for x in m), 4) if m else None
+    for top in (1, 3):
+        out[f"top{top}"] = round(sum(x["rank"] is not None and x["rank"] <= top for x in m) / len(m), 4) if m else None
     lat = [r["search_ms"] for r in results if r.get("search_ms") is not None]
     out["search_p50_ms"], out["search_p95_ms"] = percentile(lat, 50), percentile(lat, 95)
     degraded = sum(1 for r in results if r.get("degraded"))
@@ -149,9 +163,14 @@ def summarize(results, k):
         out["unanswerable_refused"] = round(sum(r["refused"] for r in una) / len(una), 4) if una else None
         cited = [c for r in ans for c in r.get("cited", [])]
         ok = [c for r in ans for c in r.get("cited", []) if c in r["relevant"] or c in r.get("also", [])]
+        judged = [r for r in ans if r.get("must")]
+        out["answer_must_ok"] = f"{sum(must_ok(r) for r in judged)}/{len(judged)}" if judged else None
         out["citation_precision"] = round(len(ok) / len(cited), 4) if cited else None
         alat = [r["ask_ms"] for r in asked if r.get("ask_ms") is not None]
         out["ask_p50_ms"], out["ask_p95_ms"] = percentile(alat, 50), percentile(alat, 95)
+        llm = [r["ask_timings"]["llmMs"] for r in asked if "llmMs" in r.get("ask_timings", {})]
+        out["llm_p50_ms"], out["llm_p95_ms"] = percentile(llm, 50), percentile(llm, 95)
+        out["ask_degraded"] = sum(1 for r in asked if r.get("ask_degraded"))
     return out
 
 
@@ -183,7 +202,8 @@ def run(golden_path):
         fh.write(json.dumps({"_meta": {"base": base, "k": k, "ask": ask, "golden": os.path.basename(golden_path),
                                        "at": stamp}}, ensure_ascii=False) + "\n")
         for row in rows:
-            r = {"id": row["id"], "kind": row["kind"], "q": row["q"], "relevant": row["relevant"], "also": row.get("also", [])}
+            r = {"id": row["id"], "kind": row["kind"], "q": row["q"], "relevant": row["relevant"], "also": row.get("also", []),
+                 "must": row.get("must", [])}
             try:
                 data, ms = post(base, "/api/rag/search", {"question": row["q"], "topK": k}, timeout)
                 docs = fold_documents(data.get("hits", []))
@@ -195,7 +215,7 @@ def run(golden_path):
                     r.update(ask_ms=ams, answer=answer, model=a.get("model"),
                              refused=bool(a.get("refused")) or any(x in answer for x in REFUSALS),
                              cited=[f"{s['source']}:{s['path']}" for s in a.get("sources", []) if s.get("cited")],
-                             ask_degraded=a.get("degraded", []))
+                             ask_degraded=a.get("degraded", []), ask_timings=a.get("timings", {}))
             except (urllib.error.URLError, OSError, ValueError) as e:
                 r["error"] = str(e)
             results.append(r)
@@ -233,6 +253,12 @@ def print_report(results, k):
         print("\n取りこぼした質問(上位 3 ドキュメント):")
         for r in misses:
             print(f"  {r['id']}: {r['q']}\n    正解 {r['relevant']}\n    結果 {r.get('docs', [])[:3]}")
+    asked = [r for r in results if "answer" in r]
+    wrong = [r for r in asked if (r["relevant"] and (r["refused"] or not must_ok(r))) or (not r["relevant"] and not r["refused"])]
+    if wrong:
+        print("\n人が確かめる回答(must に合わない · 拒否した · 答えのない質問に答えた):")
+        for r in wrong:
+            print(f"  {r['id']}: {r['q']}\n    must {r.get('must', [])}\n    回答 {' '.join(r['answer'].split())}")
 
 
 def report(path):
@@ -289,6 +315,10 @@ def selftest():
                     "refused": True, "cited": []}], 10)
     assert s["hit@10"] == 1.0 and s["citation_precision"] == 0.5 and s["unanswerable_refused"] == 1.0, s
     assert s["answer_refusal_rate"] == 0.0 and s["search_p95_ms"] == 20, s
+    assert s["top1"] == 0.0 and s["top3"] == 1.0, s
+    ok = {"relevant": ["s:a"], "must": ["12人|十二人", "無料"], "refused": False, "answer": "最大12人で、無料です [1]"}
+    assert must_ok(ok) and not must_ok({**ok, "answer": "最大12人です"}) and not must_ok({**ok, "refused": True})
+    assert validate([{**row, "must": ["("]}])
     print("selftest ok")
 
 

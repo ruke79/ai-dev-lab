@@ -24,7 +24,7 @@ AI を業務に組み込むための実験リポジトリです。
 |---|---|
 | `domain-rag/` | FastAPI サービス(インデックス作成・質問応答・player・通報審査)とテスト |
 | `model-serving/` | 埋め込み・リランクのサーバー(GPU なしで動くテスト用バックエンド付き) |
-| `ops/` | 検索評価ツール(`tools/rag-eval.py`)、評価セット、質問スクリプト |
+| `ops/` | 実モデルでの測定(`measure-real-models.sh`)、検索・回答の評価(`tools/rag-eval.py`)、照会選択の評価(`tools/router-eval.py`)、評価セット、質問スクリプト |
 | `docker-compose.yml` | ローカル開発用の PostgreSQL + pgvector |
 
 ## 注意
