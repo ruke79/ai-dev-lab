@@ -281,7 +281,7 @@ python3 -I ops/tools/rag-eval.py compare build/rag-eval/run-<A>.jsonl build/rag-
 
 - スキーマの変更は `sql/<スキーマ>/NNN_*.sql` を追加します。適用済みのファイルは書き換えません(`schema_migrations` に名前で記録されます)。
 - 順序: `player migrate` → アカウント SQL の再実行(権限が増えている可能性があります) → サービスの再起動。マイグレーションには元に戻すスクリプトがありません — 元に戻す場合は新しい番号で書きます。
-- 埋め込みモデルを変えるとドキュメントのハッシュが変わり、次回のインデックス作成ですべて入れ直します。次元が変わる場合は `drag` スキーマを作り直す必要があります。
+- 埋め込みモデルを変えるとドキュメントのハッシュが変わり、次回のインデックス作成ですべて入れ直します(手順は下の「bge-m3 に切り替えるとき」)。次元が変わる場合は `drag` スキーマを作り直す必要があります。
 - インデックスは捨てても構いません(元データから作り直せます)。`player` · `review` スキーマは元データです — バックアップ対象。
 
 ### 個人情報のマスクを入れた版に上げるとき
@@ -299,6 +299,78 @@ curl -X POST localhost:8101/api/admin/ingest
 ```
 
 `failed` が空で、`masked` に件数が出ていれば完了です(隠すものがなければ `{}`)。以前に取った DB のバックアップには隠す前の文章が残っています。
+
+### テスト用バックエンドから bge-m3 に切り替えるとき
+
+埋め込みを `hash` から `bge-m3`、リランクを `lexical` から `bge-reranker-v2-m3` に替えます。次元は同じ 1024 なので、スキーマの変更は要りません。
+
+> **注意**: 手順 3 で model-serving を替えてから手順 4 が終わるまで、質問とインデックスのベクトルが別のモデルのものになります。**`degraded` には何も出ないまま**
+> 検索の順位が崩れるので、その間はクエリサービス(8102)を止めておきます。
+
+**1. 切り替える前の数値を残す(リポジトリのルートで。比べる必要がなければ省略)**
+
+```bash
+python3 -I ops/tools/rag-eval.py run ops/rag-eval/golden-domain-analysis-ja.jsonl
+```
+
+**2. bge-m3 を Ollama に入れる**
+
+```bash
+ollama pull bge-m3
+```
+
+```bash
+curl -s localhost:11434/api/embed -d '{"model":"bge-m3","input":"test"}' | head -c 120
+```
+
+`embeddings` に数字が並べば使えます。
+
+**3. model-serving を起動し直す(テスト用のものは Ctrl+C で止め、`model-serving/` の仮想環境で)**
+
+```bash
+pip install -r requirements-gpu.txt
+```
+
+```bash
+uvicorn app.main:app --port 8000
+```
+
+`MS_EMBED_BACKEND` · `MS_RERANK_BACKEND` は付けません(`export` してある場合は `unset` します)。初回はリランクのモデル(約 2 GB)を Hugging Face から取得するので時間がかかります。
+取得したあとは `HF_HUB_OFFLINE=1` を先頭に付ければ、外部に接続せずに起動できます。GPU によっては、先に対応する PyTorch を入れる必要があります(`requirements-gpu.txt` のコメント)。
+
+GPU のメモリを LLM と分け合って足りないときは、`MS_RERANK_DEVICE=cpu` を先頭に付けます。まず埋め込みだけを替えるなら、`requirements-gpu.txt` なしで次のように起動できます:
+
+```bash
+MS_RERANK_BACKEND=lexical uvicorn app.main:app --port 8000
+```
+
+切り替わったことを確認します:
+
+```bash
+curl -s localhost:8000/health
+```
+
+`"embed":"ollama:bge-m3"`、`"rerank":"cross-encoder:BAAI/bge-reranker-v2-m3"` になっていれば切り替わっています。この確認は設定を返すだけで、Ollama に bge-m3 がなくても `UP` になります — 実際に使えるかは手順 2 と 4 で確かめます。
+
+**4. インデックスを作り直す**
+
+```bash
+curl -X POST localhost:8101/api/admin/ingest
+```
+
+モデル名がハッシュに含まれるので、すべてのドキュメントが自動的に入れ直されます(`skipped` は 0)。**どのソースも `failed` が空であることを確認します** — 失敗したドキュメントは古いモデルのベクトルのまま残ります。
+
+```bash
+docker exec rag-pgvector psql -U postgres -d rag -c "SELECT embed_model, count(*) FROM drag.document GROUP BY 1"
+```
+
+`ollama:bge-m3` の 1 行だけなら完了です。ほかの行が残っていれば、インデックスのログで原因を直してから作り直します。
+
+**5. クエリサービスを起動し直し、比べる**
+
+手順 1 と同じ評価をもう一度実行し、2 つの結果を `compare` で比べます(7 節「検索 · 回答の評価」)。`degraded` が 0 であることを先に確認します。
+
+元に戻すときは、テスト用バックエンドで起動し直してから(2 節 ③)、手順 4 をもう一度行います。
 
 ## 9. 記録
 
