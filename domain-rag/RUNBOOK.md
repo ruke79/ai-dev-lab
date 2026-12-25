@@ -489,4 +489,4 @@ curl -s -X POST localhost:8000/rerank -H 'Content-Type: application/json' -d '{"
 - スクリーンショットの読み取りは証拠の確認ではありません。加工された画像を見分けられず、読み間違えます。動画 · PNG と JPEG 以外の画像は扱いません。
   画像と読み取り(`player.report_attachments` · `review.screenshot_reading`)には保存期間の定めも削除の手段もありません。ウイルス検査もしません。
 - 個人情報のマスクは形と名前の一覧で見分けられるものだけです。本名 · 詳しい住所 · SNS の ID は残ります([README.md](README.md) の「個人情報のマスク」)。
-- 実際の埋め込みモデルで測った検索品質の数値がありません。実際の LLM での評価は、設計ドキュメントの 13 問だけです([README.md](README.md) の「検証状況」)。
+- 実際の埋め込みモデルでの検索の測定は評価セット 2 つ(22 問)だけ、実際の LLM での評価は設計ドキュメントの 13 問だけです([README.md](README.md) の「検証状況」)。
