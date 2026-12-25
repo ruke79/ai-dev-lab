@@ -130,6 +130,43 @@ def test_acl_is_enforced_in_sql(env):
     assert not [h for h in env.retriever.retrieve("ウォレットチャージ 有効期限", 10, Scope()).hits if h.source == "gns-store"]
 
 
+def test_vector_search_is_not_starved_by_the_acl_filter(env):
+    """見えない文書が質問に近い場所を埋めていても、見える文書は返る(experiments/01-acl-filter)。
+
+    HNSW は近い順に ef_search 件(既定 40)を取り出してから WHERE を当てる。質問の近くが権限のないチャンクで埋まっていると、
+    見えるチャンクが DB にあっても 0 件になる — 件数が足りないときは正確な検索でやり直すこと。
+    """
+    question = "zzqx 対象外の語だけ"                          # キーワード検索では何も当たらない — ベクトル検索だけを見る
+    q = env.ms._vec(question)
+    rng = __import__("random").Random(1)
+
+    def near(spread):
+        return db.vector_literal([x + rng.gauss(0, spread) for x in q])
+
+    with env.pool.connection() as c:
+        big = c.execute("INSERT INTO drag.document (source, path, title, content_hash, embed_model, allowed_roles)"
+                        " VALUES ('big', 'hidden.md', 'hidden', 'h', 'fake', '{HR}') RETURNING id").fetchone()[0]
+        small = c.execute("INSERT INTO drag.document (source, path, title, content_hash, embed_model, allowed_roles)"
+                          " VALUES ('small', 'visible.md', 'visible', 'h', 'fake', '{CS}') RETURNING id").fetchone()[0]
+        with c.cursor() as cur:
+            cur.executemany("INSERT INTO drag.chunk (document_id, ordinal, content, embedding) VALUES (%s, %s, 'x', %s::public.vector)",
+                            [(big, i, near(0.01)) for i in range(3000)] + [(small, i, near(0.3)) for i in range(5)])
+        c.execute("ANALYZE drag.document")
+        c.execute("ANALYZE drag.chunk")
+        c.commit()
+
+    by_role = env.retriever.retrieve(question, 10, Scope(roles=("CS",)))               # ロールで絞られる
+    assert by_role.keyword_hits == 0 and by_role.degraded == []
+    assert [h.path for h in by_role.hits] == ["visible.md"] * 5
+
+    by_source = env.retriever.retrieve(question, 10, Scope(roles=("CS", "HR"), sources=("small",)))   # ソースで絞られる
+    assert [h.path for h in by_source.hits] == ["visible.md"] * 5
+
+    both = env.retriever.retrieve(question, 10, Scope(roles=("CS", "HR")))              # 絞られない — 近い順(hidden が先)
+    assert both.vector_hits == 10 and {h.path for h in both.hits} == {"hidden.md"}
+    assert env.retriever.retrieve(question, 10, Scope()).hits == []                      # ロールなし — どちらも見えない
+
+
 def test_search_finds_design_and_domain_data(env):
     env.ingestor.run()
     r = env.retriever.retrieve("返金されたときEntitlementは削除しますか", 3, Scope())

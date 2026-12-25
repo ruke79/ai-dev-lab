@@ -60,6 +60,8 @@ STRATEGIES = [
      {"hnsw.ef_search": "40", "hnsw.iterative_scan": "strict_order", "hnsw.max_scan_tuples": "10000000"}, FILTERED, K),
     ("iter_then_exact", "iterative_scan → 件数が足りなければ正確な検索でやり直す",
      {"hnsw.ef_search": "40", "hnsw.iterative_scan": "strict_order"}, FILTERED, K),
+    ("hnsw_then_exact", "HNSW → 件数が足りなければ正確な検索でやり直す — 採用した対策(search.py)",
+     {"hnsw.ef_search": "40"}, FILTERED, K),
     ("post_filter_30", "フィルターなしで 30 件取得 → アプリで絞る", {"hnsw.ef_search": "40"}, UNFILTERED, K),
     ("post_filter_300", "フィルターなしで 300 件取得 → アプリで絞る", {"hnsw.ef_search": "300"}, UNFILTERED, K * 10),
     ("exact_planner", "WHERE + 正確な検索(HNSW だけ使わせない — 計画は任せる)", {}, FILTERED_NO_HNSW, K),
@@ -189,11 +191,15 @@ def run() -> None:
                     params = {"roles": roles, "q": lit(q), "n": n}
                     start = time.perf_counter()
                     rows = conn.execute(sql, params).fetchall()
-                    if name == "iter_then_exact" and len(rows) < want:   # やり直しの時間(設定の切り替えを含む)も測る
+                    if name.endswith("_then_exact") and len(rows) < (want if name == "iter_then_exact" else K):
+                        # やり直しの時間も測る。hnsw_then_exact は search.py と同じ — 取得件数に満たなければ HNSW を使わない SQL で再実行。
                         retried += 1
-                        apply(conn, EXACT)
-                        rows = conn.execute(sql, params).fetchall()
-                        apply(conn, settings)
+                        if name == "iter_then_exact":
+                            apply(conn, EXACT)
+                            rows = conn.execute(sql, params).fetchall()
+                            apply(conn, settings)
+                        else:
+                            rows = conn.execute(FILTERED_NO_HNSW, params).fetchall()
                     ms.append((time.perf_counter() - start) * 1000)
                     if sql is UNFILTERED:
                         fetched_denied.append(sum(1 for r in rows if not r[1]))
