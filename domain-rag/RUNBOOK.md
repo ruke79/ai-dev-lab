@@ -372,6 +372,64 @@ docker exec rag-pgvector psql -U postgres -d rag -c "SELECT embed_model, count(*
 
 元に戻すときは、テスト用バックエンドで起動し直してから(2 節 ③)、手順 4 をもう一度行います。
 
+### リランクのモデルだけを替えるとき
+
+リランクは質問のたびに計算するので、**インデックスの作り直しは要りません**。替えるのは model-serving だけで、クエリサービス(8102)とインデックスサービス(8101)は起動したままで構いません。
+
+**1. 替える前の数値を残す(リポジトリのルートで。比べる必要がなければ省略)**
+
+```bash
+python3 -I ops/tools/rag-eval.py run ops/rag-eval/golden-domain-analysis-ja.jsonl
+```
+
+**2. 今の埋め込みの設定を控える**
+
+```bash
+curl -s localhost:8000/health
+```
+
+`embed` の値を控えます。手順 3 で起動し直したあとも**同じ値でなければなりません** — 埋め込みが変わると、インデックスのベクトルと合わなくなります(`degraded` には出ません)。
+テスト用の埋め込みで動かしているなら、手順 3 のコマンドの先頭に `MS_EMBED_BACKEND=hash` を付けたままにします。
+
+**3. model-serving を起動し直す(今のものは Ctrl+C で止め、`model-serving/` の仮想環境で)**
+
+```bash
+pip install -r requirements-gpu.txt
+```
+
+```bash
+uvicorn app.main:app --port 8000
+```
+
+`MS_RERANK_BACKEND` を付けなければ `bge-reranker-v2-m3` になります(`export` してある場合は `unset` します)。初回はモデル(約 2 GB)を Hugging Face から取得します。
+取得したあとは `HF_HUB_OFFLINE=1` を先頭に付ければ、外部に接続せずに起動できます。GPU によっては、先に対応する PyTorch を入れる必要があります(`requirements-gpu.txt` のコメント)。
+変えたいものだけを、コマンドの先頭に付けます:
+
+| 変数 | 意味 |
+|---|---|
+| `MS_RERANK_BACKEND` | `cross-encoder`(デフォルト) · `lexical`(テスト用、単語の重なり) · `none`(リランクしない) |
+| `MS_RERANK_MODEL` | Hugging Face のモデル名。デフォルトは `BAAI/bge-reranker-v2-m3`。別のモデルにする場合は、日本語に対応したものを選ぶ |
+| `MS_RERANK_DEVICE` | `auto`(デフォルト、あれば GPU) · `cpu` · `cuda`。GPU のメモリを LLM と分け合って足りないときは `cpu` |
+| `MS_RERANK_MAX_LENGTH` | リランクに渡す長さの上限(トークン、デフォルト 512)。長いチャンクは後ろが切られる |
+
+**4. 切り替わったことを確認する**
+
+```bash
+curl -s -X POST localhost:8000/rerank -H 'Content-Type: application/json' -d '{"query":"返金","documents":["返金するとEntitlementのrevoked_atを埋める","トロフィーの一覧"]}'
+```
+
+手順 2 の `/health` をもう一度見て、`rerank` が替わり、`embed` が同じであることを確認します。上のコマンドで、1 つ目の文書(`index` 0)のスコアが高ければ動いています(テスト用の `lexical` は日本語の文を単語に分けられないので、どちらも 0 になります)。
+
+止めていた間の質問は `degraded: [embedding, rerank]`(キーワード検索のみ)で返ります。起動し直したあと、30 秒ほどで自動的に戻ります(5 節のサーキットブレーカー)。
+
+**5. 比べる**
+
+手順 1 と同じ評価をもう一度実行し、`compare` で比べます(7 節「検索 · 回答の評価」)。`degraded` が 0 であることを先に確認します — ブレーカーが開いている間に測ると、リランクなしの数値になります。
+変わるのは順位(`mrr` · `ndcg`)です。リランクはすでに見つかった候補を並べ替えるだけなので、候補に入っていないドキュメントは出てきません。
+回答の `score` の値はモデルごとに尺度が違うので、替える前後の値どうしは比べられません。
+
+元に戻すときは、前のコマンドで model-serving を起動し直すだけです。
+
 ## 9. 記録
 
 | ロガー | 何を | 注意 |
