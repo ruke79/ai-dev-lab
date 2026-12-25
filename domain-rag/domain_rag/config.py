@@ -32,6 +32,11 @@ class Settings(BaseSettings):
     llm_model: str = "qwen3:14b"
     llm_num_ctx: int = 8192
     llm_timeout_s: float = 180.0
+    # 通報のスクリーンショットを読むモデル(画像を扱えるもの)。空なら DR_LLM_MODEL — 画像を扱えないモデルなら読み取りをしない。
+    vision_model: str = ""
+    review_max_screenshots: int = 3            # 1 件の通報で読み取る枚数(0 で読み取りをしない)。残りは人が見る
+    attachment_max_bytes: int = 5_000_000
+    attachment_max_per_report: int = 5
 
     chunk_max_chars: int = 1200
     embed_batch: int = 32

@@ -178,6 +178,9 @@ curl -s -X POST localhost:8102/api/rag/ask -H 'Content-Type: application/json' -
 | 回答の `degraded: [embedding, rerank]` | model-serving に到達できない | `curl localhost:8000/health` | model-serving を再起動。30 秒後に試行呼び出し 3 回が成功すれば自動的に復帰 |
 | `degraded: [llm]` · 審査の `LLM_UNAVAILABLE` | Ollama に到達できない、または遅い | `curl localhost:11434/api/tags` | Ollama を再起動 · モデルのロードを確認。`DR_LLM_TIMEOUT_S` |
 | 同上で、クエリのログに `404 Not Found ... /api/chat` | 指定したモデルが Ollama にない | `curl localhost:11434/api/tags` の一覧 | `DR_LLM_MODEL` を一覧にある名前にして 8102 · 8104 を再起動、または `ollama pull` |
+| 審査の `SCREENSHOT_UNREAD`、画面に「モデルが画像に対応していません」 | 読み取るモデルが画像を扱えない | `curl -s localhost:11434/api/show -d '{"model":"<モデル名>"}'` の `capabilities` に `vision` があるか | `DR_VISION_MODEL` に画像を扱えるモデルを指定して 8104 を再起動。その間も文章だけの提案は出る |
+| 審査の `SCREENSHOT_UNREAD`、画面に「AIが利用できません」 | 読み取りの呼び出しに失敗、または時間切れ | 8104 のログ、Ollama | Ollama を確認。画像は遅いので `DR_LLM_TIMEOUT_S`。人は原本を見て審査を続ける |
+| 画像の添付が 415 · 413 · 409 | PNG · JPEG でない / 5 MB 超 / 5 枚超か判定済み | レスポンスの `detail` | 仕様どおり。上限は `DR_ATTACHMENT_MAX_BYTES` · `DR_ATTACHMENT_MAX_PER_REPORT` |
 | `degraded: [lookup]` | player サービスの障害 | `curl localhost:8103/health` · player のログ | player を再起動。その間、回答はドキュメントだけで返される |
 | `degraded: [router]` | 照会を選ぶ LLM の呼び出しに失敗 | Ollama と同じ | 上と同じ |
 | クエリ 503 | インデックスを読めない(DB) | `pg_isready` · クエリのログ | DB を復旧。サービスの再起動は不要 |
@@ -282,7 +285,7 @@ python3 -I ops/tools/rag-eval.py compare build/rag-eval/run-<A>.jsonl build/rag-
 - スキーマの変更は `sql/<スキーマ>/NNN_*.sql` を追加します。適用済みのファイルは書き換えません(`schema_migrations` に名前で記録されます)。
 - 順序: `player migrate` → アカウント SQL の再実行(権限が増えている可能性があります) → サービスの再起動。マイグレーションには元に戻すスクリプトがありません — 元に戻す場合は新しい番号で書きます。
 - 埋め込みモデルを変えるとドキュメントのハッシュが変わり、次回のインデックス作成ですべて入れ直します(手順は下の「bge-m3 に切り替えるとき」)。次元が変わる場合は `drag` スキーマを作り直す必要があります。
-- インデックスは捨てても構いません(元データから作り直せます)。`player` · `review` スキーマは元データです — バックアップ対象。
+- インデックスは捨てても構いません(元データから作り直せます)。`player` · `review` スキーマは元データです — バックアップ対象。通報の画像は `player` スキーマの中にあるので、バックアップが大きくなります。
 
 ### 個人情報のマスクを入れた版に上げるとき
 
@@ -299,6 +302,44 @@ curl -X POST localhost:8101/api/admin/ingest
 ```
 
 `failed` が空で、`masked` に件数が出ていれば完了です(隠すものがなければ `{}`)。以前に取った DB のバックアップには隠す前の文章が残っています。
+
+### スクリーンショットの読み取りを入れた版に上げるとき
+
+`domain-rag/` で、テーブルを追加します(`player.report_attachments`):
+
+```bash
+python3 -m domain_rag.player migrate
+```
+
+player サービスのアカウントに、画像を追加する権限を付けます(パスワードは今のものを指定します):
+
+```bash
+docker exec -i rag-pgvector psql -U postgres -d rag -v service_password='<今の値>' < domain_rag/sql/player_service_role.sql
+```
+
+実行しないと、画像の添付が 500 になります。そのあと player サービス(8103)と審査アシスト(8104)を再起動します。8104 は起動時に自分のテーブルを追加します。
+
+読み取りには、画像を扱えるモデルが必要です。Ollama の一覧で `capabilities` に `vision` があるものを選びます:
+
+```bash
+curl -s localhost:11434/api/tags
+```
+
+`DR_LLM_MODEL` がそのようなモデルなら、何も足す必要はありません。別のモデルで読む場合だけ、8104 のコマンドの先頭に `DR_VISION_MODEL=<モデル名>` を付けます。
+読み取りを使わない場合は `DR_REVIEW_MAX_SCREENSHOTS=0` を付けます(画像は画面に出ますが、AI は読みません)。
+
+確認(通報 4 にサンプルの画像を添付し、提案を作ります):
+
+```bash
+curl -X POST localhost:8103/api/player/reports/4/attachments -H 'User-Role: PLAYER' -H 'User-Id: 1' -H 'Content-Type: image/png' --data-binary @../ops/samples/report-4-chat.png
+```
+
+```bash
+curl -s -X POST localhost:8104/api/review/reports/4/suggestion -H 'User-Role: CS' -H 'User-Id: 9001'
+```
+
+`screenshots` の `status` が `read` で、`lines` に画像の中の文字が出ていれば動いています。**読み取りが画像と合っているかは、`http://localhost:8104/` で元の画像と見比べて確かめます。**
+1 枚目の読み取りには数十秒かかることがあります(2 回目からは控えを使います)。
 
 ### テスト用バックエンドから bge-m3 に切り替えるとき
 
@@ -435,7 +476,7 @@ curl -s -X POST localhost:8000/rerank -H 'Content-Type: application/json' -d '{"
 | ロガー | 何を | 注意 |
 |---|---|---|
 | `audit.rag` | 誰がどのロールでどのドキュメントを受け取ったか | 質問の本文は記録しない |
-| `audit.player` | 定型照会 · 通報の閲覧 · 判定 · 購入 · 返金 | 対象のユーザー名 · 社員番号が含まれる — アクセスを制限する |
+| `audit.player` | 定型照会 · 通報の閲覧 · 画像の添付と閲覧 · 判定 · 購入 · 返金 | 対象のユーザー名 · 社員番号が含まれる — アクセスを制限する |
 
 どちらも stderr に出力されます。収集 · 保存期間は運用側で決めます。
 
@@ -445,5 +486,7 @@ curl -s -X POST localhost:8000/rerank -H 'Content-Type: application/json' -d '{"
 - 決済ゲートウェイの契約(`payment_sandbox.py`)はこのリポジトリが決めたものです。実際のゲートウェイに合わせて `upstream.PaymentGateway` を書き換える必要があります。
 - サブスクリプション · ウォレットチャージは販売しません。部分返金 · 返金期限のポリシーがありません。
 - 措置の執行(利用停止)と異議申し立てがありません。
+- スクリーンショットの読み取りは証拠の確認ではありません。加工された画像を見分けられず、読み間違えます。動画 · PNG と JPEG 以外の画像は扱いません。
+  画像と読み取り(`player.report_attachments` · `review.screenshot_reading`)には保存期間の定めも削除の手段もありません。ウイルス検査もしません。
 - 個人情報のマスクは形と名前の一覧で見分けられるものだけです。本名 · 詳しい住所 · SNS の ID は残ります([README.md](README.md) の「個人情報のマスク」)。
 - 実際の埋め込みモデルで測った検索品質の数値がありません。実際の LLM での評価は、設計ドキュメントの 13 問だけです([README.md](README.md) の「検証状況」)。

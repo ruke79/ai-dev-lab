@@ -65,7 +65,22 @@ class FakeOllama:
         self.last = (system, user)
         return "fake-llm", self.reply
 
-    def chat_json(self, system, user, schema):
+    vision = True
+    reading = {"kind": "chat", "summary": "協力プレイのチャット画面。sample_player_04 が味方を妨害すると発言している。",
+               "lines": ["sample_player_04: わざと落としてやる", "ｓａｍｐｌｅ＿ｐｌａｙｅｒ＿０１: やめてください", "連絡は 090-1234-5678"]}
+
+    def supports_vision(self):
+        if self.down:
+            raise Down("ollama down")
+        return self.vision
+
+    def chat_json(self, system, user, schema, *, images=None):
+        if images is not None:                        # スクリーンショットの読み取り
+            self.vision_calls = getattr(self, "vision_calls", 0) + 1
+            if self.down:
+                raise Down("ollama down")
+            self.last_vision = (system, user, schema, images)
+            return self.reading if isinstance(self.reading, str) else __import__("json").dumps(self.reading, ensure_ascii=False)
         self.calls += 1
         self.router_calls = getattr(self, "router_calls", 0) + 1
         if self.down:

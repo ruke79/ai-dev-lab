@@ -104,19 +104,30 @@ class Ollama:
                  transport: httpx.BaseTransport | None = None):
         self._http = httpx.Client(base_url=base_url, timeout=httpx.Timeout(timeout_s, connect=2.0), transport=transport)
         self._model, self._num_ctx = model, num_ctx
+        self._vision = False
 
     def chat(self, system: str, user: str) -> tuple[str, str]:
         """(モデル名, 回答)。回答が空なら例外 — 空の回答を回答として返さない。"""
-        return self._chat(system, user, None)
+        return self._chat(system, user, None, None)
 
-    def chat_json(self, system: str, user: str, schema: dict) -> str:
-        """JSON スキーマで出力を制約した回答(Ollama の structured outputs)。"""
-        return self._chat(system, user, schema)[1]
+    def chat_json(self, system: str, user: str, schema: dict, *, images: list[str] | None = None) -> str:
+        """JSON スキーマで出力を制約した回答(Ollama の structured outputs)。images: base64 の画像(画像を扱えるモデルのみ)。"""
+        return self._chat(system, user, schema, images)[1]
 
-    def _chat(self, system: str, user: str, schema: dict | None) -> tuple[str, str]:
+    def supports_vision(self) -> bool:
+        """このモデルが画像を扱えるか(/api/show の capabilities)。分からなければ「扱えない」とする。"""
+        if not self._vision:
+            r = self._http.post("/api/show", json={"model": self._model})
+            r.raise_for_status()
+            caps = r.json().get("capabilities")
+            self._vision = isinstance(caps, list) and "vision" in caps
+        return self._vision
+
+    def _chat(self, system: str, user: str, schema: dict | None, images: list[str] | None) -> tuple[str, str]:
         body = {"model": self._model, "stream": False, "think": False,
                 "options": {"num_ctx": self._num_ctx, "temperature": 0},
-                "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]}
+                "messages": [{"role": "system", "content": system},
+                             {"role": "user", "content": user, **({"images": images} if images else {})}]}
         if schema is not None:
             body["format"] = schema
         r = self._http.post("/api/chat", json=body)
@@ -157,6 +168,14 @@ class PlayerData:
             return None
         r.raise_for_status()
         return r.json()
+
+    def attachment(self, report_id: int, attachment_id: int, roles, user_id: str | None) -> tuple[str, bytes] | None:
+        """通報の証拠画像 (Content-Type, バイト列)。なければ None。"""
+        r = self._http.get(f"/api/player/reports/{report_id}/attachments/{attachment_id}", headers=self._headers(roles, user_id))
+        if r.status_code == 404:
+            return None
+        r.raise_for_status()
+        return r.headers.get("content-type", "application/octet-stream"), r.content
 
     def decide(self, report_id: int, decision: str, resolution: str | None, note: str, roles, user_id: str | None) -> int:
         """判定を書き込み、HTTP ステータスを返す(200 · 400 · 404 · 409 · 422) — それ以外は例外。"""

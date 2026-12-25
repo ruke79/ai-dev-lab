@@ -13,14 +13,18 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Annotated
 
-from fastapi import FastAPI, Header, HTTPException
-from fastapi.responses import JSONResponse
+import hashlib
+
+from fastapi import FastAPI, Header, HTTPException, Request
+from fastapi.concurrency import run_in_threadpool
+from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, Field
 
 from . import db
 from .config import Settings, audit_logger, roles_from_header
 from .lookups import CATALOG, MAX_ROWS, RESOLUTIONS, ROLES, USERNAME
 from . import purchase
+from .screenshot import sniff
 from .terms import like_pattern
 from .upstream import PaymentGateway
 
@@ -135,13 +139,82 @@ def create_app(settings: Settings | None = None, *, pool=None, gateway=None) -> 
                     "SELECT r.id, r.reason, r.status, r.resolution, r.created_at FROM player.reports r"
                     " WHERE r.reported_id = %s AND r.id <> %s ORDER BY r.created_at DESC, r.id DESC LIMIT %s",
                     (r[10], report_id, MAX_ROWS)).fetchall()
+                files = [] if r is None else conn.execute(ATTACHMENTS + " WHERE report_id = %s ORDER BY id", (report_id,)).fetchall()
             finally:
                 conn.rollback()
         if r is None:
             raise HTTPException(status_code=404)
         audit.info("report=%d by=%s", report_id, (user_id or "-").replace("\n", " ")[:64])
         return {**report_row(r), "prior": [{"id": p[0], "reason": p[1], "status": p[2], "resolution": p[3],
-                                            "createdAt": _plain(p[4])} for p in prior]}
+                                            "createdAt": _plain(p[4])} for p in prior],
+                "attachments": [attachment_row(f) for f in files]}
+
+    ATTACHMENTS = "SELECT id, content_type, byte_size, sha256, created_at FROM player.report_attachments"
+
+    def attachment_row(f) -> dict:
+        return {"id": f[0], "contentType": f[1], "bytes": f[2], "sha256": f[3], "createdAt": _plain(f[4])}
+
+    def save_attachment(report_id: int, data: bytes, kind: str, staff: bool, uid: str) -> tuple[dict, bool]:
+        digest = hashlib.sha256(data).hexdigest()
+        with state["pool"].connection() as conn:
+            # 通報の行をロックする — 同時に送られても、枚数の上限を超えない。
+            r = conn.execute("SELECT reporter_id, status FROM player.reports WHERE id = %s FOR UPDATE", (report_id,)).fetchone()
+            if r is None or (not staff and r[0] != int(uid)):      # 他人の通報には「存在しない」と答える
+                raise HTTPException(status_code=404)
+            if r[1] not in ("open", "reviewing"):
+                raise HTTPException(status_code=409, detail="report is already decided")
+            same = conn.execute(ATTACHMENTS + " WHERE report_id = %s AND sha256 = %s", (report_id, digest)).fetchone()
+            if same:                                               # 同じ画像の再送 — 増やさない
+                return attachment_row(same), False
+            n = conn.execute("SELECT count(*) FROM player.report_attachments WHERE report_id = %s", (report_id,)).fetchone()[0]
+            if n >= s.attachment_max_per_report:
+                raise HTTPException(status_code=409, detail=f"at most {s.attachment_max_per_report} attachments per report")
+            row = conn.execute(
+                "INSERT INTO player.report_attachments (report_id, content_type, byte_size, sha256, content, uploaded_by)"
+                " VALUES (%s, %s, %s, %s, %s, %s) RETURNING id, content_type, byte_size, sha256, created_at",
+                (report_id, kind, len(data), digest, data, ("staff:" if staff else "player:") + uid)).fetchone()
+            conn.commit()
+        return attachment_row(row), True
+
+    @app.post("/api/player/reports/{report_id}/attachments")
+    async def attach(report_id: int, request: Request, user_role: Annotated[str | None, Header()] = None,
+                     user_id: Annotated[str | None, Header()] = None):
+        """通報に証拠画像(PNG · JPEG)を添付する。本文がそのまま画像。通報した本人か CS · ADMIN、判定前の通報にだけ。"""
+        roles, uid = roles_from_header(user_role), (user_id or "").strip()
+        staff = bool(set(ROLES) & set(roles))
+        if not uid.isdigit() or not (staff or "PLAYER" in roles):
+            raise HTTPException(status_code=403)
+        data = bytearray()
+        async for chunk in request.stream():                       # 上限を超えたら、読み切る前にやめる
+            data += chunk
+            if len(data) > s.attachment_max_bytes:
+                raise HTTPException(status_code=413, detail=f"at most {s.attachment_max_bytes} bytes")
+        kind = sniff(bytes(data))
+        # 中身が PNG · JPEG で、名乗った種類とも合っていること。
+        if kind is None or kind != (request.headers.get("content-type") or "").split(";")[0].strip().lower():
+            raise HTTPException(status_code=415, detail="image/png or image/jpeg only")
+        row, created = await run_in_threadpool(save_attachment, report_id, bytes(data), kind, staff, uid)
+        if created:
+            audit.info("attachment report=%d id=%d bytes=%d by=%s", report_id, row["id"], row["bytes"], ("staff:" if staff else "player:") + uid)
+        return JSONResponse(row, status_code=201 if created else 200)
+
+    @app.get("/api/player/reports/{report_id}/attachments/{attachment_id}")
+    def attachment(report_id: int, attachment_id: int, user_role: Annotated[str | None, Header()] = None,
+                   user_id: Annotated[str | None, Header()] = None):
+        """証拠画像そのもの(CS · ADMIN)。"""
+        cs(user_role)
+        with state["pool"].connection() as conn:
+            try:
+                r = conn.execute("SELECT content_type, content FROM player.report_attachments WHERE id = %s AND report_id = %s",
+                                 (attachment_id, report_id)).fetchone()
+            finally:
+                conn.rollback()
+        if r is None:
+            raise HTTPException(status_code=404)
+        audit.info("attachment-view report=%d id=%d by=%s", report_id, attachment_id, (user_id or "-").replace("\n", " ")[:64])
+        # プレイヤーが送ったバイト列である — ブラウザーに種類を推測させず、保存もさせない。
+        return Response(bytes(r[1]), media_type=r[0], headers={
+            "X-Content-Type-Options": "nosniff", "Cache-Control": "private, no-store", "Content-Security-Policy": "default-src 'none'; sandbox"})
 
     @app.post("/api/player/reports/{report_id}/decision")
     def decide(report_id: int, req: DecisionRequest, user_role: Annotated[str | None, Header()] = None,

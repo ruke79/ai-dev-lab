@@ -15,6 +15,9 @@ main{display:grid;grid-template-columns:320px 1fr;gap:16px;padding:16px;max-widt
 .warn{background:#fff4d6}.ai{border-left:4px solid #8a5cf6}
 pre{white-space:pre-wrap;font:inherit;margin:6px 0}
 h2{font-size:14px;margin:0 0 8px}small{color:#667}
+
+.shot{display:grid;grid-template-columns:minmax(0,300px) 1fr;gap:12px;margin-bottom:12px;align-items:start}.shot img{max-width:100%;border:1px solid #c5cad3;border-radius:4px}
+.shot .ai{padding-left:10px}.shot ul{margin:4px 0;padding-left:18px}@media(max-width:800px){.shot{grid-template-columns:1fr}}
 textarea{width:100%;box-sizing:border-box;min-height:90px}
 </style></head><body>
 <header><h1>通報審査アシスト <small style="color:#aab">提案はAI、判定は担当者</small></h1>
@@ -27,7 +30,10 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const WARN={PRIOR_ACTIONS:'過去に措置歴があります(加重を確認)',NO_PRECEDENT:'類似の判定事例が見つかりません',SEARCH_UNAVAILABLE:'事例検索が利用できません',
 SEARCH_DEGRADED:'事例検索が一部機能で動いています',LLM_UNAVAILABLE:'AIが利用できません(事例のみ表示)',LLM_INVALID:'AIの出力が不正でした',
-INSUFFICIENT:'AI: 事例からは判断できません',UNCITED:'提案に根拠の引用がありません'};
+INSUFFICIENT:'AI: 事例からは判断できません',UNCITED:'提案に根拠の引用がありません',
+SCREENSHOT_READ:'提案はスクリーンショットのAI読み取りを材料にしています(原本を確認)',SCREENSHOT_UNREAD:'AIが読み取れなかったスクリーンショットがあります(原本を確認)',
+SCREENSHOT_SKIPPED:'AIが読み取っていないスクリーンショットがあります(枚数の上限)'};
+const UNREAD={UNSUPPORTED:'モデルが画像に対応していません',UNAVAILABLE:'AIが利用できません',INVALID:'AIの出力が不正でした',UNREADABLE:'AIには読み取れませんでした',MISSING:'画像が見つかりません',MISMATCH:'画像が一致しません',DISABLED:'読み取りは無効です'};
 async function api(path,opt={}){const r=await fetch(path,{...opt,headers:{'Content-Type':'application/json','User-Role':$('role').value,'User-Id':$('uid').value}});
  if(!r.ok)throw new Error(r.status);return r.json()}
 async function load(){
@@ -44,6 +50,8 @@ async function open(id){
  $('detail').innerHTML=`<div class="card"><h2>通報 #${r.id}</h2><span class="tag">${esc(r.reason)}</span>${esc(r.title||'')}
   <br><small>通報者 ${esc(r.reporter)} → 対象 ${esc(r.reported)} / ${esc(r.createdAt)}</small><pre>${esc(r.detail)}</pre>
   <h2>対象プレイヤーの過去の通報</h2>${r.prior.map(p=>`<div><small>${esc(p.createdAt.slice(0,10))}</small> ${esc(p.reason)} → ${esc(p.status)} ${esc(p.resolution||'')}</div>`).join('')||'なし'}</div>
+  ${d.screenshots.length?`<div class="card"><h2>添付スクリーンショット(${d.screenshots.length})</h2>${d.screenshots.map((x,i)=>`<div class="shot"><a target="_blank" rel="noopener" data-att="${x.attachmentId}"><img alt="スクリーンショット ${i+1}" data-att="${x.attachmentId}"></a>
+   <div class="ai"><small>AIの読み取り(参考) — 原本の画像で確認してください</small>${x.status==='read'?`<br><span class="tag">${esc(x.kind)}</span>${esc(x.summary)}${x.lines.length?'<ul>'+x.lines.map(l=>`<li>${esc(l)}</li>`).join('')+'</ul>':''}`:`<br>${esc(x.status==='skipped'?'読み取っていません(枚数の上限)':UNREAD[x.reason]||x.reason)}`}</div></div>`).join('')}</div>`:''}
   ${d.warnings.map(w=>`<div class="card warn">${esc(WARN[w]||w)}</div>`).join('')}
   <div class="card ai"><h2>AIの提案(参考)</h2>${d.decision?`<b>${esc(d.decision)}</b> ${esc(d.resolution||'')}`:'提案なし'}<pre>${esc(d.note||'')}</pre>
   ${d.checks.length?'<h2>担当者が確認すること</h2><ul>'+d.checks.map(c=>`<li>${esc(c)}</li>`).join('')+'</ul>':''}</div>
@@ -53,6 +61,9 @@ async function open(id){
   <select id="res"><option value="">措置なし</option><option>warning</option><option>7day_suspension</option><option>30day_suspension</option><option>permanent_ban</option></select>
   <p><textarea id="note" placeholder="判定の根拠(確認した証拠を書く)。次の審査の事例になります。"></textarea></p>
   <button id="go">判定を確定</button> <small id="msg"></small></div>`;
+ // 画像はヘッダー付きで取得する(<img src> ではロールを渡せない)。
+ document.querySelectorAll('img[data-att]').forEach(async img=>{try{const r=await fetch(`/api/review/reports/${id}/attachments/${img.dataset.att}`,{headers:{'User-Role':$('role').value,'User-Id':$('uid').value}});
+  if(!r.ok)throw new Error(r.status);const u=URL.createObjectURL(await r.blob());img.src=u;img.parentElement.href=u}catch(e){img.alt='画像を読み込めません ('+e.message+')'}});
  // 提案をあらかじめ入力しておかない — 人が自分で選び、根拠を書く。
  $('go').onclick=async()=>{const body={decision:$('dec').value,resolution:$('res').value||null,note:$('note').value};
   try{const x=await api(`/api/review/reports/${id}/decision`,{method:'POST',body:JSON.stringify(body)});

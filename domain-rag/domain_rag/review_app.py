@@ -5,6 +5,7 @@
     GET  /api/review/reports[?status=open]            審査する通報
     POST /api/review/reports/{id}/suggestion          判定事例 · 履歴を集めて提案を作る(何も判定しない)
     POST /api/review/reports/{id}/decision            人の判定 {decision, resolution, note}
+    GET  /api/review/reports/{id}/attachments/{n}     通報の証拠画像(元の画像)
     GET  /api/review/stats[?days=30]                  提案と人の判定がどれだけ一致したか
 
 すべての API は CS · ADMIN ロールのみ(User-Role)。判定には社員番号(User-Id、数値)が必要である。画面は /。
@@ -16,13 +17,14 @@ from pathlib import Path
 from typing import Annotated
 
 from fastapi import FastAPI, Header, HTTPException, Query
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, Response
 from pydantic import BaseModel, Field
 
 from . import db
 from .config import Settings, roles_from_header
 from .lookups import RESOLUTIONS, ROLES
 from .review import AlreadyDecided, Invalid, NotFound, Reviewer, Unavailable
+from .screenshot import ScreenshotReader, sniff
 from .upstream import CircuitBreaker, Ollama, PlayerData, RagSearch
 
 STATIC = Path(__file__).parent / "static"
@@ -44,10 +46,15 @@ def create_app(settings: Settings | None = None, *, reviewer: Reviewer | None = 
         if state["reviewer"] is None:
             pool = db.pool(s.db_url)
             db.migrate(pool, "review", "review")
+            player, vision_model = PlayerData(s.player_url), s.vision_model or s.llm_model
+            # 画像の読み取りは別のブレーカーで — 画像を読めないことが、文章だけの提案まで止めないように。
+            reader = ScreenshotReader(
+                s, pool, player, Ollama(s.ollama_url, vision_model, num_ctx=s.llm_num_ctx, timeout_s=s.llm_timeout_s), vision_model,
+                breaker=CircuitBreaker("ollama-vision"))
             state["reviewer"] = Reviewer(
-                s, pool, PlayerData(s.player_url), RagSearch(s.query_url),
+                s, pool, player, RagSearch(s.query_url),
                 Ollama(s.ollama_url, s.llm_model, num_ctx=s.llm_num_ctx, timeout_s=s.llm_timeout_s),
-                search_breaker=CircuitBreaker("rag-query"), llm_breaker=CircuitBreaker("ollama"))
+                search_breaker=CircuitBreaker("rag-query"), llm_breaker=CircuitBreaker("ollama"), screenshots=reader)
         yield
         if pool is not None:
             pool.close()
@@ -81,6 +88,16 @@ def create_app(settings: Settings | None = None, *, reviewer: Reviewer | None = 
         if (req.decision == "actioned") != (req.resolution is not None) or (req.resolution and req.resolution not in RESOLUTIONS):
             raise HTTPException(status_code=422, detail="resolution does not match decision")
         return state["reviewer"].decide(report_id, req.decision, req.resolution, req.note, roles, user_id.strip())
+
+    @app.get("/api/review/reports/{report_id}/attachments/{attachment_id}")
+    def attachment(report_id: int, attachment_id: int, user_role: Annotated[str | None, Header()] = None,
+                   user_id: Annotated[str | None, Header()] = None):
+        _, data = state["reviewer"].attachment(report_id, attachment_id, staff(user_role), (user_id or "unknown").strip()[:64])
+        kind = sniff(data)
+        if kind is None:                        # 画像でないものは画面に出さない
+            raise HTTPException(status_code=502)
+        return Response(data, media_type=kind, headers={
+            "X-Content-Type-Options": "nosniff", "Cache-Control": "private, no-store", "Content-Security-Policy": "default-src 'none'; sandbox"})
 
     @app.get("/api/review/stats")
     def stats(days: int = Query(30, ge=1, le=365), user_role: Annotated[str | None, Header()] = None):
