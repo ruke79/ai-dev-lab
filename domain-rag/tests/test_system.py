@@ -44,7 +44,7 @@ def env(tmp_path):
         c.commit()
     assert db.migrate(pool, "drag", "rag", embedding_dim=DIM) == ["001_index.sql"]
     assert db.migrate(pool, "drag", "rag", embedding_dim=DIM) == []          # 2回目は何もしない
-    assert db.migrate(pool, "player", "player") == ["001_player_domain.sql", "002_rag_views.sql", "003_purchase.sql"]
+    assert db.migrate(pool, "player", "player") == ["001_player_domain.sql", "002_rag_views.sql", "003_purchase.sql", "004_mask_names.sql"]
     db.run_file(pool, "player", "sample_data.sql")
     db.run_file(pool, "player", "sample_data.sql")                            # 再実行しても同じ
     docs = tmp_path / "docs"
@@ -55,7 +55,8 @@ def env(tmp_path):
     s = Settings(db_url=URL, embed_dim=DIM, vector_candidates=10, keyword_candidates=10, rerank_candidates=10)
     sources = [Source("domain-analysis", root=str(docs)), Source("gns-titles", query=QUERIES["gns-titles"]),
                Source("gns-store", query=QUERIES["gns-store"]),
-               Source("gns-reports", query=QUERIES["gns-reports"], allowed_roles=("CS",))]
+               Source("gns-reports", query=QUERIES["gns-reports"], allowed_roles=("CS",),
+                      mask_names_query="SELECT name FROM player.rag_mask_names")]
     ms, llm, clock = FakeModelServing(), FakeOllama(), Clock()
     ms_breaker, llm_breaker = CircuitBreaker("ms", clock=clock), CircuitBreaker("llm", clock=clock)
     retriever = Retriever(s, pool, ms, ms_breaker)
@@ -702,3 +703,57 @@ def test_ingest_api_says_why_when_model_serving_is_down(env):
     assert env.ingestor.stats() == before
     env.ms.down = False
     assert client.post("/api/admin/ingest").status_code == 200
+
+
+def _index_text(env):
+    with env.pool.connection() as c:
+        rows = c.execute("SELECT d.title || c.heading || c.content FROM drag.chunk c JOIN drag.document d ON d.id = c.document_id").fetchall()
+        c.rollback()
+    return "\n".join(r[0] for r in rows)
+
+
+def test_personal_data_is_masked_before_embedding(env):
+    """連絡先とプレイヤー名は、model-serving にもインデックスにも渡らない。"""
+    with env.pool.connection() as c:
+        c.execute("UPDATE player.reports SET detail = 'Sample_Player_03 に 090-1234-5678 へ電話しろと言われた' WHERE id = 1")
+        c.execute("UPDATE player.reports SET resolution_note = resolution_note || ' 連絡先 taro@example.com' WHERE id = 1")
+        c.commit()
+    (env.docs / "contact.md").write_text("# 窓口 desk@example.com\n\n03-1234-5678 まで。\n", encoding="utf-8")
+    sent, embed = [], env.ms.embed
+    env.ms.embed = lambda texts, kind: (sent.extend(texts), embed(texts, kind))[1]
+    first = by_source(env.ingestor.run())
+    assert first["gns-reports"]["masked"] == {"player": 1, "phone": 1, "email": 1}
+    assert first["domain-analysis"]["masked"] == {"email": 1, "phone": 1} and first["gns-store"]["masked"] == {}
+    for text in ("\n".join(sent), _index_text(env)):
+        assert "[プレイヤー名]" in text and "[電話番号]" in text
+        assert not [x for x in ("ample_", "1234-5678", "example.com") if x in text]
+    again = by_source(env.ingestor.run())
+    assert all(r["indexed"] == 0 for r in again.values()) and again["gns-reports"]["masked"] == first["gns-reports"]["masked"]
+
+
+def test_unmasked_index_is_replaced_and_new_names_are_picked_up(env):
+    """隠す前に作ったインデックスは次回の実行で置き換わり、あとから登録された名前も隠れる。"""
+    with env.pool.connection() as c:
+        c.execute("UPDATE player.reports SET detail = 'sample_player_03 と late_joiner が組んでいた' WHERE id = 1")
+        c.commit()
+    plain = [Source("gns-reports", query=QUERIES["gns-reports"], allowed_roles=("CS",))]
+    Ingestor(env.s, env.pool, env.ms, plain).run()                                           # 隠さなかったころのインデックス
+    assert "sample_player_03" in _index_text(env)
+    assert by_source(env.ingestor.run("gns-reports"))["gns-reports"]["indexed"] == 1
+    assert "sample_player_03" not in _index_text(env) and "late_joiner" in _index_text(env)
+    with env.pool.connection() as c:
+        c.execute("INSERT INTO player.players (id, username, region, status) VALUES (99, 'late_joiner', 'JP', 'active')")
+        c.commit()
+    assert by_source(env.ingestor.run("gns-reports"))["gns-reports"]["indexed"] == 1
+    assert "late_joiner" not in _index_text(env)
+
+
+def test_source_is_not_indexed_when_names_cannot_be_read(env):
+    """名前の一覧を読めなければ、隠さないまま入れるのではなく、そのソースを止める。"""
+    with env.pool.connection() as c:
+        c.execute("DROP VIEW player.rag_mask_names")
+        c.commit()
+    out = by_source(env.ingestor.run())
+    assert out["gns-reports"]["failed"] and out["gns-reports"]["indexed"] == 0
+    assert out["gns-store"]["indexed"] == 9                                                  # ほかのソースは進む
+    assert "gns-reports" not in by_source(env.ingestor.stats())

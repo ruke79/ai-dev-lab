@@ -1,5 +1,6 @@
 # インデックス対象のソース。名前が引用の先頭に付く(例: domain-analysis:sony-group/overview.md)。
 # root には環境変数を使える。相対パスはサービスを起動したフォルダ基準になるので、絶対パスを推奨する。
+# メール · 電話などは、どのソースでも隠してから入れる(pii.py)。隠さないソースだけ mask = false と書く。
 
 # 1) 設計ドキュメント — ruke79/domain-analysis の Markdown すべて。
 [[source]]
@@ -21,3 +22,5 @@ query = "SELECT doc_key, title, body FROM player.rag_store_docs"
 name = "gns-reports"
 query = "SELECT doc_key, title, body FROM player.rag_report_docs"
 allowed_roles = ["CS"]
+# 通報者と CS 担当者が書いた文章なので、プレイヤー名も隠す。一覧を読めなければ、このソースはインデックスに入れない。
+mask_names_query = "SELECT name FROM player.rag_mask_names"

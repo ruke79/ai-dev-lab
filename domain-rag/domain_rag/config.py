@@ -69,6 +69,7 @@ def roles_from_header(header: str | None) -> list[str]:
 class Source:
     """インデックス対象のソース1つ — ファイル(root)か DB のビュー(query)のどちらか。
 
+    mask: 連絡先 · 番号を隠してからインデックスに入れる(デフォルト)。mask_names_query: 隠す名前の一覧(1 列目)を返す SQL。
     allowed_roles が空なら全ユーザー。誤ったロール名は起動を止める — 黙って捨てると「制限した」と思っていたソースが開いてしまう。
     """
     name: str
@@ -76,12 +77,21 @@ class Source:
     include: tuple[str, ...] = ("*.md",)
     query: str | None = None
     allowed_roles: tuple[str, ...] = field(default=())
+    mask: bool = True
+    mask_names_query: str | None = None
 
     def __post_init__(self):
         if not self.name or ":" in self.name or "," in self.name:
             raise ValueError(f"ソース名は空でなく、':' · ',' を含んではならない: {self.name!r}")
         if bool(self.root) == bool(self.query):
             raise ValueError(f"ソース {self.name}: root と query のどちらか一方だけを指定する")
+        if not isinstance(self.mask, bool):
+            raise ValueError(f"ソース {self.name}: mask は true か false")
+        if self.mask_names_query and not self.mask:
+            raise ValueError(f"ソース {self.name}: mask_names_query を使うなら mask を false にできない")
+
+
+SOURCE_KEYS = {"name", "root", "include", "query", "allowed_roles", "mask", "mask_names_query"}
 
 
 def load_sources(path: str) -> list[Source]:
@@ -89,6 +99,9 @@ def load_sources(path: str) -> list[Source]:
         doc = tomllib.load(fh)
     out: list[Source] = []
     for raw in doc.get("source", []):
+        unknown = sorted(set(raw) - SOURCE_KEYS)
+        if unknown:                 # 書き間違いを黙って捨てると、制限 · マスクしたつもりになる
+            raise ValueError(f"ソース {raw.get('name')}: 知らない項目 {unknown}")
         roles = []
         for r in raw.get("allowed_roles", []):
             n = normalize_role(r)
@@ -98,7 +111,8 @@ def load_sources(path: str) -> list[Source]:
                 roles.append(n)
         root = raw.get("root")
         out.append(Source(name=raw["name"], root=os.path.expandvars(root) if root else None,
-                          include=tuple(raw.get("include", ["*.md"])), query=raw.get("query"), allowed_roles=tuple(roles)))
+                          include=tuple(raw.get("include", ["*.md"])), query=raw.get("query"), allowed_roles=tuple(roles),
+                          mask=raw.get("mask", True), mask_names_query=raw.get("mask_names_query")))
     names = [s.name for s in out]
     if len(set(names)) != len(names):
         raise ValueError("ソース名が重複している")
