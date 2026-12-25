@@ -20,7 +20,85 @@
 
 依存関係: クエリ → DB · model-serving · Ollama · player。審査アシスト → player · クエリ · Ollama。player → DB · 決済ゲートウェイ。
 
-## 2. 初回の起動
+## 2. 起動前の準備
+
+サービスより先に、DB と周辺を用意します。ここを飛ばすと `migrate` が `Connection refused` / `PoolTimeout` で止まります。
+
+**① Python 環境**(`domain-rag/` で)
+
+```bash
+python3 -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt
+```
+
+**② PostgreSQL + pgvector**(リポジトリのルートで)。データベース `rag` が `localhost:5432` にできます。
+
+```bash
+docker compose up -d
+```
+
+```bash
+docker compose ps
+```
+
+`rag-pgvector` が `healthy` になってから次へ進みます。すでに別の PostgreSQL を使う場合は、pgvector 拡張が入っていること、
+データベースがあることを確認し、接続先を `DR_DB_URL` で渡します(デフォルト `postgresql://postgres:postgres@localhost:5432/rag`)。
+5432 番が使用中なら `RAG_DB_PORT=5433 docker compose up -d` とし、`DR_DB_URL` のポートも合わせます。
+最初のマイグレーションは `vector` · `pg_trgm` 拡張を作るため、スーパーユーザー(`postgres`)で実行します。
+
+**③ model-serving**(`model-serving/` で、別のターミナル)
+
+```bash
+python3 -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt
+```
+
+GPU · モデルなしで動作だけ確認する場合(テスト用バックエンド — 検索品質は出ません):
+
+```bash
+MS_EMBED_BACKEND=hash MS_RERANK_BACKEND=lexical uvicorn app.main:app --port 8000
+```
+
+実際のモデルを使う場合は Ollama に `bge-m3` を入れ、リランク用に `pip install -r requirements-gpu.txt` をしてから:
+
+```bash
+uvicorn app.main:app --port 8000
+```
+
+**④ Ollama**(回答 · 照会の振り分け · 審査の提案に使う LLM)。モデル名は `DR_LLM_MODEL`(デフォルト `qwen3:14b`)。
+
+```bash
+ollama pull qwen3:14b
+```
+
+すでに別のモデルがある場合は、それを指定できます。まず名前を確認します:
+
+```bash
+curl -s localhost:11434/api/tags
+```
+
+クエリサービス(8102)と審査アシスト(8104)を起動するコマンドと**同じ行の先頭に** `DR_LLM_MODEL=<一覧にある名前>` を付けます(例: `DR_LLM_MODEL=gemma4:12b`)。
+別の行に書いただけでは、`export` しない限りサービスに渡りません。指定したモデルが Ollama にないと 404 になり、回答は `degraded: [llm]` になります。
+
+Ollama がなくても検索(`/api/rag/search`)とインデックス作成は動きます。回答は `degraded: [llm]` になります。
+
+**⑤ 設計ドキュメント**
+
+```bash
+git clone https://github.com/ruke79/domain-analysis ~/domain-analysis
+```
+
+**⑥ 決済ゲートウェイのスタブ**(購入 API を試す場合のみ、`domain-rag/` で)
+
+```bash
+uvicorn domain_rag.payment_sandbox:app --port 8105
+```
+
+以降のコマンドはすべて `domain-rag/` で、venv を有効にして実行します。
+
+`psql` は docker compose のコンテナのものを使います。SQL ファイルはコンテナの中にないので、`-f` ではなく標準入力(`-i` と `<`)で渡し、
+接続ユーザー(`-U postgres`)を必ず付けます — 付けないと `role "root" does not exist` になります。
+`-v ..._password=` に書くのは `postgres` のパスワードではなく、**そのスクリプトが作るアカウントに付けるパスワード**です(後で `DR_DB_URL` に書く値)。
+
+## 3. 初回の起動
 
 順序を守ります(スキーマ → アカウント → サービス → インデックス作成)。
 
@@ -31,18 +109,26 @@ python -m domain_rag.player migrate --sample
 `--sample` は架空のサンプルデータです。本番 DB には付けません。
 
 ```bash
-psql -d rag -v service_password='<決めた値>' -f domain_rag/sql/player_service_role.sql
+docker exec -i rag-pgvector psql -U postgres -d rag -v service_password='<決めた値>' < domain_rag/sql/player_service_role.sql
 ```
 
+ホストに `psql` があり、DB が Docker でない場合: `psql -h localhost -U postgres -d rag -v service_password='<決めた値>' -f domain_rag/sql/player_service_role.sql`
+
 ```bash
-DR_DOMAIN_ANALYSIS_DIR=/path/to/domain-analysis uvicorn domain_rag.ingest_app:app --port 8101
+DR_DOMAIN_ANALYSIS_DIR=$HOME/domain-analysis uvicorn domain_rag.ingest_app:app --port 8101
 ```
 
 インデックスサービスは初回の起動時に `drag` スキーマを作成します。そのあとで読み取り用アカウントを作成します。
 
+> **注意**: 次のコマンドは、インデックスサービスのログに `Application startup complete` が出てから実行します。
+> 先に実行すると `ERROR:  schema "drag" does not exist` で止まります(アカウントは作成済みで、権限だけが付いていない状態)。
+> その場合はインデックスサービスを起動してから同じコマンドをもう一度実行します — 何度実行しても構いません。最後に `GRANT` が出れば完了です。
+
 ```bash
-psql -d rag -v reader_password='<決めた値>' -f domain_rag/sql/reader_role.sql
+docker exec -i rag-pgvector psql -U postgres -d rag -v reader_password='<決めた値>' < domain_rag/sql/reader_role.sql
 ```
+
+ホストに `psql` があり、DB が Docker でない場合: `psql -h localhost -U postgres -d rag -v reader_password='<決めた値>' -f domain_rag/sql/reader_role.sql`
 
 ```bash
 DR_DB_URL=postgresql://drag_reader:<値>@localhost:5432/rag uvicorn domain_rag.query_app:app --port 8102
@@ -56,6 +142,12 @@ DR_DB_URL=postgresql://player_service:<値>@localhost:5432/rag uvicorn domain_ra
 uvicorn domain_rag.review_app:app --port 8104
 ```
 
+`qwen3:14b` 以外のモデルを使う場合は、上の 8102 と 8104 のコマンドの先頭に `DR_LLM_MODEL=<モデル名>` を付けます(2 節 ④)。
+
+> **注意**: インデックス作成の前に、model-serving(8000)が起動していることを確認します(`curl localhost:8000/health`)。
+> 落ちていると 503 が返り、何もインデックスされません(起動手順は 2 節 ③)。ソースの `failed` に `(読み取り失敗)` が出た場合は
+> `DR_DOMAIN_ANALYSIS_DIR` が実際のクローン先を指しているかを確認します。
+
 ```bash
 curl -X POST localhost:8101/api/admin/ingest
 ```
@@ -63,7 +155,7 @@ curl -X POST localhost:8101/api/admin/ingest
 パスワードには、ドキュメントの例(`drag_reader` など)をそのまま使わないでください。8101 · 8103 · 8104 は外部に公開しません — `User-Role` · `User-Id` ヘッダーは
 ゲートウェイが認証したあとに付ける値であり、サービスはそのヘッダーをそのまま信頼します。
 
-## 3. 正常性の確認
+## 4. 正常性の確認
 
 ```bash
 for p in 8000 8101 8102 8103 8104; do curl -s -o /dev/null -w "$p %{http_code}\n" localhost:$p/health; done
@@ -77,22 +169,24 @@ curl -s localhost:8101/api/admin/index/stats
 curl -s -X POST localhost:8102/api/rag/ask -H 'Content-Type: application/json' -d '{"question":"返金されたときEntitlementは削除しますか"}'
 ```
 
-正常: `degraded` が空のリスト、`sources` が 1 件以上、回答に `[1]` のような引用がある。`degraded` に何か入っていれば 4 節へ。
+正常: `degraded` が空のリスト、`sources` が 1 件以上、回答に `[1]` のような引用がある。`degraded` に何か入っていれば 5 節へ。
 
-## 4. 症状別の対応
+## 5. 症状別の対応
 
 | 症状 | 意味 | 確認 | 措置 |
 |---|---|---|---|
 | 回答の `degraded: [embedding, rerank]` | model-serving に到達できない | `curl localhost:8000/health` | model-serving を再起動。30 秒後に試行呼び出し 3 回が成功すれば自動的に復帰 |
 | `degraded: [llm]` · 審査の `LLM_UNAVAILABLE` | Ollama に到達できない、または遅い | `curl localhost:11434/api/tags` | Ollama を再起動 · モデルのロードを確認。`DR_LLM_TIMEOUT_S` |
+| 同上で、クエリのログに `404 Not Found ... /api/chat` | 指定したモデルが Ollama にない | `curl localhost:11434/api/tags` の一覧 | `DR_LLM_MODEL` を一覧にある名前にして 8102 · 8104 を再起動、または `ollama pull` |
 | `degraded: [lookup]` | player サービスの障害 | `curl localhost:8103/health` · player のログ | player を再起動。その間、回答はドキュメントだけで返される |
 | `degraded: [router]` | 照会を選ぶ LLM の呼び出しに失敗 | Ollama と同じ | 上と同じ |
 | クエリ 503 | インデックスを読めない(DB) | `pg_isready` · クエリのログ | DB を復旧。サービスの再起動は不要 |
 | 回答が「資料にない」ばかりになる | インデックスが空、またはロールがない | `index/stats`、リクエストの `User-Role` | インデックス作成を実行。通報事例は CS ロールだけが閲覧できる |
 | インデックス作成結果の `failed` にドキュメントがある | そのドキュメントの埋め込みに失敗 | インデックスのログ | 原因を解消してからインデックス作成を再実行 — 古いインデックスは残っている |
-| インデックス作成結果に `(読み取り失敗)` | フォルダーがない、またはビューの照会に失敗 | `DR_DOMAIN_ANALYSIS_DIR`、DB の権限 | 直してから再実行。そのソースのインデックスは消えていない |
+| インデックス作成結果に `(読み取り失敗)` | フォルダーがない、またはビューの照会に失敗。`gns-reports` だけならマスク用の名前一覧がない | `DR_DOMAIN_ANALYSIS_DIR`、DB の権限、`player migrate` を実行したか | 直してから再実行。そのソースのインデックスは消えていない |
+| インデックス作成 503 | model-serving に接続できない | `curl localhost:8000/health` | model-serving を起動してから再実行。インデックスは変わっていない |
 | インデックス作成 409 | すでに実行中 | — | 終わるのを待つ |
-| 購入が 202 のまま残る | ゲートウェイの応答を受け取れなかった | 5 節 | 5 節 |
+| 購入が 202 のまま残る | ゲートウェイの応答を受け取れなかった | 6 節 | 6 節 |
 | 返金 503 | ゲートウェイに到達できない | ゲートウェイの状態 | 復旧後に再リクエスト。何も変更されていない |
 | 審査の提案の `NO_PRECEDENT` | 類似の判定事例がない | `gns-reports` のインデックス | 正常な場合もある。人が判断する |
 | 判定したのに事例に出てこない | インデックス作成を再実行していない | — | `curl -X POST 'localhost:8101/api/admin/ingest?source=gns-reports'` |
@@ -100,7 +194,7 @@ curl -s -X POST localhost:8102/api/rag/ask -H 'Content-Type: application/json' -
 サーキットブレーカー: 直近 20 回のうち 10 回以上を観測し、その半分以上が失敗すると 30 秒間呼び出しません。そのあと試行呼び出し 3 回がすべて成功すれば閉じます。
 再起動するとブレーカーの状態は初期化されます。
 
-## 5. 決済 — pending の整理
+## 6. 決済 — pending の整理
 
 購入は ① pending を記録 → ② ゲートウェイに請求 → ③ 完了 + 所有権付与。② の応答を受け取れなかった場合は、**失敗として記録せず** pending のままにします
 (請求されている可能性があります)。pending の間は同じ商品を再度購入できません(409 `PURCHASE_IN_PROGRESS`)。
@@ -136,7 +230,7 @@ curl -X POST localhost:8103/api/player/transactions/<id>/refund -H 'Content-Type
 ゲートウェイで返金 → `status=refunded` + 所有権の `revoked_at`。所有権の行は削除されません。ゲートウェイでの返金は成功したのに DB への記録前に
 落ちた場合は、同じリクエストをもう一度送ります(同じ番号の返金は 1 回しか行われません)。
 
-## 6. 定期作業
+## 7. 定期作業
 
 | 何を | 周期 | コマンド |
 |---|---|---|
@@ -144,16 +238,141 @@ curl -X POST localhost:8103/api/player/transactions/<id>/refund -H 'Content-Type
 | 判定事例のインデックス作成 | 審査がある日は頻繁に | `POST /api/admin/ingest?source=gns-reports` |
 | pending の整理 | 1〜5 分 | `python -m domain_rag.player reconcile 120` |
 | 審査の一致率 | 週 1 回 | `GET /api/review/stats?days=7` — 低すぎる、または 100% に近い場合は調べる |
-| 検索の評価 | モデル · チャンクの設定を変えるとき | `ops/tools/rag-eval.py run ops/rag-eval/golden-*.jsonl` |
+| 検索の評価 | モデル · チャンクの設定を変えるとき | 下の「検索 · 回答の評価」 |
 
-## 7. デプロイ · ロールバック
+### 検索 · 回答の評価
+
+クエリサービス(8102)と model-serving が起動し、インデックスが作成済みの状態で、**リポジトリのルート**で実行します。検索だけを測るので LLM は使いません。
+
+```bash
+python3 -I ops/tools/rag-eval.py run ops/rag-eval/golden-domain-analysis-ja.jsonl
+```
+
+```bash
+python3 -I ops/tools/rag-eval.py run ops/rag-eval/golden-gns-ja.jsonl
+```
+
+`ASK=1` を付けると、質問ごとに実際に回答を作らせて拒否と引用も測ります(質問ごとに数秒〜数十秒)。
+
+```bash
+ASK=1 python3 -I ops/tools/rag-eval.py run ops/rag-eval/golden-domain-analysis-ja.jsonl
+```
+
+| 指標 | 意味 | 見方 |
+|---|---|---|
+| `hit@10` · `recall@10` | 正解のドキュメントが上位 10 件に入ったか | 1 に近いほどよい |
+| `mrr@10` · `ndcg@10` | 正解がどれだけ上位に出たか | 1 に近いほどよい |
+| `degraded` | 縮退したまま答えた質問の数 | **0 でなければ、数値を信じる前に 5 節で原因を直す** |
+| `answer_refusal_rate` | 答えがある質問を拒否した割合(`ASK=1`) | 0 に近いほどよい |
+| `unanswerable_refused` | 答えがない質問を正しく拒否した割合(`ASK=1`) | 1 に近いほどよい |
+| `citation_precision` | 引用が正解のドキュメントを指した割合(`ASK=1`) | 1 に近いほどよい |
+
+結果は `build/rag-eval/run-<日時>.jsonl` に残ります。モデルやチャンクの設定を変えたら、前後の 2 つの結果を比べます:
+
+```bash
+python3 -I ops/tools/rag-eval.py compare build/rag-eval/run-<A>.jsonl build/rag-eval/run-<B>.jsonl
+```
+
+- `golden-gns-ja.jsonl` は `USER_ROLE` を付けずに実行します — ロールなしでは通報事例が見つからないことを確認する質問が入っています。
+- model-serving がテスト用バックエンド(`hash` · `lexical`)の場合、数値は実質的にキーワード検索の成績です。
+- 質問は 13 件と 9 件だけです。1 問の違いで数値が大きく動くので、傾向を見る目安として使います。
+
+## 8. デプロイ · ロールバック
 
 - スキーマの変更は `sql/<スキーマ>/NNN_*.sql` を追加します。適用済みのファイルは書き換えません(`schema_migrations` に名前で記録されます)。
 - 順序: `player migrate` → アカウント SQL の再実行(権限が増えている可能性があります) → サービスの再起動。マイグレーションには元に戻すスクリプトがありません — 元に戻す場合は新しい番号で書きます。
-- 埋め込みモデルを変えるとドキュメントのハッシュが変わり、次回のインデックス作成ですべて入れ直します。次元が変わる場合は `drag` スキーマを作り直す必要があります。
+- 埋め込みモデルを変えるとドキュメントのハッシュが変わり、次回のインデックス作成ですべて入れ直します(手順は下の「bge-m3 に切り替えるとき」)。次元が変わる場合は `drag` スキーマを作り直す必要があります。
 - インデックスは捨てても構いません(元データから作り直せます)。`player` · `review` スキーマは元データです — バックアップ対象。
 
-## 8. 記録
+### 個人情報のマスクを入れた版に上げるとき
+
+`player migrate` を先に実行します(名前の一覧 `player.rag_mask_names` ができます)。実行しないと `gns-reports` は `(読み取り失敗)` になり、**隠す前の古いインデックスが残ります**。
+
+```bash
+python3 -m domain_rag.player migrate
+```
+
+インデックスサービス(8101)を再起動してから、インデックスを作り直します。隠すものがあったドキュメントだけが入れ直されます。
+
+```bash
+curl -X POST localhost:8101/api/admin/ingest
+```
+
+`failed` が空で、`masked` に件数が出ていれば完了です(隠すものがなければ `{}`)。以前に取った DB のバックアップには隠す前の文章が残っています。
+
+### テスト用バックエンドから bge-m3 に切り替えるとき
+
+埋め込みを `hash` から `bge-m3`、リランクを `lexical` から `bge-reranker-v2-m3` に替えます。次元は同じ 1024 なので、スキーマの変更は要りません。
+
+> **注意**: 手順 3 で model-serving を替えてから手順 4 が終わるまで、質問とインデックスのベクトルが別のモデルのものになります。**`degraded` には何も出ないまま**
+> 検索の順位が崩れるので、その間はクエリサービス(8102)を止めておきます。
+
+**1. 切り替える前の数値を残す(リポジトリのルートで。比べる必要がなければ省略)**
+
+```bash
+python3 -I ops/tools/rag-eval.py run ops/rag-eval/golden-domain-analysis-ja.jsonl
+```
+
+**2. bge-m3 を Ollama に入れる**
+
+```bash
+ollama pull bge-m3
+```
+
+```bash
+curl -s localhost:11434/api/embed -d '{"model":"bge-m3","input":"test"}' | head -c 120
+```
+
+`embeddings` に数字が並べば使えます。
+
+**3. model-serving を起動し直す(テスト用のものは Ctrl+C で止め、`model-serving/` の仮想環境で)**
+
+```bash
+pip install -r requirements-gpu.txt
+```
+
+```bash
+uvicorn app.main:app --port 8000
+```
+
+`MS_EMBED_BACKEND` · `MS_RERANK_BACKEND` は付けません(`export` してある場合は `unset` します)。初回はリランクのモデル(約 2 GB)を Hugging Face から取得するので時間がかかります。
+取得したあとは `HF_HUB_OFFLINE=1` を先頭に付ければ、外部に接続せずに起動できます。GPU によっては、先に対応する PyTorch を入れる必要があります(`requirements-gpu.txt` のコメント)。
+
+GPU のメモリを LLM と分け合って足りないときは、`MS_RERANK_DEVICE=cpu` を先頭に付けます。まず埋め込みだけを替えるなら、`requirements-gpu.txt` なしで次のように起動できます:
+
+```bash
+MS_RERANK_BACKEND=lexical uvicorn app.main:app --port 8000
+```
+
+切り替わったことを確認します:
+
+```bash
+curl -s localhost:8000/health
+```
+
+`"embed":"ollama:bge-m3"`、`"rerank":"cross-encoder:BAAI/bge-reranker-v2-m3"` になっていれば切り替わっています。この確認は設定を返すだけで、Ollama に bge-m3 がなくても `UP` になります — 実際に使えるかは手順 2 と 4 で確かめます。
+
+**4. インデックスを作り直す**
+
+```bash
+curl -X POST localhost:8101/api/admin/ingest
+```
+
+モデル名がハッシュに含まれるので、すべてのドキュメントが自動的に入れ直されます(`skipped` は 0)。**どのソースも `failed` が空であることを確認します** — 失敗したドキュメントは古いモデルのベクトルのまま残ります。
+
+```bash
+docker exec rag-pgvector psql -U postgres -d rag -c "SELECT embed_model, count(*) FROM drag.document GROUP BY 1"
+```
+
+`ollama:bge-m3` の 1 行だけなら完了です。ほかの行が残っていれば、インデックスのログで原因を直してから作り直します。
+
+**5. クエリサービスを起動し直し、比べる**
+
+手順 1 と同じ評価をもう一度実行し、2 つの結果を `compare` で比べます(7 節「検索 · 回答の評価」)。`degraded` が 0 であることを先に確認します。
+
+元に戻すときは、テスト用バックエンドで起動し直してから(2 節 ③)、手順 4 をもう一度行います。
+
+## 9. 記録
 
 | ロガー | 何を | 注意 |
 |---|---|---|
@@ -162,10 +381,11 @@ curl -X POST localhost:8103/api/player/transactions/<id>/refund -H 'Content-Type
 
 どちらも stderr に出力されます。収集 · 保存期間は運用側で決めます。
 
-## 9. 既知の制限
+## 10. 既知の制限
 
 - 認証がありません。ヘッダーを付けるゲートウェイの背後でのみ使います。
 - 決済ゲートウェイの契約(`payment_sandbox.py`)はこのリポジトリが決めたものです。実際のゲートウェイに合わせて `upstream.PaymentGateway` を書き換える必要があります。
 - サブスクリプション · ウォレットチャージは販売しません。部分返金 · 返金期限のポリシーがありません。
 - 措置の執行(利用停止)と異議申し立てがありません。
-- 実際の埋め込みモデル · LLM で確認した品質の数値がありません。
+- 個人情報のマスクは形と名前の一覧で見分けられるものだけです。本名 · 詳しい住所 · SNS の ID は残ります([README.md](README.md) の「個人情報のマスク」)。
+- 実際の埋め込みモデルで測った検索品質の数値がありません。実際の LLM での評価は、設計ドキュメントの 13 問だけです([README.md](README.md) の「検証状況」)。

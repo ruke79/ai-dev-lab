@@ -11,9 +11,8 @@ MAX_TERMS = 8
 STOP = {
     "場合", "方法", "必要", "質問", "回答", "何日", "何時", "何円", "何人", "以下", "以上", "理由", "教えて",
     "the", "and", "for", "what", "how", "why", "is", "are",
-    "무엇", "어떻게", "언제", "어디", "있나요", "하나요", "인가요", "되나요", "알려", "주세요",
 }
-RUN = re.compile(r"[\u4e00-\u9fff\u3005]+|[\u30a1-\u30fa\u30fc]+|[A-Za-z0-9_][A-Za-z0-9_.\-]*|[\uac00-\ud7a3]+")
+RUN = re.compile(r"[\u4e00-\u9fff\u3005]+|[\u30a1-\u30fa\u30fc]+|[A-Za-z0-9_][A-Za-z0-9_.\-]*")
 
 
 def extract(question: str) -> list[str]:

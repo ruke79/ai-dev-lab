@@ -12,7 +12,7 @@
 
 | | 何を探すか | ソース(source) |
 |---|---|---|
-| 1 設計ドキュメント RAG | domain-analysis のマークダウン 23 件(銀行 · 製造 · 小売 · ソニー) | `domain-analysis` |
+| 1 設計ドキュメント RAG | domain-analysis のマークダウン 24 件(銀行 · 製造 · 小売 · ソニー) | `domain-analysis` |
 | 2 ドメインデータ RAG | `player` スキーマが公開するビュー — タイトル · ストア商品 · 通報の判定事例 | `gns-titles` · `gns-store` · `gns-reports`(CS ロールのみ) |
 | 3 定型照会の結合 | プレイヤー 1 人のデータ — 所有権 · 決済 · サブスクリプション · 通報 · トロフィー (CS · ADMIN ロールのみ) | `player-data`(インデックスは作成しない — 質問のたびに照会) |
 | 4 通報審査アシスト | 未処理の通報に、類似の判定事例 · 履歴を集めて提案。判定は人 (CS · ADMIN ロールのみ) | `gns-reports` を根拠に |
@@ -29,8 +29,9 @@ player.rag_*_docs ビュー ─┘        │                                   
 
 | モジュール | 役割 |
 |---|---|
-| `player.py` · `sql/player/` | `player` スキーマの所有者。設計案の 12 クラス = 12 テーブル、RAG に公開するビュー 3 つ、架空のサンプルデータ |
+| `player.py` · `sql/player/` | `player` スキーマの所有者。設計案の 12 クラス = 12 テーブル、RAG に公開するビュー 3 つとマスク用の名前一覧、架空のサンプルデータ |
 | `ingest_app.py` · `ingest.py` | インデックス作成(`drag` スキーマの所有者)。ファイルのソースと DB のソースを同じ経路で — 変更のあったドキュメントだけを入れ直す |
+| `pii.py` | インデックスに入れる前の個人情報のマスク(連絡先 · 番号 · プレイヤー名) |
 | `query_app.py` · `search.py` · `answer.py` | 読み取り専用。ベクトル + キーワード → RRF → リランク → `[n]` の引用が付いた回答 |
 | `chunker.py` · `terms.py` | 見出しパス単位のチャンク(コードフェンス内の `#` は見出しではない) · 日本語のキーワード検索語 |
 | `player_app.py` · `lookups.py` · `router.py` | 定型照会 — 決められた SQL の一覧 · 実行 · 質問からの照会の選択 |
@@ -40,7 +41,7 @@ player.rag_*_docs ビュー ─┘        │                                   
 
 ## 設計判断
 
-- **ビューが契約です。** インデックスサービスは `player` のテーブルではなく `rag_*_docs` ビュー(`doc_key · title · body`)だけを読みます。何を公開するかは
+- **ビューが契約です。** インデックスサービスは `player` のテーブルではなく `rag_*_docs` ビュー(`doc_key · title · body`)(とマスク用の `rag_mask_names`)だけを読みます。何を公開するかは
   ドメイン側が決めます — プレイヤーを特定するもの(名前 · ID · 決済 · フレンド · セーブ)はどのビューにもありません。通報は処理が終わったものだけを判定事例として公開します。
 - **設計案にない列**(`sql/player/001_player_domain.sql` の `[拡張]`): 設計案のクラスには RAG が読む文章がありません。タイトル · 商品 · トロフィーの
   説明、通報の本文 · 措置 · 判定根拠、サブスクリプションのプランを追加しました。社内 OLTP はないため、`titles.project_id` · `reports.reviewed_by` は FK なしで値だけを持ちます。
@@ -51,6 +52,23 @@ player.rag_*_docs ビュー ─┘        │                                   
 - **「ドキュメントなし」と「検索不可」は別物です。** インデックスを読めないときは、空の結果ではなく 503 を返します。
 - **障害時は縮退して答えます。** model-serving が落ちたらキーワード検索のみ(`degraded: embedding, rerank`)、LLM が落ちたら関連ドキュメントのみ(`degraded: llm`)。
   ブレーカーが開いている間は落ちた上流を呼び出さず、復旧すれば試行呼び出しのあとに閉じます。
+
+## 個人情報のマスク — インデックスに入れる前に
+
+ビューは名前の列を出しませんが、通報の本文は人が自由に書いた文章です。読み取った直後、**ハッシュ · チャンク · 埋め込みより前に**隠すので、
+元の値は `drag` スキーマにも、model-serving にも、回答を作る LLM に渡すドキュメントにも入りません。
+
+| 種類 | 置き換え後 | 見分け方 |
+|---|---|---|
+| メール · 電話 · 郵便番号(〒) | `[メールアドレス]` `[電話番号]` `[郵便番号]` | 形。全角 · ハイフンの違いも同じに扱う |
+| カード番号 · マイナンバー | `[カード番号]` `[マイナンバー]` | 形 + 検査用数字 |
+| プレイヤー名 | `[プレイヤー名]` | `player.rag_mask_names` の一覧との照合。英数字の名前は単語単位 |
+
+- 連絡先と番号は**すべてのソースで**隠します(`sources.toml` で `mask = false` にしたソースを除く)。プレイヤー名は `mask_names_query` を書いたソース(`gns-reports`)だけです。
+- 名前の一覧を読めなければ、隠さないまま入れるのではなく、そのソースを止めます(以前のインデックスはそのまま)。`sources.toml` の知らない項目は起動を止めます。
+- インデックス作成結果の `masked` に種類ごとの件数が出ます。隠した値はログにも残しません。
+- **隠せないもの**: 文章中の本名、住所の町名以下、SNS の ID、名前の一部や書き間違い、1 文字のプレイヤー名、ファイル名。「個人情報がない」ことの保証ではないので、通報事例の閲覧は CS ロールに限ったままです。
+- 隠すのはインデックスだけです。元の `player.reports`、審査画面に出る通報の本文、`review.suggestion` に保存される提案の文章は対象外です。
 
 ## 定型照会 — 「このプレイヤーはこのタイトルを持っているか」
 
@@ -71,8 +89,10 @@ player.rag_*_docs ビュー ─┘        │                                   
 - 障害: 照会を選ぶモデルが落ちたら `degraded: router`、player_app が落ちたら `degraded: lookup` — どちらもドキュメントだけで答えます。
 
 ```bash
-psql -d rag -v service_password=player_service -f domain_rag/sql/player_service_role.sql
+docker exec -i rag-pgvector psql -U postgres -d rag -v service_password=player_service < domain_rag/sql/player_service_role.sql
 ```
+
+ホストに `psql` があり、DB が Docker でない場合は `psql -h localhost -U postgres -d rag -v service_password=player_service -f domain_rag/sql/player_service_role.sql`。
 
 ```bash
 DR_DB_URL=postgresql://player_service:player_service@localhost:5432/rag uvicorn domain_rag.player_app:app --port 8103
@@ -152,6 +172,9 @@ cd domain-rag && python -m venv .venv && . .venv/bin/activate && pip install -r 
 python -m domain_rag.player migrate --sample
 ```
 
+`DR_DOMAIN_ANALYSIS_DIR` には domain-analysis を**実際にクローンした場所**を指定します(違うとそのソースは `(読み取り失敗)` でスキップされます)。
+インデックス作成の前に model-serving(8000)を起動しておきます — 落ちていると 503 が返ります([RUNBOOK.md](RUNBOOK.md) 2 節)。
+
 ```bash
 DR_DOMAIN_ANALYSIS_DIR=$HOME/domain-analysis uvicorn domain_rag.ingest_app:app --port 8101
 ```
@@ -161,8 +184,13 @@ curl -X POST localhost:8101/api/admin/ingest
 ```
 
 ```bash
-psql -d rag -v reader_password=drag_reader -f domain_rag/sql/reader_role.sql
+docker exec -i rag-pgvector psql -U postgres -d rag -v reader_password=drag_reader < domain_rag/sql/reader_role.sql
 ```
+
+ホストに `psql` があり、DB が Docker でない場合は `psql -h localhost -U postgres -d rag -v reader_password=drag_reader -f domain_rag/sql/reader_role.sql`。
+
+> **注意**: 上のインデックスサービスのログに `Application startup complete` が出てから実行します。先に実行すると
+> `ERROR:  schema "drag" does not exist` で止まります — その場合は同じコマンドをもう一度実行します。
 
 ```bash
 DR_DB_URL=postgresql://drag_reader:drag_reader@localhost:5432/rag uvicorn domain_rag.query_app:app --port 8102
@@ -195,14 +223,27 @@ DR_TEST_DB_URL=postgresql://postgres:postgres@localhost:5432/rag_test python -m 
 
 ## 検証状況 (2026-12-24)
 
-- pytest 37 件が成功(単体 12 + 実際の PostgreSQL 16 · pgvector 25)。
-- 実際の domain-analysis(コミット `2c49cae`)で起動して確認したもの: ドキュメント 23 件(チャンク 180) + ビュー 15 行のインデックス作成、読み取り専用アカウント、CS ロールでのみ通報事例が見えること、
+- pytest 65 件が成功(単体 36 + 実際の PostgreSQL 16 · pgvector 29)。
+- 実際の domain-analysis(コミット `2c49cae`)で起動して確認したもの: ドキュメント 23 件(チャンク 180。その後 1 件追加され、現在は 24 件) + ビュー 15 行のインデックス作成、読み取り専用アカウント、CS ロールでのみ通報事例が見えること、
   定型照会(CS のみ · ロールなしでは 403)、プロセスを実際に落として起動し直した復旧(model-serving · LLM · DB · player_app)、
   通報審査画面での提案 → 判定 → その判定が事例としてインデックスされること(Chromium)、
   購入(同時リクエスト · 同じキーでの再リクエスト) · 返金 · ゲートウェイを落としたあとの pending の整理(決済ゲートウェイはスタブ)。
-- 評価(`ops/rag-eval/`): 設計ドキュメント 13 問 hit@10 1.0 · MRR 0.76、ドメインデータ 9 問 hit@10 1.0 · MRR 0.94。
-- **確認できていないこと**: 上の数値はテスト用の埋め込み · リランク(hash · lexical)によるもので、実質的にはキーワード検索の成績です。実際のモデル(bge-m3 など)と
-  実際の LLM の回答品質は GPU ホストで確認する必要があります — 上の実行での Ollama は、固定の文章を返すスタブでした。
+- 個人情報のマスク: domain-analysis のドキュメント 24 件で誤って隠したものは 0 件。実際の通報文での見落とし率は測定していません(サンプルデータには個人情報がありません)。
+- 検索の評価(`ops/rag-eval/`、スタブ LLM の環境): 設計ドキュメント 13 問 hit@10 1.0 · MRR 0.76、ドメインデータ 9 問 hit@10 1.0 · MRR 0.94。
+- **実際の LLM での評価**(2026-12-25、Ollama `gemma4:12b`、埋め込み · リランクはテスト用の hash · lexical、設計ドキュメント 24 件に 13 問):
+
+  | 指標 | 値 | 意味 |
+  |---|---|---|
+  | hit@10 / recall@10 | 1.0 / 0.83 | 正解のドキュメントが上位 10 件に入ったか |
+  | MRR@10 / nDCG@10 | 0.72 / 0.71 | 正解がどれだけ上位に出たか |
+  | 答えがある質問の拒否率 | 0.0(12 問) | 0 がよい |
+  | 答えがない質問の拒否率 | 1.0(1 問のみ) | 1 がよい |
+  | 引用の正確さ | 0.80 | 引用が、評価セットで正解としたドキュメントを指した割合 |
+  | 検索 / 回答の時間(p50) | 15 ms / 1.0 秒 | 回答の p95 は 3.2 秒 |
+
+  回答の文章が正しいかどうかは、この評価では測っていません(拒否と引用だけを機械的に数えます)。
+- **確認できていないこと**: 上の検索の数値はどれもテスト用の埋め込み · リランク(hash · lexical)によるもので、実質的にはキーワード検索の成績です。実際のモデル(bge-m3 など)では
+  まだ測定していません。ドメインデータ 9 問の回答も、実際の LLM では測定していません。
   特に**照会選択の精度**(どの照会を選ぶか · 名前を正しく抜き出すか)は、実際のモデルでは測定できていません。コードが保証するのは「選択を誤っても
   権限外のデータ · 一覧にない SQL は出ていかない」ところまでです。**通報審査の提案の品質**も同様に測定できていません(スタブは固定の提案を返します)。
 

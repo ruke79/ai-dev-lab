@@ -10,17 +10,22 @@ import fnmatch
 import hashlib
 import logging
 import threading
+from collections import Counter
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 from psycopg_pool import ConnectionPool
 
-from . import chunker
+from . import chunker, pii
 from .config import Settings, Source
 from .db import vector_literal
 from .upstream import ModelServing
 
 log = logging.getLogger(__name__)
+
+
+class ModelServingDown(RuntimeError):
+    """model-serving に接続できない — 埋め込みを作れないので、何も始めない。"""
 
 
 class AlreadyRunning(RuntimeError):
@@ -42,6 +47,7 @@ class SourceReport:
     deleted: int = 0
     noText: list[str] = field(default_factory=list)
     failed: list[str] = field(default_factory=list)
+    masked: dict[str, int] = field(default_factory=dict)      # 隠した件数(種類ごと、変更のない文書も含む)
 
 
 def row_markdown(key: str, title: str | None, body: str | None) -> str:
@@ -62,22 +68,37 @@ class Ingestor:
             picked = [s for s in self._sources if only is None or s.name == only]
             if only is not None and not picked:
                 raise UnknownSource(only)
+            # 先に model-serving を確かめる — 途中で気づいて 500 になるより、始める前に理由を返す。
+            try:
+                self._ms.model()
+            except Exception as e:  # noqa: BLE001
+                raise ModelServingDown() from e
             return [asdict(self._source(s)) for s in picked]
         finally:
             self._lock.release()
 
+    def _select(self, query: str, limit: int | None = None) -> tuple[list[tuple], list[str]]:
+        with self._pool.connection() as conn:
+            conn.read_only = True      # 設定に誤って書かれた SQL 文が何も変更できないようにする
+            try:
+                cur = conn.execute(query)
+                return (cur.fetchall() if limit is None else cur.fetchmany(limit)), [d.name for d in cur.description]
+            finally:
+                conn.rollback()
+                conn.read_only = False
+
+    def _masker(self, s: Source) -> pii.Masker | None:
+        if not s.mask:
+            return None
+        masker = pii.Masker(r[0] for r in self._select(s.mask_names_query)[0]) if s.mask_names_query else pii.Masker()
+        if masker.too_short:
+            log.warning("ソース %s: 1 文字の名前 %d 件は隠せない", s.name, masker.too_short)
+        return masker
+
     # ---- ソースの読み取り: (key, テキストを返す関数)
     def _items(self, s: Source):
         if s.query:
-            with self._pool.connection() as conn:
-                conn.read_only = True      # 設定に誤って書かれた SQL 文が何も変更できないようにする
-                try:
-                    cur = conn.execute(s.query)
-                    rows = cur.fetchmany(self._s.max_rows + 1)
-                    names = [d.name for d in cur.description]
-                finally:
-                    conn.rollback()
-                    conn.read_only = False
+            rows, names = self._select(s.query, self._s.max_rows + 1)
             if len(rows) > self._s.max_rows:
                 raise RuntimeError(f"行数が DR_MAX_ROWS({self._s.max_rows}) を超えている")
             i = {n: names.index(n) for n in ("doc_key", "title", "body")}
@@ -104,6 +125,8 @@ class Ingestor:
     def _source(self, s: Source) -> SourceReport:
         try:
             where, items = self._items(s)
+            # 隠す名前は文章のあとに読む(間に登録された名前も入る)。読めなければこのソースを止める — 名前が残ったまま入れない。
+            masker = self._masker(s)
         except Exception as e:  # noqa: BLE001 — 理由が何であれ、このソースだけをスキップする
             log.warning("ソース %s を読み取れなかった — スキップする(インデックスはそのまま): %r", s.name, e)
             return SourceReport(s.name, s.root or "(database)", failed=["(読み取り失敗)"])
@@ -118,9 +141,14 @@ class Ingestor:
         model = self._ms.model()
         sig = chunker.signature(self._s.chunk_max_chars)
         keep: set[str] = set()
+        masked: Counter = Counter()
         for key, read in items:
             try:
                 text = read()
+                # ハッシュより前に隠す — 元の文章はハッシュ · チャンク · 埋め込み · タイトルのどこにも入らない。
+                if masker:
+                    text, found = masker.mask(text)
+                    masked += found
                 digest = hashlib.sha256(text.encode("utf-8") + b"\0" + sig.encode()).hexdigest() + "|" + model
                 if indexed.get(key) == digest:
                     keep.add(key)
@@ -150,8 +178,9 @@ class Ingestor:
                 conn.execute("DELETE FROM drag.document WHERE source = %s AND path = ANY(%s)", (s.name, gone))
                 conn.commit()
         rep.deleted = len(gone)
-        log.info("インデックス %s — ドキュメント %d · 再インデックス %d (チャンク %d) · 変更なし %d · 削除 %d · テキストなし %d · 失敗 %d", s.name,
-                 rep.documents, rep.indexed, rep.chunks, rep.skipped, rep.deleted, len(rep.noText), len(rep.failed))
+        rep.masked = dict(masked)
+        log.info("インデックス %s — ドキュメント %d · 再インデックス %d (チャンク %d) · 変更なし %d · 削除 %d · テキストなし %d · 失敗 %d · マスク %s", s.name,
+                 rep.documents, rep.indexed, rep.chunks, rep.skipped, rep.deleted, len(rep.noText), len(rep.failed), rep.masked)
         return rep
 
     def _replace(self, source, path, title, digest, model, roles, chunks, vectors) -> None:

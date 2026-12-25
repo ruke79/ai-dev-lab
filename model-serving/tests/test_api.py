@@ -32,7 +32,7 @@ def test_health_reports_backends(client):
 
 
 def test_embed_returns_unit_vectors_of_configured_dim(client):
-    body = client.post("/embed", json={"texts": ["pgvector HNSW 인덱스", "Kafka DLT 재처리"]}).json()
+    body = client.post("/embed", json={"texts": ["pgvector HNSW インデックス", "Kafka DLT 再処理"]}).json()
     assert body["dim"] == 64
     assert len(body["vectors"]) == 2
     for v in body["vectors"]:
@@ -42,8 +42,8 @@ def test_embed_returns_unit_vectors_of_configured_dim(client):
 
 def test_hash_embedding_is_deterministic_and_closer_for_shared_words():
     e = HashEmbedder(_settings())
-    a, b, c = e.embed(["pgvector HNSW 인덱스 만들기", "pgvector HNSW 인덱스", "Redis Sentinel 전환"])
-    assert e.embed(["pgvector HNSW 인덱스 만들기"])[0] == a
+    a, b, c = e.embed(["pgvector HNSW インデックス 作成", "pgvector HNSW インデックス", "Redis Sentinel 切り替え"])
+    assert e.embed(["pgvector HNSW インデックス 作成"])[0] == a
     assert cos(a, b) > cos(a, c)
 
 
@@ -72,8 +72,8 @@ def test_query_prefix_is_applied_only_to_queries(monkeypatch):
 
 
 def test_rerank_orders_by_score_and_cuts_top_n(client):
-    docs = ["Redis 캐시 샤드", "pgvector HNSW 인덱스와 pgvector 설치", "pgvector 설치 방법"]
-    body = client.post("/rerank", json={"query": "pgvector 설치", "documents": docs, "top_n": 2}).json()
+    docs = ["Redis キャッシュ シャード", "pgvector HNSW インデックス と pgvector インストール", "pgvector インストール 方法"]
+    body = client.post("/rerank", json={"query": "pgvector インストール", "documents": docs, "top_n": 2}).json()
     assert body["model"] == "lexical"
     assert [r["index"] for r in body["results"]] == [1, 2]
 
