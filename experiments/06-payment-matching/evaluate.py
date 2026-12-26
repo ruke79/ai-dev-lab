@@ -226,7 +226,15 @@ def _one2(job: tuple[str, str]) -> dict:
     w2 = Weights(**json.loads((HERE / "weights-v2.json").read_text())[scenario])
     old = simulate(data, "B2", w1, LEARN[learn])
     new = simulate(data, "B2", w2, LEARN[learn], policy=V2)
-    return {"parties": len(data["parties"]), "payments": len(old), "v1": summarize(old), "v2": summarize(new, old)}
+    out = {"parties": len(data["parties"]), "payments": len(old), "v1": summarize(old), "v2": summarize(new, old)}
+    # v2 が提案を控えたもののうち、1 位は正解だった入金。「提案してよいか」を別の手段で確かめられれば取り戻せる分
+    held = [r for r in new if r["outcome"] == "suspense" and r["truth"] and not r["proposal"] and r["ranked"][:1] == [r["truth"]]]
+    n = out["v2"]["suspense"]
+    out["v2"]["withheld_correct"] = {
+        "total": len(held), "name_based": sum(r["cause"] not in UNKNOWABLE for r in held),
+        "name_based_rate": rate(sum(r["cause"] not in UNKNOWABLE for r in held), n),
+        "causes": dict(Counter(r["cause"] for r in held).most_common())}
+    return out
 
 
 def measure2() -> list[dict]:
@@ -256,6 +264,10 @@ def tables2(res: list[dict]) -> str:
             d = x["v2"]["vs_v1"]
             L.append(f"- {ln}: {d['investigation_free_diff'] * 100:+.1f}pt (95% 信頼区間 {d['ci95'][0] * 100:+.1f}〜{d['ci95'][1] * 100:+.1f}) — "
                      f"v2 だけが正しく提案 {d['gained']} 件 / v1 だけが正しく提案 {d['lost']} 件")
+        L += ["", "v2 が提案を控えたが、1 位は正解だった入金(名義から確かめられるもの / 全体):", ""]
+        for ln, x in r["runs"].items():
+            h = x["v2"]["withheld_correct"]
+            L.append(f"- {ln}: {h['name_based']} / {h['total']} 件 — 名義から確かめられる分は仮受金の {pct(h['name_based_rate'])}")
         b = one["v2"]["b2"]
         L += ["", "v2 の原因ごとの内訳(1回で有効):", "", f"| 原因 | 件数 | 1位が正解 | 上位{TOP_K}件に正解 | 正しく提案 |", "|---|---|---|---|---|"]
         L += [f"| {c} | {v['n']} | {pct(v['top1'])} | {pct(v['coverage'])} | {pct(v['proposed_correct'])} |" for c, v in b["by_cause"].items()]
