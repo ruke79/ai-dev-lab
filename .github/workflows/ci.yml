@@ -47,6 +47,10 @@ jobs:
         run: |
           python -I ops/tools/rag-eval.py selftest
           for f in ops/rag-eval/golden-*.jsonl; do python -I ops/tools/rag-eval.py validate "$f"; done
+      - name: 実験 03 の道具(台帳の検査 · 採点の計算)
+        run: |
+          python -I experiments/03-spec-recovery/tools/ledger.py check
+          python -I experiments/03-spec-recovery/tools/score.py selftest
 
   eval-smoke:
     runs-on: ubuntu-latest

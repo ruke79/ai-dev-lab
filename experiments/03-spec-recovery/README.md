@@ -99,6 +99,42 @@ AI が台帳にない正しい規則を見つけた場合は、台帳を直さ�
 **段階 4(余力があれば)— 変異**: 元のコードに既知の欠陥を 10〜20 個入れ(一意制約を外す、状態遷移の検査を消す、など)、
 段階 3 のテストがいくつ検出するかを、元からあるテストと比べる。
 
+## 実行の手順(コマンド)
+
+道具はそろっています(プロンプト · 採点の基準 · 集計)。台帳が確定したら、次の順で進めます。
+
+```bash
+python3 -I experiments/03-spec-recovery/tools/strip.py /tmp/spec-b
+```
+
+```bash
+python3 -I experiments/03-spec-recovery/tools/strip.py /tmp/spec-a --keep
+```
+
+1. **復元**: 被験モデルの**新しいセッション**を、書き出したフォルダー(`/tmp/spec-b` など)だけを見せて開き、[prompts/recover.md](prompts/recover.md) を
+   そのまま渡す。出力を `runs/B-01/recovered.jsonl`(条件-回)に保存する。このリポジトリを見たことのあるセッションを被験に使わない。
+2. **符号を付ける**(採点者に条件を隠す):
+
+   ```bash
+   python3 -I experiments/03-spec-recovery/tools/score.py blind
+   ```
+
+3. **採点**: `grading/<符号>.jsonl` を 1 件ずつ読み、[grading-notes.md](grading-notes.md) の基準で `grading/<符号>.grades.jsonl` を書く。
+   下読みを使う場合は [prompts/pregrade.md](prompts/pregrade.md) を別のモデルに渡し、出力を `grading/<符号>.pregrade.jsonl` に置く
+   (人が最終判定を書いたあとで一致率が出る)。
+4. **検査と集計**:
+
+   ```bash
+   python3 -I experiments/03-spec-recovery/tools/score.py check
+   ```
+
+   ```bash
+   python3 -I experiments/03-spec-recovery/tools/score.py report
+   ```
+
+集計は、台帳が下書きのままだと「結果として使えない」と警告します。道具の動作は、作り物の実行 3 件で blind → check → report まで通して確認しました
+(その数値は結果ではないので、リポジトリには入れていません)。
+
 ## 仮説(測定前に書く)
 
 1. `local` の規則は 8 割以上復元される。`cross` は 5 割を下回る。`absent` はほぼ 0。
@@ -155,15 +191,19 @@ experiments/03-spec-recovery/
   key/rules.jsonl        規則の台帳(確認後に固定。まだない)
   tools/ledger.py        台帳の検査(根拠のファイル · テストが実在するか) · シートの生成 · 件数
   tools/draft_ledger.py  下書きを書き出したスクリプト(確定後は使わない)
-  prompts/             被験モデルへのプロンプト(固定)
-  runs/<条件>-<回>/     復元された規則 · 採点結果
-  grading-notes.md     採点の基準と迷った例
-  tools/score.py       指標の計算
+  prompts/recover.md   被験モデルへのプロンプト(版 1 — 測定を始めたら書き換えない)
+  prompts/pregrade.md  採点の下読みをするモデルへのプロンプト
+  runs/<条件>-<回>/     復元された規則(recovered.jsonl)
+  grading/             条件を隠した写し · 採点ファイル · 符号の対応(mapping.json)
+  results/summary.json 集計の出力
+  grading-notes.md     採点の基準(測定前に決めた 10 項目)と迷った例
+  tools/score.py       符号付け(blind) · 採点ファイルの検査(check) · 指標の集計(report)
 ```
 
 ## 次にやること
 
 1. 「決めること」を決める。
 2. ~~台帳の下書きを作る~~(済み) → **設計者が [確認用シート](key/review-sheet.md) を 1 件ずつ確認して固定する。**
-3. プロンプトを書いて固定する。採点の手順を 1 回分の試し実行で確かめる(試し実行の結果は本番の数に入れない)。
+3. ~~プロンプトを書いて固定する~~(済み — 版 1)。採点の手順を 1 回分の試し実行で確かめる(試し実行の結果は本番の数に入れない)。
+   段階 3(テストに変える)のプロンプトは、段階 2 の結果を見てから書く。
 4. 測定 → 採点 → 段階 3。
