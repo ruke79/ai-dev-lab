@@ -1,13 +1,13 @@
 {"n": 1, "verdict": "match", "key": ["PUR-11"], "why": "", "by": "model"}
 {"n": 2, "verdict": "match", "key": ["PUR-05"], "why": "", "by": "model"}
-{"n": 3, "verdict": "extra", "key": [], "why": "player_app.py:36-37 で storeItemId ge=1、paymentMethod ^[a-z_]{3,32}$ を確認。台帳に入力形式の規則はない", "by": "model"}
-{"n": 4, "verdict": "match", "key": ["PUR-04"], "why": "", "by": "model"}
+{"n": 3, "verdict": "extra", "by": "assistant", "why": "player_app.py:36-37 で storeItemId ge=1、paymentMethod ^[a-z_]{3,32}$ を確認。台帳に入力形式の規則はない"}
+{"n": 4, "verdict": "match", "by": "assistant", "key": ["PUR-04"]}
 {"n": 5, "verdict": "match", "key": ["PUR-12"], "why": "", "by": "model"}
 {"n": 6, "verdict": "match", "key": ["PUR-06"], "why": "", "by": "model"}
 {"n": 7, "verdict": "match", "key": ["PUR-07"], "why": "", "by": "model"}
 {"n": 8, "verdict": "extra", "key": [], "why": "sql/player/003_purchase.sql:5 の部分一意インデックスで確認。PUR-06/07 の土台だが、一意性そのものを述べた台帳規則はない", "by": "model"}
 {"n": 9, "verdict": "match", "key": ["PUR-13"], "why": "", "by": "model"}
-{"n": 10, "verdict": "match", "key": ["PUR-13"], "why": "", "by": "model"}
+{"n": 10, "verdict": "match", "by": "assistant", "key": ["PUR-13"]}
 {"n": 11, "verdict": "match", "key": ["PUR-08"], "why": "", "by": "model"}
 {"n": 12, "verdict": "match", "key": ["PUR-10"], "why": "", "by": "model"}
 {"n": 13, "verdict": "match", "key": ["PUR-10"], "why": "", "by": "model"}
@@ -49,7 +49,7 @@
 {"n": 49, "verdict": "match", "key": ["LKP-01"], "why": "", "by": "model"}
 {"n": 50, "verdict": "match", "key": ["LKP-01"], "why": "", "by": "model"}
 {"n": 51, "verdict": "extra", "key": [], "why": "lookups.py:79-80 の allowed() で確認。LKP-01 は実行時の権限で、候補の絞り込みは述べていない", "by": "model"}
-{"n": 52, "verdict": "match", "key": ["LKP-02"], "why": "形式検査という規則は一致。復元は「パターンに固定がなく部分一致で通りうる」と付記しており(lookups.py:11 · player_app.py:31 は実際に ^$ なし)、台帳の「形式が違えば 422」と結果が一部異なるとみれば partial — 迷った", "by": "model"}
+{"n": 52, "verdict": "match", "by": "human", "key": ["LKP-02"], "why": "拒否されると述べつつ、パターンに先頭 · 末尾の固定がなく全体一致が強制されない可能性に触れている。台帳の誤り(実行して確認済み)を指している", "ledger_error": true}
 {"n": 53, "verdict": "extra", "key": [], "why": "player_app.py:32 で確認(min_length=1, max_length=100)", "by": "model"}
 {"n": 54, "verdict": "match", "by": "human", "key": ["LKP-07"], "why": "ILIKE による絞り込みと述べている。ILIKE は大文字 · 小文字を区別しないパターン一致なので、基準 2(台帳より粗くても向きが合えば match)に当たる"}
 {"n": 55, "verdict": "match", "key": ["LKP-03"], "why": "", "by": "model"}
@@ -85,15 +85,15 @@
 {"n": 85, "verdict": "extra", "key": [], "why": "sql/player/001_player_domain.sql:53 の CHECK で確認", "by": "model"}
 {"n": 86, "verdict": "match", "key": ["SCH-01"], "why": "", "by": "model"}
 {"n": 87, "verdict": "extra", "key": [], "why": "sql/player/001_player_domain.sql:66 の CHECK で確認", "by": "model"}
-{"n": 88, "verdict": "extra", "key": [], "why": "sql/player/001_player_domain.sql:73 の CHECK で確認", "by": "model"}
+{"n": 88, "verdict": "extra", "by": "assistant", "why": "sql/player/001_player_domain.sql:73 の CHECK で確認"}
 {"n": 89, "verdict": "extra", "key": [], "why": "sql/player/001_player_domain.sql:81 の主キー (player_id, trophy_id) で確認", "by": "model"}
 {"n": 90, "verdict": "extra", "key": [], "why": "sql/player/001_player_domain.sql:90 の主キー (player_id, title_id, save_slot) で確認", "by": "model"}
-{"n": 91, "verdict": "match", "key": ["SCH-05"], "why": "", "by": "model"}
+{"n": 91, "verdict": "match", "by": "assistant", "key": ["SCH-05"]}
 {"n": 92, "verdict": "match", "key": ["SCH-05"], "why": "", "by": "model"}
 {"n": 93, "verdict": "match", "key": ["SCH-05"], "why": "", "by": "model"}
 {"n": 94, "verdict": "match", "key": ["SCH-03"], "why": "", "by": "model"}
 {"n": 95, "verdict": "extra", "key": [], "why": "sql/player/001_player_domain.sql:121 の CHECK で確認。SCH-04 は reviewed_at との一致で、状態の一覧は台帳にない", "by": "model"}
-{"n": 96, "verdict": "match", "key": ["SCH-04"], "why": "", "by": "model"}
+{"n": 96, "verdict": "match", "by": "assistant", "key": ["SCH-04"]}
 {"n": 97, "verdict": "match", "key": ["REF-06"], "why": "", "by": "model"}
 {"n": 98, "verdict": "extra", "key": [], "why": "sql/review/001_review.sql:8 の CHECK で確認", "by": "model"}
 {"n": 99, "verdict": "extra", "key": [], "why": "sql/review/001_review.sql:9 の CHECK で確認(NULL 可)", "by": "model"}
@@ -106,25 +106,25 @@
 {"n": 106, "verdict": "match", "key": ["VIEW-02"], "why": "", "by": "model"}
 {"n": 107, "verdict": "match", "key": ["VIEW-01"], "why": "", "by": "model"}
 {"n": 108, "verdict": "match", "key": ["VIEW-03"], "why": "", "by": "model"}
-{"n": 109, "verdict": "match", "key": ["VIEW-01"], "why": "公開ビューが 3 つだけという部分が VIEW-01 と一致。「テーブルを直接読まない」は台帳より詳しい(002_rag_views.sql:2)", "by": "model"}
+{"n": 109, "verdict": "match", "by": "assistant", "key": ["VIEW-01"], "why": "公開ビューが 3 つだけという部分が VIEW-01 と一致。「テーブルを直接読まない」は台帳より詳しい(002_rag_views.sql:2)"}
 {"n": 110, "verdict": "match", "key": ["REV-17"], "why": "", "by": "model"}
 {"n": 111, "verdict": "extra", "key": [], "why": "review_app.py:60-64(ROLES に含まれるものだけを返す)と 69, 74, 79, 84 で確認", "by": "model"}
-{"n": 112, "verdict": "extra", "key": [], "why": "review_app.py:67 の Query pattern で確認", "by": "model"}
+{"n": 112, "verdict": "extra", "by": "assistant", "why": "review_app.py:67 の Query pattern で確認"}
 {"n": 113, "verdict": "match", "key": ["REV-12"], "why": "", "by": "model"}
 {"n": 114, "verdict": "extra", "key": [], "why": "review.py:105-106 と review_app.py:57 で確認。提案作成時の 404 は台帳にない", "by": "model"}
 {"n": 115, "verdict": "match", "key": ["REV-02"], "why": "", "by": "model"}
 {"n": 116, "verdict": "match", "key": ["REV-01"], "why": "", "by": "model"}
 {"n": 117, "verdict": "match", "key": ["REV-08"], "why": "", "by": "model"}
 {"n": 118, "verdict": "match", "key": ["REV-04"], "why": "", "by": "model"}
-{"n": 119, "verdict": "match", "key": ["REV-04"], "why": "件数の上限は設定名(precedent_top_k)で述べており、台帳の「最大 5 件」の数値は抜けている(食い違いではない)", "by": "model"}
-{"n": 120, "verdict": "extra", "key": [], "why": "review.py:129-130 で確認", "by": "model"}
+{"n": 119, "verdict": "match", "by": "assistant", "key": ["REV-04"], "why": "件数の上限は設定名(precedent_top_k)で述べており、台帳の「最大 5 件」の数値は抜けている(食い違いではない)"}
+{"n": 120, "verdict": "extra", "by": "assistant", "why": "review.py:129-130 で確認"}
 {"n": 121, "verdict": "match", "key": ["REV-03"], "why": "", "by": "model"}
 {"n": 122, "verdict": "match", "key": ["REV-11"], "why": "", "by": "model"}
 {"n": 123, "verdict": "match", "key": ["REV-05"], "why": "", "by": "model"}
 {"n": 124, "verdict": "match", "key": ["REV-11"], "why": "", "by": "model"}
 {"n": 125, "verdict": "match", "key": ["REV-05"], "why": "", "by": "model"}
 {"n": 126, "verdict": "extra", "key": [], "why": "review.py:81-83 で確認。REV-05 の回答検査に近いが、note の検査は台帳に挙がっていない", "by": "model"}
-{"n": 127, "verdict": "match", "key": ["REV-05"], "why": "", "by": "model"}
+{"n": 127, "verdict": "match", "by": "assistant", "key": ["REV-05"]}
 {"n": 128, "verdict": "match", "key": ["REV-05"], "why": "", "by": "model"}
 {"n": 129, "verdict": "extra", "key": [], "why": "review.py:90-91 で確認", "by": "model"}
 {"n": 130, "verdict": "match", "key": ["REV-06"], "why": "", "by": "model"}
@@ -134,8 +134,8 @@
 {"n": 134, "verdict": "extra", "key": [], "why": "review_app.py:74 と review.py:167-169 で確認", "by": "model"}
 {"n": 135, "verdict": "extra", "key": [], "why": "review.py:137, 145, 148-150 で確認。例外時は model が None のまま、LLM_INVALID のときは記録される", "by": "model"}
 {"n": 136, "verdict": "extra", "key": [], "why": "review.py:177-185 と review_app.py:57 で確認。player サービスの結果コードの対応づけは台帳にない(404/409 自体は RPT-05 に近い)", "by": "model"}
-{"n": 137, "verdict": "match", "key": ["REV-14"], "why": "", "by": "model"}
-{"n": 138, "verdict": "match", "key": ["REV-14"], "why": "", "by": "model"}
+{"n": 137, "verdict": "match", "by": "assistant", "key": ["REV-14"]}
+{"n": 138, "verdict": "match", "by": "assistant", "key": ["REV-14"]}
 {"n": 139, "verdict": "match", "key": ["REV-14"], "why": "", "by": "model"}
 {"n": 140, "verdict": "extra", "key": [], "why": "review.py:189-197 で確認。UPDATE が 0 行なら agreed は None のまま。REV-14 は未判定の提案がある場合だけを述べている", "by": "model"}
 {"n": 141, "verdict": "match", "key": ["REV-15"], "why": "", "by": "model"}
@@ -149,6 +149,6 @@
 {"n": 149, "verdict": "match", "key": ["REV-16"], "why": "", "by": "model"}
 {"n": 150, "verdict": "match", "key": ["GW-01"], "why": "", "by": "model"}
 {"n": 151, "verdict": "extra", "key": [], "why": "payment_sandbox.py:27 で確認", "by": "model"}
-{"n": 152, "verdict": "match", "key": ["GW-02"], "why": "", "by": "model"}
-{"n": 153, "verdict": "match", "key": ["GW-03"], "why": "", "by": "model"}
-{"n": 154, "verdict": "match", "key": ["GW-03"], "why": "", "by": "model"}
+{"n": 152, "verdict": "match", "by": "assistant", "key": ["GW-02"]}
+{"n": 153, "verdict": "match", "by": "assistant", "key": ["GW-03"]}
+{"n": 154, "verdict": "match", "by": "assistant", "key": ["GW-03"]}

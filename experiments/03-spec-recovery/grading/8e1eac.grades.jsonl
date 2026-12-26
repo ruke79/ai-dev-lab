@@ -36,10 +36,10 @@
 {"n": 36, "verdict": "match", "key": ["PUR-20"], "why": "", "by": "model"}
 {"n": 37, "verdict": "match", "key": ["PUR-20"], "why": "", "by": "model"}
 {"n": 38, "verdict": "match", "key": ["REF-01"], "why": "", "by": "model"}
-{"n": 39, "verdict": "match", "key": ["REF-01"], "why": "", "by": "model"}
+{"n": 39, "verdict": "match", "by": "assistant", "key": ["REF-01"]}
 {"n": 40, "verdict": "match", "key": ["REF-02"], "why": "", "by": "model"}
 {"n": 41, "verdict": "match", "key": ["REF-03"], "why": "", "by": "model"}
-{"n": 42, "verdict": "match", "key": ["REF-03"], "why": "", "by": "model"}
+{"n": 42, "verdict": "match", "by": "assistant", "key": ["REF-03"]}
 {"n": 43, "verdict": "match", "key": ["REF-05"], "why": "", "by": "model"}
 {"n": 44, "verdict": "match", "key": ["REF-04"], "why": "", "by": "model"}
 {"n": 45, "verdict": "extra", "key": [], "why": "purchase.py:128-129 status = 'completed' の条件付き UPDATE が 0 行なら entitlements も更新しない", "by": "model"}
@@ -48,14 +48,14 @@
 {"n": 48, "verdict": "match", "key": ["RPT-07"], "why": "", "by": "model"}
 {"n": 49, "verdict": "extra", "key": [], "why": "purchase.py:29-30 body() の項目を確認", "by": "model"}
 {"n": 50, "verdict": "extra", "key": [], "why": "player_app.py:125-126 応答本文は {'code': ...} だけ", "by": "model"}
-{"n": 51, "verdict": "match", "key": ["REF-06"], "why": "", "by": "model"}
+{"n": 51, "verdict": "match", "by": "assistant", "key": ["REF-06"]}
 {"n": 52, "verdict": "match", "key": ["GW-01"], "why": "", "by": "model"}
 {"n": 53, "verdict": "match", "key": ["GW-02"], "why": "", "by": "model"}
-{"n": 54, "verdict": "match", "key": ["GW-03"], "why": "", "by": "model"}
+{"n": 54, "verdict": "match", "by": "assistant", "key": ["GW-03"]}
 {"n": 55, "verdict": "extra", "key": [], "why": "sql/player/001_player_domain.sql:3 UNIQUE", "by": "model"}
 {"n": 56, "verdict": "extra", "key": [], "why": "sql/player/001_player_domain.sql:6 CHECK", "by": "model"}
 {"n": 57, "verdict": "extra", "key": [], "why": "sql/player/001_player_domain.sql:22 CHECK", "by": "model"}
-{"n": 58, "verdict": "extra", "key": [], "why": "sql/player/001_player_domain.sql:23 CHECK (price >= 0)", "by": "model"}
+{"n": 58, "verdict": "extra", "by": "assistant", "why": "sql/player/001_player_domain.sql:23 CHECK (price >= 0)"}
 {"n": 59, "verdict": "match", "key": ["SCH-02"], "why": "", "by": "model"}
 {"n": 60, "verdict": "extra", "key": [], "why": "sql/player/001_player_domain.sql:31-32 NOT NULL の外部キー", "by": "model"}
 {"n": 61, "verdict": "extra", "key": [], "why": "sql/player/001_player_domain.sql:45 CHECK。SCH-01 に近いが取得方法の値の制約は台帳にない", "by": "model"}
@@ -74,7 +74,7 @@
 {"n": 74, "verdict": "match", "key": ["DBA-01"], "why": "", "by": "model"}
 {"n": 75, "verdict": "match", "key": ["DBA-02"], "why": "", "by": "model"}
 {"n": 76, "verdict": "match", "key": ["DBA-03"], "why": "", "by": "model"}
-{"n": 77, "verdict": "match", "key": ["DBA-01", "DBA-02"], "why": "", "by": "model"}
+{"n": 77, "verdict": "match", "by": "assistant", "key": ["DBA-01", "DBA-02"]}
 {"n": 78, "verdict": "extra", "key": [], "why": "sql/player_service_role.sql:6-10 players には SELECT だけで UPDATE の付与がない", "by": "model"}
 {"n": 79, "verdict": "match", "key": ["LKP-01", "LKP-06"], "why": "", "by": "model"}
 {"n": 80, "verdict": "match", "key": ["LKP-01"], "why": "", "by": "model"}
@@ -86,14 +86,14 @@
 {"n": 86, "verdict": "match", "by": "human", "key": ["LKP-07"], "why": "ILIKE による絞り込みと述べている。ILIKE は大文字 · 小文字を区別しないパターン一致なので、基準 2(台帳より粗くても向きが合えば match)に当たる"}
 {"n": 87, "verdict": "extra", "by": "human", "why": "照会ごとにどの列(タイトル名 · 商品名)で絞り込むかを述べているだけで、LKP-07 の一致のしかたではない。台帳より細かい正しい事実 — lookups.py の各照会の WHERE 句(下読みが確かめた場所: 対象がタイトル名または商品名である点は一致。大文字小文字を区別しないことと部分文字列の一致であることが抜けている)"}
 {"n": 88, "verdict": "extra", "by": "human", "why": "照会ごとにどの列(タイトル名 · 商品名)で絞り込むかを述べているだけで、LKP-07 の一致のしかたではない。台帳より細かい正しい事実 — lookups.py の各照会の WHERE 句(下読みが確かめた場所: 字を区別しない部分文字列の一致であることが抜けている(lookups.py:18 で正しい)。extra とするか迷った)"}
-{"n": 89, "verdict": "match", "key": ["LKP-03"], "why": "", "by": "model"}
+{"n": 89, "verdict": "match", "by": "assistant", "key": ["LKP-03"]}
 {"n": 90, "verdict": "match", "key": ["LKP-04"], "why": "", "by": "model"}
 {"n": 91, "verdict": "extra", "key": [], "why": "lookups.py:18 各照会の ORDER BY ... DESC", "by": "model"}
 {"n": 92, "verdict": "match", "key": ["RPT-07"], "why": "", "by": "model"}
 {"n": 93, "verdict": "extra", "key": [], "why": "lookups.py:18 reports_against の SELECT 列に通報者・detail・resolution_note がない", "by": "model"}
-{"n": 94, "verdict": "extra", "key": [], "why": "lookups.py:18 entitlements・transactions の SELECT 列に取引 id・プレイヤー id・idempotency_key がない", "by": "model"}
+{"n": 94, "verdict": "extra", "by": "assistant", "why": "lookups.py:18 entitlements・transactions の SELECT 列に取引 id・プレイヤー id・idempotency_key がない"}
 {"n": 95, "verdict": "extra", "key": [], "why": "player_app.py:36-43 _plain の変換を確認(74・82・108 行で使用)", "by": "model"}
-{"n": 96, "verdict": "extra", "key": [], "why": "lookups.py:25-26 文言を確認", "by": "model"}
+{"n": 96, "verdict": "extra", "by": "assistant", "why": "lookups.py:25-26 文言を確認"}
 {"n": 97, "verdict": "extra", "key": [], "why": "lookups.py:27-28 文言を確認", "by": "model"}
 {"n": 98, "verdict": "extra", "key": [], "why": "lookups.py:29 None は「なし」", "by": "model"}
 {"n": 99, "verdict": "extra", "key": [], "why": "lookups.py:30-31 truncated のとき注記を付ける", "by": "model"}
@@ -102,26 +102,26 @@
 {"n": 102, "verdict": "extra", "key": [], "why": "player_app.py:85,91 ORDER BY created_at, id と max(1, min(limit, 200))、既定 50", "by": "model"}
 {"n": 103, "verdict": "extra", "key": [], "why": "player_app.py:101,105-106 通報がなければ 404", "by": "model"}
 {"n": 104, "verdict": "match", "key": ["RPT-06"], "why": "", "by": "model"}
-{"n": 105, "verdict": "extra", "key": [], "why": "player_app.py:102,108 prior の項目を確認", "by": "model"}
+{"n": 105, "verdict": "extra", "by": "assistant", "why": "player_app.py:102,108 prior の項目を確認"}
 {"n": 106, "verdict": "extra", "key": [], "why": "player_app.py:79-82 応答は username だけで reported_id(r[10])は返さない", "by": "model"}
 {"n": 107, "verdict": "match", "key": ["RPT-07"], "why": "", "by": "model"}
-{"n": 108, "verdict": "match", "key": ["RPT-02"], "why": "", "by": "model"}
+{"n": 108, "verdict": "match", "by": "assistant", "key": ["RPT-02"]}
 {"n": 109, "verdict": "match", "key": ["RPT-03"], "why": "", "by": "model"}
-{"n": 110, "verdict": "match", "key": ["RPT-04"], "why": "", "by": "model"}
+{"n": 110, "verdict": "match", "by": "assistant", "key": ["RPT-04"]}
 {"n": 111, "verdict": "match", "key": ["RPT-03"], "why": "", "by": "model"}
-{"n": 112, "verdict": "match", "key": ["RPT-03"], "why": "", "by": "model"}
+{"n": 112, "verdict": "match", "by": "assistant", "key": ["RPT-03"]}
 {"n": 113, "verdict": "match", "key": ["RPT-03"], "why": "", "by": "model"}
 {"n": 114, "verdict": "match", "key": ["RPT-02", "RPT-05"], "why": "", "by": "model"}
 {"n": 115, "verdict": "match", "key": ["RPT-05"], "why": "", "by": "model"}
 {"n": 116, "verdict": "match", "key": ["RPT-05"], "why": "", "by": "model"}
 {"n": 117, "verdict": "match", "key": ["RPT-05"], "why": "", "by": "model"}
 {"n": 118, "verdict": "match", "key": ["RPT-07"], "why": "", "by": "model"}
-{"n": 119, "verdict": "extra", "key": [], "why": "player_app.py:118 更新するのは player.reports だけ。sql/player_service_role.sql:6-10 players の UPDATE 権限もない", "by": "model"}
+{"n": 119, "verdict": "extra", "by": "assistant", "why": "player_app.py:118 更新するのは player.reports だけ。sql/player_service_role.sql:6-10 players の UPDATE 権限もない"}
 {"n": 120, "verdict": "match", "key": ["VIEW-02"], "why": "", "by": "model"}
 {"n": 121, "verdict": "match", "key": ["VIEW-02"], "why": "", "by": "model"}
 {"n": 122, "verdict": "match", "key": ["VIEW-03"], "why": "", "by": "model"}
 {"n": 123, "verdict": "match", "key": ["VIEW-03"], "why": "", "by": "model"}
-{"n": 124, "verdict": "extra", "key": [], "why": "sql/player/002_rag_views.sql:36-37", "by": "model"}
+{"n": 124, "verdict": "extra", "by": "assistant", "why": "sql/player/002_rag_views.sql:36-37"}
 {"n": 125, "verdict": "extra", "key": [], "why": "sql/player/002_rag_views.sql:40", "by": "model"}
 {"n": 126, "verdict": "extra", "key": [], "why": "sql/player/002_rag_views.sql:38-46 concat_ws は NULL の引数を飛ばす", "by": "model"}
 {"n": 127, "verdict": "extra", "key": [], "why": "sql/player/002_rag_views.sql:1-20", "by": "model"}
@@ -129,9 +129,9 @@
 {"n": 129, "verdict": "extra", "key": [], "why": "sql/player/002_rag_views.sql:17,28 to_char の書式 FM999,999,990 と currency", "by": "model"}
 {"n": 130, "verdict": "extra", "key": [], "why": "sql/player/002_rag_views.sql:22-33 titles は LEFT JOIN で、concat_ws が NULL の行を省く", "by": "model"}
 {"n": 131, "verdict": "extra", "key": [], "why": "sql/player/002_rag_views.sql:26-27", "by": "model"}
-{"n": 132, "verdict": "match", "key": ["VIEW-01"], "why": "", "by": "model"}
+{"n": 132, "verdict": "match", "by": "assistant", "key": ["VIEW-01"]}
 {"n": 133, "verdict": "match", "key": ["REV-17"], "why": "", "by": "model"}
-{"n": 134, "verdict": "extra", "key": [], "why": "review_app.py:38-42 ROLES にあるものだけを残し、46・50・59 行で渡す", "by": "model"}
+{"n": 134, "verdict": "extra", "by": "assistant", "why": "review_app.py:38-42 ROLES にあるものだけを残し、46・50・59 行で渡す"}
 {"n": 135, "verdict": "extra", "key": [], "why": "review_app.py:45 Query の既定値とパターン", "by": "model"}
 {"n": 136, "verdict": "extra", "key": [], "why": "review.py:73-77、review_app.py:35-36 Unavailable は 503。REV-12 は提案と判定だけを述べ、一覧は含まない", "by": "model"}
 {"n": 137, "verdict": "match", "key": ["REV-12"], "why": "", "by": "model"}
@@ -141,7 +141,7 @@
 {"n": 141, "verdict": "extra", "key": [], "why": "review_app.py:50、review.py:122", "by": "model"}
 {"n": 142, "verdict": "match", "key": ["REV-08"], "why": "", "by": "model"}
 {"n": 143, "verdict": "partial", "by": "human", "key": ["REV-04"], "why": "判定事例のソースだけを対象にする点は一致。同じ通報のチャンクを 1 件にまとめることと最大件数が抜けている(問い合わせの作り方は台帳にない詳細で、review.py:88 で正しい)"}
-{"n": 144, "verdict": "match", "key": ["REV-04"], "why": "", "by": "model"}
+{"n": 144, "verdict": "match", "by": "assistant", "key": ["REV-04"]}
 {"n": 145, "verdict": "extra", "key": [], "why": "review.py:90-91", "by": "model"}
 {"n": 146, "verdict": "match", "key": ["REV-03"], "why": "", "by": "model"}
 {"n": 147, "verdict": "match", "key": ["REV-11", "REV-13"], "why": "", "by": "model"}

@@ -4,7 +4,9 @@
     queue    下読み(<符号>.pregrade.jsonl)から採点ファイル(<符号>.grades.jsonl、by=model)を作り、人が確認する一覧
              grading/review-queue.jsonl を書く: 下読みが wrong · partial · vague としたもの全件 + match · extra の無作為 10%(実行ごと)。
     apply    grading/decisions.jsonl(人の判断)を採点ファイルに反映する。1 行 = {"code", "n", "verdict", "key", "why", "ledger_error"?}。
-             反映した判定は by=human になる。下読みと同じ判定でも、人が確認したものはここに書く。
+             反映した判定は by=human になる(行に "by": "assistant" があれば assistant)。下読みと同じ判定でも、確認したものはここに書く。
+             by の意味: model = 下読みだけ · assistant = 作業を手伝った AI がソースと照合した(被験モデルと同じ系統 — 人の確認ではない) ·
+             human = 設計者が確認した。
     status   確認の進み具合。
 
 乱数の種は固定(SEED)。一覧は何度作り直しても同じになる。
@@ -58,9 +60,9 @@ def queue() -> None:
 def apply() -> None:
     decisions = load(G / "decisions.jsonl")
     by_code: dict[str, dict[int, dict]] = {}
-    for d in decisions:
-        if d["n"] in by_code.setdefault(d["code"], {}):
-            sys.exit(f"⛔ 同じ項目に判断が 2 つある: {d['code']} n={d['n']}")
+    replaced = 0
+    for d in decisions:      # 記録は足していくだけ — 同じ項目に後から来た判断が前のものを置き換える(例: assistant の確認のあとで人が確認)
+        replaced += d["n"] in by_code.setdefault(d["code"], {})
         by_code[d["code"]][d["n"]] = d
     for code, ds in by_code.items():
         gfile = G / f"{code}.grades.jsonl"
@@ -71,7 +73,7 @@ def apply() -> None:
         for i, g in enumerate(grades):
             d = ds.get(g["n"])
             if d:
-                new = {"n": g["n"], "verdict": d["verdict"], "by": "human"}
+                new = {"n": g["n"], "verdict": d["verdict"], "by": d.get("by", "human")}
                 if d.get("key"):
                     new["key"] = d["key"]
                 if d.get("why"):
@@ -80,15 +82,19 @@ def apply() -> None:
                     new["ledger_error"] = True
                 grades[i] = new
         dump(gfile, grades)
-    print(f"{len(decisions)} 件の判断を反映した")
+    print(f"{len(decisions)} 件の判断を反映した(うち {replaced} 件は前の判断を置き換えた)")
 
 
 def status() -> None:
     q = load(G / "review-queue.jsonl")
-    done = {(d["code"], d["n"]) for d in load(G / "decisions.jsonl")} if (G / "decisions.jsonl").exists() else set()
+    who: dict[tuple, str] = {}
+    for d in (load(G / "decisions.jsonl") if (G / "decisions.jsonl").exists() else []):
+        who[(d["code"], d["n"])] = d.get("by", "human")
     for reason in ("flagged", "sample"):
         items = [x for x in q if x["reason"] == reason]
-        print(f"{reason}: {sum((x['code'], x['n']) in done for x in items)} / {len(items)} 件を確認済み")
+        human = sum(who.get((x["code"], x["n"])) == "human" for x in items)
+        assistant = sum(who.get((x["code"], x["n"])) == "assistant" for x in items)
+        print(f"{reason}: {len(items)} 件 — 人が確認 {human} · assistant が照合 {assistant} · 未確認 {len(items) - human - assistant}")
 
 
 if __name__ == "__main__":

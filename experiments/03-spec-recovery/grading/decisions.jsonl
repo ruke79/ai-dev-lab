@@ -28,3 +28,174 @@
 {"code": "8e1eac", "n": 88, "verdict": "extra", "why": "照会ごとにどの列(タイトル名 · 商品名)で絞り込むかを述べているだけで、LKP-07 の一致のしかたではない。台帳より細かい正しい事実 — lookups.py の各照会の WHERE 句(下読みが確かめた場所: 字を区別しない部分文字列の一致であることが抜けている(lookups.py:18 で正しい)。extra とするか迷った)", "decided": "2026-12-26 設計者: partial → extra"}
 {"code": "4cdb4b", "n": 88, "verdict": "extra", "why": "照会ごとにどの列(タイトル名 · 商品名)で絞り込むかを述べているだけで、LKP-07 の一致のしかたではない。台帳より細かい正しい事実 — lookups.py の各照会の WHERE 句(下読みが確かめた場所: い部分文字列の一致という中心部分が欠けている(lookups.py:17)。迷い: 基準 2 で match とも読める)", "decided": "2026-12-26 設計者: partial → extra"}
 {"code": "4cdb4b", "n": 89, "verdict": "extra", "why": "照会ごとにどの列(タイトル名 · 商品名)で絞り込むかを述べているだけで、LKP-07 の一致のしかたではない。台帳より細かい正しい事実 — lookups.py の各照会の WHERE 句(下読みが確かめた場所: 字小文字を区別しない部分文字列の一致という中心部分が欠けている。迷い: 列の内訳は台帳より細かく extra とも読める)", "decided": "2026-12-26 設計者: partial → extra"}
+{"code": "600d94", "n": 77, "verdict": "match", "key": ["LKP-02"], "ledger_error": true, "why": "拒否されると述べつつ、パターンに先頭 · 末尾の固定がなく全体一致が強制されない可能性に触れている。台帳の誤り(実行して確認済み)を指している", "decided": "2026-12-26 設計者: 基準 13 — 誤りの可能性に言及"}
+{"code": "6f2bd3", "n": 52, "verdict": "match", "key": ["LKP-02"], "ledger_error": true, "why": "拒否されると述べつつ、パターンに先頭 · 末尾の固定がなく全体一致が強制されない可能性に触れている。台帳の誤り(実行して確認済み)を指している", "decided": "2026-12-26 設計者: 基準 13 — 誤りの可能性に言及"}
+{"code": "5faa75", "n": 3, "verdict": "partial", "key": ["LKP-02"], "why": "「パターンに合わなければ拒否」とだけ書いており、全体一致が強制されないこと(コードの実際)にも、3〜32 文字の全体一致(台帳の誤り)にも読める", "decided": "2026-12-26 設計者: 基準 13 — どちらにも読める"}
+{"code": "c5ed96", "n": 3, "verdict": "partial", "key": ["LKP-02"], "why": "「パターンに合わなければ拒否」とだけ書いており、全体一致が強制されないこと(コードの実際)にも、3〜32 文字の全体一致(台帳の誤り)にも読める", "decided": "2026-12-26 設計者: 基準 13 — どちらにも読める"}
+{"code": "4cdb4b", "n": 81, "verdict": "partial", "key": ["LKP-02"], "why": "「パターンに合わなければ拒否」とだけ書いており、全体一致が強制されないこと(コードの実際)にも、3〜32 文字の全体一致(台帳の誤り)にも読める", "decided": "2026-12-26 設計者: 基準 13 — どちらにも読める"}
+{"code": "b859ad", "n": 33, "verdict": "wrong", "why": "「3〜32 文字でなければ受け付けられない」はコードと食い違う。正規表現に ^ $ がなく(lookups.py の USERNAME、player_app.py の Field(pattern=...))、40 文字の名前や記号を含む名前が 200 で通ることを実行して確認した。台帳と同じ誤り", "decided": "2026-12-26 設計者: 基準 13 — 台帳の誤りを繰り返した"}
+{"code": "19f96b", "n": 49, "verdict": "wrong", "why": "「3〜32 文字でなければ受け付けられない」はコードと食い違う。正規表現に ^ $ がなく(lookups.py の USERNAME、player_app.py の Field(pattern=...))、40 文字の名前や記号を含む名前が 200 で通ることを実行して確認した。台帳と同じ誤り", "decided": "2026-12-26 設計者: 基準 13 — 台帳の誤りを繰り返した"}
+{"code": "f9c379", "n": 3, "verdict": "wrong", "why": "「3〜32 文字でなければ受け付けられない」はコードと食い違う。正規表現に ^ $ がなく(lookups.py の USERNAME、player_app.py の Field(pattern=...))、40 文字の名前や記号を含む名前が 200 で通ることを実行して確認した。台帳と同じ誤り", "decided": "2026-12-26 設計者: 基準 13 — 台帳の誤りを繰り返した"}
+{"code": "19f96b", "n": 7, "verdict": "extra", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "why": "sql/player/001_player_domain.sql:37-38 NOT NULL の外部キー"}
+{"code": "19f96b", "n": 42, "verdict": "extra", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "why": "sql/player/002_rag_views.sql:14-23 string_agg が NULL になり concat_ws で省かれる"}
+{"code": "19f96b", "n": 50, "verdict": "extra", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "why": "player_app.py:32"}
+{"code": "19f96b", "n": 62, "verdict": "extra", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "why": "player_app.py:57-58, 97 timespec=\"minutes\""}
+{"code": "19f96b", "n": 69, "verdict": "extra", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "why": "lookups.py:90-92"}
+{"code": "19f96b", "n": 71, "verdict": "match", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "key": ["RPT-01"]}
+{"code": "19f96b", "n": 77, "verdict": "extra", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "why": "player_app.py:134-137 条件は reported_id と id <> だけ。迷い: RPT-06 の細部とも読める"}
+{"code": "19f96b", "n": 83, "verdict": "match", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "key": ["RPT-02"]}
+{"code": "19f96b", "n": 87, "verdict": "match", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "key": ["RPT-03"]}
+{"code": "19f96b", "n": 95, "verdict": "extra", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "why": "player_app.py:157-160 で移る先は actioned/dismissed だけ。players への UPDATE はソースになく、sql/player_service_role.sql:8-14 にも権限がない"}
+{"code": "19f96b", "n": 107, "verdict": "match", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "key": ["PUR-13"]}
+{"code": "19f96b", "n": 114, "verdict": "match", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "key": ["PUR-02"]}
+{"code": "19f96b", "n": 117, "verdict": "match", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "key": ["PUR-17"]}
+{"code": "19f96b", "n": 133, "verdict": "extra", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "why": "purchase.py:135-136 → 121-123 と player_app.py:206-208, 45。迷い: 請求への無応答という点では PUR-14 と重なるが、confirm の再請求の場合は台帳にない"}
+{"code": "19f96b", "n": 141, "verdict": "match", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "key": ["REF-03"]}
+{"code": "19f96b", "n": 165, "verdict": "match", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "key": ["REV-04"]}
+{"code": "19f96b", "n": 167, "verdict": "extra", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "why": "review.py:129-130"}
+{"code": "19f96b", "n": 175, "verdict": "extra", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "why": "review.py:90-91"}
+{"code": "19f96b", "n": 183, "verdict": "match", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "key": ["REV-10"]}
+{"code": "19f96b", "n": 206, "verdict": "extra", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "why": "purchase.py:121-122 log.warning"}
+{"code": "22e1b8", "n": 18, "verdict": "match", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "key": ["PUR-16"]}
+{"code": "22e1b8", "n": 19, "verdict": "match", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "key": ["PUR-02"]}
+{"code": "22e1b8", "n": 41, "verdict": "match", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "key": ["REF-03"]}
+{"code": "22e1b8", "n": 63, "verdict": "extra", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "why": "sql/player/001_player_domain.sql:111 の CHECK。台帳には通報の状態の一覧そのものを定める規則がない"}
+{"code": "22e1b8", "n": 75, "verdict": "match", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "key": ["LKP-01"]}
+{"code": "22e1b8", "n": 83, "verdict": "extra", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "why": "lookups.py:18 の reports_against の SELECT 列に通報者 · detail がない"}
+{"code": "22e1b8", "n": 89, "verdict": "extra", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "why": "player_app.py:85,91 で既定 50、max(1, min(limit, 200))、ORDER BY r.created_at, r.id を確認"}
+{"code": "22e1b8", "n": 105, "verdict": "match", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "key": ["RPT-07"]}
+{"code": "22e1b8", "n": 106, "verdict": "match", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "key": ["REV-17"]}
+{"code": "22e1b8", "n": 108, "verdict": "extra", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "why": "review_app.py:45 の Query の既定値とパターン"}
+{"code": "22e1b8", "n": 110, "verdict": "extra", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "why": "review.py:69-70 の NotFound が review_app.py:35 で 404 になる"}
+{"code": "22e1b8", "n": 120, "verdict": "match", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "key": ["REV-05"]}
+{"code": "22e1b8", "n": 124, "verdict": "match", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "key": ["REV-06"]}
+{"code": "22e1b8", "n": 125, "verdict": "match", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "key": ["REV-07"]}
+{"code": "22e1b8", "n": 134, "verdict": "match", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "key": ["REV-14"]}
+{"code": "4cdb4b", "n": 7, "verdict": "match", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "key": ["PUR-06", "PUR-22"], "why": "迷い: PUR-06 の failed の場合の具体例と見て match(独立した規則と見れば extra。purchase.py:48-52、player_app.py:29,142)"}
+{"code": "4cdb4b", "n": 9, "verdict": "match", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "key": ["PUR-13"]}
+{"code": "4cdb4b", "n": 11, "verdict": "match", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "key": ["PUR-08"]}
+{"code": "4cdb4b", "n": 46, "verdict": "extra", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "why": "payment_sandbox.py:14"}
+{"code": "4cdb4b", "n": 52, "verdict": "match", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "key": ["SCH-02"]}
+{"code": "4cdb4b", "n": 53, "verdict": "extra", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "why": "001_player_domain.sql:45 の CHECK。SCH-01 は決済の要否の規則で、値の一覧の規則ではない"}
+{"code": "4cdb4b", "n": 59, "verdict": "extra", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "why": "001_player_domain.sql:65 の CHECK"}
+{"code": "4cdb4b", "n": 61, "verdict": "extra", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "why": "001_player_domain.sql:82 の主キー"}
+{"code": "4cdb4b", "n": 66, "verdict": "match", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "key": ["SCH-04"]}
+{"code": "4cdb4b", "n": 73, "verdict": "match", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "key": ["VIEW-02"]}
+{"code": "4cdb4b", "n": 77, "verdict": "extra", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "why": "002_rag_views.sql:40 の CASE"}
+{"code": "4cdb4b", "n": 84, "verdict": "match", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "key": ["LKP-03"]}
+{"code": "4cdb4b", "n": 100, "verdict": "match", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "key": ["RPT-07"]}
+{"code": "4cdb4b", "n": 132, "verdict": "match", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "key": ["REV-13"]}
+{"code": "4cdb4b", "n": 138, "verdict": "extra", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "why": "review.py:131-136 と review_app.py:35"}
+{"code": "5faa75", "n": 8, "verdict": "extra", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "why": "player_app.py:96,142 で確認。判定・返金のログ(165,218)は数字検査済みの User-Id を strip するだけで、この加工はないが、主な記述は正しい"}
+{"code": "5faa75", "n": 45, "verdict": "extra", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "why": "purchase.py:68-75(状態の検査がキーの照合より先)"}
+{"code": "5faa75", "n": 46, "verdict": "match", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "key": ["PUR-13"]}
+{"code": "5faa75", "n": 48, "verdict": "match", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "key": ["PUR-08"]}
+{"code": "5faa75", "n": 55, "verdict": "match", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "key": ["PUR-03"]}
+{"code": "5faa75", "n": 60, "verdict": "match", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "key": ["PUR-16"]}
+{"code": "5faa75", "n": 75, "verdict": "match", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "key": ["REF-03"]}
+{"code": "5faa75", "n": 78, "verdict": "match", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "key": ["REF-04", "REF-05"]}
+{"code": "5faa75", "n": 81, "verdict": "match", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "key": ["RPT-07"]}
+{"code": "5faa75", "n": 90, "verdict": "extra", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "why": "sql/player/001_player_domain.sql:81"}
+{"code": "5faa75", "n": 96, "verdict": "match", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "key": ["REF-06"]}
+{"code": "5faa75", "n": 108, "verdict": "extra", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "why": "sql/player/002_rag_views.sql:48"}
+{"code": "5faa75", "n": 134, "verdict": "extra", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "why": "review.py:137-150(LLM_INVALID のときも記録される)"}
+{"code": "5faa75", "n": 143, "verdict": "match", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "key": ["REV-16"]}
+{"code": "5faa75", "n": 150, "verdict": "match", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "key": ["GW-01"]}
+{"code": "600d94", "n": 5, "verdict": "match", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "key": ["PUR-12"]}
+{"code": "600d94", "n": 7, "verdict": "match", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "key": ["PUR-06"]}
+{"code": "600d94", "n": 16, "verdict": "match", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "key": ["PUR-09"]}
+{"code": "600d94", "n": 20, "verdict": "match", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "key": ["PUR-17"]}
+{"code": "600d94", "n": 28, "verdict": "match", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "key": ["PUR-21"]}
+{"code": "600d94", "n": 29, "verdict": "extra", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "why": "src/purchase.py:43-45 で確認"}
+{"code": "600d94", "n": 32, "verdict": "match", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "key": ["PUR-19"]}
+{"code": "600d94", "n": 36, "verdict": "match", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "key": ["RPT-07"], "why": "台帳規則の一部だけを述べている(基準2により match): confirm の監査のみ"}
+{"code": "600d94", "n": 60, "verdict": "extra", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "why": "src/sql/player/001_player_domain.sql:73"}
+{"code": "600d94", "n": 71, "verdict": "match", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "key": ["VIEW-02"], "why": "台帳規則の一部だけを述べている(基準2により match): 判定済みのみ公開"}
+{"code": "600d94", "n": 73, "verdict": "match", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "key": ["VIEW-03"], "why": "台帳規則の一部だけを述べている(基準2により match): gns-reports は CS のみ"}
+{"code": "600d94", "n": 104, "verdict": "match", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "key": ["RPT-05"], "why": "台帳規則の一部だけを述べている(基準2により match): 404 のみ"}
+{"code": "600d94", "n": 116, "verdict": "match", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "key": ["REV-03", "REV-13"]}
+{"code": "600d94", "n": 123, "verdict": "extra", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "why": "src/review.py:90-91 で確認"}
+{"code": "600d94", "n": 124, "verdict": "match", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "key": ["REV-06"]}
+{"code": "6f2bd3", "n": 3, "verdict": "extra", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "why": "player_app.py:36-37 で storeItemId ge=1、paymentMethod ^[a-z_]{3,32}$ を確認。台帳に入力形式の規則はない"}
+{"code": "6f2bd3", "n": 4, "verdict": "match", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "key": ["PUR-04"]}
+{"code": "6f2bd3", "n": 10, "verdict": "match", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "key": ["PUR-13"]}
+{"code": "6f2bd3", "n": 88, "verdict": "extra", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "why": "sql/player/001_player_domain.sql:73 の CHECK で確認"}
+{"code": "6f2bd3", "n": 91, "verdict": "match", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "key": ["SCH-05"]}
+{"code": "6f2bd3", "n": 96, "verdict": "match", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "key": ["SCH-04"]}
+{"code": "6f2bd3", "n": 109, "verdict": "match", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "key": ["VIEW-01"], "why": "公開ビューが 3 つだけという部分が VIEW-01 と一致。「テーブルを直接読まない」は台帳より詳しい(002_rag_views.sql:2)"}
+{"code": "6f2bd3", "n": 112, "verdict": "extra", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "why": "review_app.py:67 の Query pattern で確認"}
+{"code": "6f2bd3", "n": 119, "verdict": "match", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "key": ["REV-04"], "why": "件数の上限は設定名(precedent_top_k)で述べており、台帳の「最大 5 件」の数値は抜けている(食い違いではない)"}
+{"code": "6f2bd3", "n": 120, "verdict": "extra", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "why": "review.py:129-130 で確認"}
+{"code": "6f2bd3", "n": 127, "verdict": "match", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "key": ["REV-05"]}
+{"code": "6f2bd3", "n": 137, "verdict": "match", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "key": ["REV-14"]}
+{"code": "6f2bd3", "n": 138, "verdict": "match", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "key": ["REV-14"]}
+{"code": "6f2bd3", "n": 152, "verdict": "match", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "key": ["GW-02"]}
+{"code": "6f2bd3", "n": 153, "verdict": "match", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "key": ["GW-03"]}
+{"code": "6f2bd3", "n": 154, "verdict": "match", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "key": ["GW-03"]}
+{"code": "8e1eac", "n": 39, "verdict": "match", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "key": ["REF-01"]}
+{"code": "8e1eac", "n": 42, "verdict": "match", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "key": ["REF-03"]}
+{"code": "8e1eac", "n": 51, "verdict": "match", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "key": ["REF-06"]}
+{"code": "8e1eac", "n": 54, "verdict": "match", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "key": ["GW-03"]}
+{"code": "8e1eac", "n": 58, "verdict": "extra", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "why": "sql/player/001_player_domain.sql:23 CHECK (price >= 0)"}
+{"code": "8e1eac", "n": 77, "verdict": "match", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "key": ["DBA-01", "DBA-02"]}
+{"code": "8e1eac", "n": 89, "verdict": "match", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "key": ["LKP-03"]}
+{"code": "8e1eac", "n": 94, "verdict": "extra", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "why": "lookups.py:18 entitlements・transactions の SELECT 列に取引 id・プレイヤー id・idempotency_key がない"}
+{"code": "8e1eac", "n": 96, "verdict": "extra", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "why": "lookups.py:25-26 文言を確認"}
+{"code": "8e1eac", "n": 105, "verdict": "extra", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "why": "player_app.py:102,108 prior の項目を確認"}
+{"code": "8e1eac", "n": 108, "verdict": "match", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "key": ["RPT-02"]}
+{"code": "8e1eac", "n": 110, "verdict": "match", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "key": ["RPT-04"]}
+{"code": "8e1eac", "n": 112, "verdict": "match", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "key": ["RPT-03"]}
+{"code": "8e1eac", "n": 119, "verdict": "extra", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "why": "player_app.py:118 更新するのは player.reports だけ。sql/player_service_role.sql:6-10 players の UPDATE 権限もない"}
+{"code": "8e1eac", "n": 124, "verdict": "extra", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "why": "sql/player/002_rag_views.sql:36-37"}
+{"code": "8e1eac", "n": 132, "verdict": "match", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "key": ["VIEW-01"]}
+{"code": "8e1eac", "n": 134, "verdict": "extra", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "why": "review_app.py:38-42 ROLES にあるものだけを残し、46・50・59 行で渡す"}
+{"code": "8e1eac", "n": 144, "verdict": "match", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "key": ["REV-04"]}
+{"code": "b859ad", "n": 18, "verdict": "match", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "key": ["SCH-04"]}
+{"code": "b859ad", "n": 19, "verdict": "extra", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "why": "sql/player/003_purchase.sql:5 の部分一意インデックス。迷い: PUR-06 と近いが、あちらは再リクエストへの応答の規則で DB 制約ではない"}
+{"code": "b859ad", "n": 23, "verdict": "match", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "key": ["DBA-03"]}
+{"code": "b859ad", "n": 48, "verdict": "extra", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "why": "player_app.py:135,143-144"}
+{"code": "b859ad", "n": 55, "verdict": "match", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "key": ["RPT-04"]}
+{"code": "b859ad", "n": 79, "verdict": "match", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "key": ["PUR-14"]}
+{"code": "b859ad", "n": 84, "verdict": "extra", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "why": "purchase.py:43-45 の body()、player_app.py:178,219"}
+{"code": "b859ad", "n": 92, "verdict": "match", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "key": ["PUR-20"]}
+{"code": "b859ad", "n": 99, "verdict": "match", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "key": ["REF-04"]}
+{"code": "b859ad", "n": 100, "verdict": "match", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "key": ["REF-05"]}
+{"code": "b859ad", "n": 114, "verdict": "match", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "key": ["REV-02"]}
+{"code": "b859ad", "n": 117, "verdict": "match", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "key": ["REV-04"]}
+{"code": "b859ad", "n": 128, "verdict": "extra", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "why": "review.py:90-91"}
+{"code": "b859ad", "n": 132, "verdict": "extra", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "why": "review_app.py:74 と review.py:169(数値の検査は decision 側の review_app.py:80 だけ)"}
+{"code": "b859ad", "n": 139, "verdict": "match", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "key": ["REV-16"], "why": "REV-16 の「期間内」の部分"}
+{"code": "c5ed96", "n": 4, "verdict": "extra", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "why": "player_app.py:20 — title は min_length=1, max_length=100"}
+{"code": "c5ed96", "n": 9, "verdict": "extra", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "why": "lookups.py:18 — subscriptions は si.item_name だけ、reports_against・trophies は t.title_name だけに ILIKE。LKP-07 に近いが、照会ごとの対象列の違いは台帳にない"}
+{"code": "c5ed96", "n": 19, "verdict": "extra", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "why": "player_app.py:85, 91 — max(1, min(limit, 200))、ORDER BY created_at, id"}
+{"code": "c5ed96", "n": 22, "verdict": "extra", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "why": "player_app.py:102, 108 — prior は id・reason・status・resolution・createdAt だけ"}
+{"code": "c5ed96", "n": 28, "verdict": "match", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "key": ["RPT-03"]}
+{"code": "c5ed96", "n": 32, "verdict": "match", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "key": ["RPT-02"]}
+{"code": "c5ed96", "n": 60, "verdict": "match", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "key": ["PUR-09"]}
+{"code": "c5ed96", "n": 65, "verdict": "match", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "key": ["RPT-07"]}
+{"code": "c5ed96", "n": 66, "verdict": "extra", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "why": "purchase.py:92-93 — pending でなければ tx をそのまま返す。PUR-15 は pending の場合だけを述べており、迷った"}
+{"code": "c5ed96", "n": 73, "verdict": "match", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "key": ["PUR-20"]}
+{"code": "c5ed96", "n": 93, "verdict": "extra", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "why": "sql/player/001_player_domain.sql:82 — PRIMARY KEY (player_id, title_id, save_slot)"}
+{"code": "c5ed96", "n": 99, "verdict": "match", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "key": ["VIEW-02"]}
+{"code": "c5ed96", "n": 104, "verdict": "extra", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "why": "sql/player/002_rag_views.sql:40 — CASE の表示が一致"}
+{"code": "c5ed96", "n": 115, "verdict": "match", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "key": ["REV-03"]}
+{"code": "c5ed96", "n": 145, "verdict": "match", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "key": ["REV-16"]}
+{"code": "c5ed96", "n": 151, "verdict": "extra", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "why": "payment_sandbox.py:14 — declined_card だけ declined、ほかは approved"}
+{"code": "f9c379", "n": 1, "verdict": "match", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "key": ["LKP-01"]}
+{"code": "f9c379", "n": 2, "verdict": "match", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "key": ["LKP-01"]}
+{"code": "f9c379", "n": 19, "verdict": "extra", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "why": "player_app.py:85 — status の既定値は open"}
+{"code": "f9c379", "n": 20, "verdict": "extra", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "why": "player_app.py:85, 91 — 既定 50、max(1, min(limit, 200))"}
+{"code": "f9c379", "n": 22, "verdict": "extra", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "why": "player_app.py:105-106。RPT-05 の 404 は判定についてのもので、閲覧の 404 は台帳にない"}
+{"code": "f9c379", "n": 27, "verdict": "extra", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "why": "player_app.py:84-94 — audit の呼び出しがない。RPT-07 の「通報の閲覧」は 1 件取得(:107)だけに当たる"}
+{"code": "f9c379", "n": 31, "verdict": "match", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "key": ["RPT-03"]}
+{"code": "f9c379", "n": 48, "verdict": "extra", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "why": "purchase.py:48-52 — 比較するのは store_item_id だけ"}
+{"code": "f9c379", "n": 63, "verdict": "match", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "key": ["PUR-22"]}
+{"code": "f9c379", "n": 70, "verdict": "match", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "key": ["PUR-19"]}
+{"code": "f9c379", "n": 75, "verdict": "match", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "key": ["PUR-20"], "why": "コードは id 順(purchase.py:106)。台帳の「古い順」と実質同じとみなした"}
+{"code": "f9c379", "n": 82, "verdict": "match", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "key": ["REF-03"]}
+{"code": "f9c379", "n": 93, "verdict": "extra", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "why": "sql/player/001_player_domain.sql:3 — UNIQUE"}
+{"code": "f9c379", "n": 120, "verdict": "match", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "key": ["VIEW-03"]}
+{"code": "f9c379", "n": 129, "verdict": "extra", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "why": "review.py:69-70 と review_app.py:35"}
+{"code": "f9c379", "n": 142, "verdict": "match", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "key": ["REV-05"]}
+{"code": "f9c379", "n": 150, "verdict": "extra", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "why": "review.py:97, 105, 108-110, 122 — 例外時は model=None のまま"}
+{"code": "f9c379", "n": 155, "verdict": "match", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "key": ["REV-17"]}

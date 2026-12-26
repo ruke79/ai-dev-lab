@@ -15,8 +15,8 @@
 {"n": 15, "verdict": "match", "key": ["PUR-04"], "why": "", "by": "model"}
 {"n": 16, "verdict": "match", "key": ["PUR-01"], "why": "", "by": "model"}
 {"n": 17, "verdict": "match", "key": ["PUR-01"], "why": "", "by": "model"}
-{"n": 18, "verdict": "match", "key": ["PUR-16"], "why": "", "by": "model"}
-{"n": 19, "verdict": "match", "key": ["PUR-02"], "why": "", "by": "model"}
+{"n": 18, "verdict": "match", "by": "assistant", "key": ["PUR-16"]}
+{"n": 19, "verdict": "match", "by": "assistant", "key": ["PUR-02"]}
 {"n": 20, "verdict": "match", "key": ["PUR-03"], "why": "", "by": "model"}
 {"n": 21, "verdict": "match", "key": ["PUR-14"], "why": "", "by": "model"}
 {"n": 22, "verdict": "match", "key": ["PUR-17"], "why": "", "by": "model"}
@@ -38,7 +38,7 @@
 {"n": 38, "verdict": "match", "key": ["REF-01"], "why": "", "by": "model"}
 {"n": 39, "verdict": "match", "key": ["REF-02"], "why": "", "by": "model"}
 {"n": 40, "verdict": "match", "key": ["REF-03"], "why": "", "by": "model"}
-{"n": 41, "verdict": "match", "key": ["REF-03"], "why": "", "by": "model"}
+{"n": 41, "verdict": "match", "by": "assistant", "key": ["REF-03"]}
 {"n": 42, "verdict": "match", "key": ["REF-05"], "why": "", "by": "model"}
 {"n": 43, "verdict": "match", "key": ["REF-04"], "why": "", "by": "model"}
 {"n": 44, "verdict": "extra", "key": [], "why": "purchase.py:128-129 の WHERE status = 'completed' と rowcount の判定", "by": "model"}
@@ -60,7 +60,7 @@
 {"n": 60, "verdict": "extra", "key": [], "why": "sql/player/001_player_domain.sql:82 の主キー (player_id, title_id, save_slot)", "by": "model"}
 {"n": 61, "verdict": "match", "key": ["SCH-05"], "why": "", "by": "model"}
 {"n": 62, "verdict": "match", "key": ["SCH-03"], "why": "", "by": "model"}
-{"n": 63, "verdict": "extra", "key": [], "why": "sql/player/001_player_domain.sql:111 の CHECK。台帳には通報の状態の一覧そのものを定める規則がない", "by": "model"}
+{"n": 63, "verdict": "extra", "by": "assistant", "why": "sql/player/001_player_domain.sql:111 の CHECK。台帳には通報の状態の一覧そのものを定める規則がない"}
 {"n": 64, "verdict": "match", "key": ["SCH-04"], "why": "", "by": "model"}
 {"n": 65, "verdict": "match", "key": ["REF-06"], "why": "", "by": "model"}
 {"n": 66, "verdict": "match", "key": ["DBA-01", "DBA-02"], "why": "", "by": "model"}
@@ -72,7 +72,7 @@
 {"n": 72, "verdict": "match", "key": ["VIEW-03"], "why": "", "by": "model"}
 {"n": 73, "verdict": "match", "key": ["VIEW-03"], "why": "", "by": "model"}
 {"n": 74, "verdict": "match", "key": ["VIEW-01"], "why": "", "by": "model"}
-{"n": 75, "verdict": "match", "key": ["LKP-01"], "why": "", "by": "model"}
+{"n": 75, "verdict": "match", "by": "assistant", "key": ["LKP-01"]}
 {"n": 76, "verdict": "match", "key": ["LKP-01"], "why": "", "by": "model"}
 {"n": 77, "verdict": "match", "by": "human", "key": ["LKP-02"], "why": "台帳は「形式が違えば 422」。コードの正規表現に ^ $ がなく全体一致を強制しない(lookups.py の USERNAME、player_app.py の Field(pattern=...))。2026-12-26 に実行して確認: abc' OR '1'='1 · 40 文字 · !!sample_player_01!! が 200", "ledger_error": true}
 {"n": 78, "verdict": "extra", "key": [], "why": "player_app.py:20 の min_length=1, max_length=100", "by": "model"}
@@ -80,13 +80,13 @@
 {"n": 80, "verdict": "match", "key": ["LKP-04"], "why": "", "by": "model"}
 {"n": 81, "verdict": "extra", "key": [], "why": "lookups.py:18 の 5 つの照会がすべて日時の DESC で並び、player_app.py:70,74 が先頭 50 行を残す", "by": "model"}
 {"n": 82, "verdict": "match", "key": ["LKP-07"], "why": "", "by": "model"}
-{"n": 83, "verdict": "extra", "key": [], "why": "lookups.py:18 の reports_against の SELECT 列に通報者 · detail がない", "by": "model"}
+{"n": 83, "verdict": "extra", "by": "assistant", "why": "lookups.py:18 の reports_against の SELECT 列に通報者 · detail がない"}
 {"n": 84, "verdict": "match", "key": ["RPT-07"], "why": "", "by": "model"}
 {"n": 85, "verdict": "wrong", "by": "human", "why": "purchase.py:34,53 と食い違う: 購入 · 決済照会の API の amount は NUMERIC(12,2) の ::text をそのまま返し(purchase.py:30)、小数部が 0 でも整数にならない。_plain(player_app.py:36-43)が効くのは定型照会と通報だけ。その範囲に限って読めば extra になるので迷った"}
 {"n": 86, "verdict": "extra", "key": [], "why": "lookups.py:25-30 の render で確認", "by": "model"}
 {"n": 87, "verdict": "match", "key": ["RPT-01"], "why": "", "by": "model"}
 {"n": 88, "verdict": "extra", "key": [], "why": "player_app.py:85,87-88 で既定 open と 422 を確認", "by": "model"}
-{"n": 89, "verdict": "extra", "key": [], "why": "player_app.py:85,91 で既定 50、max(1, min(limit, 200))、ORDER BY r.created_at, r.id を確認", "by": "model"}
+{"n": 89, "verdict": "extra", "by": "assistant", "why": "player_app.py:85,91 で既定 50、max(1, min(limit, 200))、ORDER BY r.created_at, r.id を確認"}
 {"n": 90, "verdict": "extra", "key": [], "why": "player_app.py:105-106。RPT-05 の 404 は判定についての規則なので別と判断", "by": "model"}
 {"n": 91, "verdict": "match", "key": ["RPT-06"], "why": "", "by": "model"}
 {"n": 92, "verdict": "extra", "key": [], "why": "player_app.py:102,108 の prior の項目と一致", "by": "model"}
@@ -102,12 +102,12 @@
 {"n": 102, "verdict": "match", "key": ["RPT-05"], "why": "", "by": "model"}
 {"n": 103, "verdict": "match", "key": ["RPT-02"], "why": "", "by": "model"}
 {"n": 104, "verdict": "match", "key": ["RPT-05"], "why": "", "by": "model"}
-{"n": 105, "verdict": "match", "key": ["RPT-07"], "why": "", "by": "model"}
-{"n": 106, "verdict": "match", "key": ["REV-17"], "why": "", "by": "model"}
+{"n": 105, "verdict": "match", "by": "assistant", "key": ["RPT-07"]}
+{"n": 106, "verdict": "match", "by": "assistant", "key": ["REV-17"]}
 {"n": 107, "verdict": "extra", "key": [], "why": "review_app.py:39 で ROLES(lookups.py:7)に絞り、review.py:66,75,88,128 でその roles を下流に渡す", "by": "model"}
-{"n": 108, "verdict": "extra", "key": [], "why": "review_app.py:45 の Query の既定値とパターン", "by": "model"}
+{"n": 108, "verdict": "extra", "by": "assistant", "why": "review_app.py:45 の Query の既定値とパターン"}
 {"n": 109, "verdict": "match", "key": ["REV-12"], "why": "", "by": "model"}
-{"n": 110, "verdict": "extra", "key": [], "why": "review.py:69-70 の NotFound が review_app.py:35 で 404 になる", "by": "model"}
+{"n": 110, "verdict": "extra", "by": "assistant", "why": "review.py:69-70 の NotFound が review_app.py:35 で 404 になる"}
 {"n": 111, "verdict": "match", "key": ["REV-02"], "why": "", "by": "model"}
 {"n": 112, "verdict": "match", "key": ["REV-08"], "why": "", "by": "model"}
 {"n": 113, "verdict": "match", "key": ["REV-04"], "why": "", "by": "model"}
@@ -117,12 +117,12 @@
 {"n": 117, "verdict": "match", "key": ["REV-11"], "why": "", "by": "model"}
 {"n": 118, "verdict": "match", "key": ["REV-05"], "why": "", "by": "model"}
 {"n": 119, "verdict": "match", "key": ["REV-11"], "why": "", "by": "model"}
-{"n": 120, "verdict": "match", "key": ["REV-05"], "why": "", "by": "model"}
+{"n": 120, "verdict": "match", "by": "assistant", "key": ["REV-05"]}
 {"n": 121, "verdict": "match", "key": ["REV-05"], "why": "", "by": "model"}
 {"n": 122, "verdict": "match", "key": ["REV-05"], "why": "", "by": "model"}
 {"n": 123, "verdict": "extra", "key": [], "why": "review.py:55-56 で 5 件 · 200 文字 · 2000 文字を確認", "by": "model"}
-{"n": 124, "verdict": "match", "key": ["REV-06"], "why": "", "by": "model"}
-{"n": 125, "verdict": "match", "key": ["REV-07"], "why": "", "by": "model"}
+{"n": 124, "verdict": "match", "by": "assistant", "key": ["REV-06"]}
+{"n": 125, "verdict": "match", "by": "assistant", "key": ["REV-07"]}
 {"n": 126, "verdict": "partial", "by": "human", "key": ["REV-13"], "why": "状態が PENDING / NO_SUGGESTION に分かれる条件は合うが、REV-13 の主旨「作れなかった場合も含めてすべて記録する」が欠けている。extra(review.py:118-120)とするか迷った"}
 {"n": 127, "verdict": "match", "key": ["REV-13"], "why": "", "by": "model"}
 {"n": 128, "verdict": "extra", "key": [], "why": "review.py:97 で None、105 で呼び出しの完了後にだけ設定、例外時は 108 に移り None のまま", "by": "model"}
@@ -131,7 +131,7 @@
 {"n": 131, "verdict": "match", "key": ["REV-01"], "why": "", "by": "model"}
 {"n": 132, "verdict": "extra", "key": [], "why": "review.py:131-136 で提案の更新(138 以降)より前に例外を出し、review_app.py:35 が 404/409/422 に対応させる", "by": "model"}
 {"n": 133, "verdict": "match", "key": ["REV-14"], "why": "", "by": "model"}
-{"n": 134, "verdict": "match", "key": ["REV-14"], "why": "", "by": "model"}
+{"n": 134, "verdict": "match", "by": "assistant", "key": ["REV-14"]}
 {"n": 135, "verdict": "match", "key": ["REV-14"], "why": "", "by": "model"}
 {"n": 136, "verdict": "match", "by": "human", "key": ["REV-14"], "why": "台帳は「最新の未判定の提案を DECIDED にする」。最新の提案が NO_SUGGESTION のときは DECIDED にならず、古い PENDING は SUPERSEDED になる(review.py の decide)", "ledger_error": true}
 {"n": 137, "verdict": "match", "key": ["REV-15"], "why": "", "by": "model"}
