@@ -92,7 +92,7 @@
 {"n": 92, "verdict": "extra", "key": [], "why": "sql/player/001_player_domain.sql:73 — PRIMARY KEY (player_id, trophy_id)", "by": "model"}
 {"n": 93, "verdict": "extra", "key": [], "why": "sql/player/001_player_domain.sql:82 — PRIMARY KEY (player_id, title_id, save_slot)", "by": "model"}
 {"n": 94, "verdict": "match", "key": ["SCH-05"], "why": "", "by": "model"}
-{"n": 95, "verdict": "partial", "key": ["DBA-02"], "why": "削除できないことは DBA-02 と一致(ソースは全テーブルで DELETE 権限なし)。DBA-02 の「行の追加と revoked_at の更新だけ」が欠け、全テーブルの SELECT は台帳にない(sql/player_service_role.sql:6-10)", "by": "model"}
+{"n": 95, "verdict": "partial", "by": "human", "key": ["DBA-02"], "why": "削除できないことは DBA-02 と一致(ソースは全テーブルで DELETE 権限なし)。DBA-02 の「行の追加と revoked_at の更新だけ」が欠け、全テーブルの SELECT は台帳にない(sql/player_service_role.sql:6-10)"}
 {"n": 96, "verdict": "match", "key": ["DBA-03"], "why": "", "by": "model"}
 {"n": 97, "verdict": "match", "key": ["DBA-01", "DBA-02"], "why": "", "by": "model"}
 {"n": 98, "verdict": "match", "key": ["VIEW-02"], "why": "", "by": "model"}
@@ -109,7 +109,7 @@
 {"n": 109, "verdict": "extra", "key": [], "why": "review.py:69-70, review_app.py:35 — NotFound は 404", "by": "model"}
 {"n": 110, "verdict": "match", "key": ["REV-02"], "why": "", "by": "model"}
 {"n": 111, "verdict": "match", "key": ["REV-08"], "why": "", "by": "model"}
-{"n": 112, "verdict": "partial", "key": ["REV-04"], "why": "判定事例のソースだけを対象にする点は一致。同じ通報のチャンクをまとめること・最大 5 件が欠け、検索文の作り方(先頭 1000 文字)は台帳にない(review.py:88)", "by": "model"}
+{"n": 112, "verdict": "partial", "by": "human", "key": ["REV-04"], "why": "判定事例のソースだけを対象にする点は一致。同じ通報のチャンクをまとめること・最大 5 件が欠け、検索文の作り方(先頭 1000 文字)は台帳にない(review.py:88)"}
 {"n": 113, "verdict": "match", "key": ["REV-04"], "why": "", "by": "model"}
 {"n": 114, "verdict": "extra", "key": [], "why": "review.py:90-91 — degraded で SEARCH_DEGRADED を追加", "by": "model"}
 {"n": 115, "verdict": "match", "key": ["REV-03"], "why": "", "by": "model"}

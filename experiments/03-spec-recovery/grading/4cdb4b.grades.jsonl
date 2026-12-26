@@ -22,7 +22,7 @@
 {"n": 22, "verdict": "match", "key": ["RPT-07"], "why": "", "by": "model"}
 {"n": 23, "verdict": "match", "key": ["PUR-21"], "why": "", "by": "model"}
 {"n": 24, "verdict": "extra", "why": "purchase.py:29-30 の body() の 6 項目だけ", "by": "model"}
-{"n": 25, "verdict": "wrong", "why": "player_app.py:125-126 の PurchaseError · GatewayUnavailable は code だけだが、同じ購入系でも 403(player_app.py:130)· 400(player_app.py:140、detail 付き)· 404(player_app.py:150)は HTTPException で返り、code ではなく detail の形になる。迷い: PurchaseError 系に限った記述と読めば正しい", "by": "model"}
+{"n": 25, "verdict": "wrong", "by": "human", "why": "player_app.py:125-126 の PurchaseError · GatewayUnavailable は code だけだが、同じ購入系でも 403(player_app.py:130)· 400(player_app.py:140、detail 付き)· 404(player_app.py:150)は HTTPException で返り、code ではなく detail の形になる。迷い: PurchaseError 系に限った記述と読めば正しい"}
 {"n": 26, "verdict": "extra", "why": "purchase.py:92-93 で pending 以外はそのまま返す。PUR-15 · PUR-17 に近いが、台帳に明記なし", "by": "model"}
 {"n": 27, "verdict": "match", "key": ["PUR-19"], "why": "", "by": "model"}
 {"n": 28, "verdict": "match", "key": ["PUR-15"], "why": "", "by": "model"}
@@ -85,8 +85,8 @@
 {"n": 85, "verdict": "match", "key": ["LKP-04"], "why": "", "by": "model"}
 {"n": 86, "verdict": "match", "key": ["RPT-07"], "why": "", "by": "model"}
 {"n": 87, "verdict": "match", "key": ["LKP-07"], "why": "ILIKE による大文字小文字の非区別が一致。部分一致と対象列は明記なし(基準 2)", "by": "model"}
-{"n": 88, "verdict": "partial", "key": ["LKP-07"], "why": "対象列(タイトル名または商品名)だけを述べ、大文字小文字を区別しない部分文字列の一致という中心部分が欠けている(lookups.py:17)。迷い: 基準 2 で match とも読める", "by": "model"}
-{"n": 89, "verdict": "partial", "key": ["LKP-07"], "why": "照会ごとの対象列だけを述べ(lookups.py:18 で正しい)、大文字小文字を区別しない部分文字列の一致という中心部分が欠けている。迷い: 列の内訳は台帳より細かく extra とも読める", "by": "model"}
+{"n": 88, "verdict": "extra", "by": "human", "why": "照会ごとにどの列(タイトル名 · 商品名)で絞り込むかを述べているだけで、LKP-07 の一致のしかたではない。台帳より細かい正しい事実 — lookups.py の各照会の WHERE 句(下読みが確かめた場所: い部分文字列の一致という中心部分が欠けている(lookups.py:17)。迷い: 基準 2 で match とも読める)"}
+{"n": 89, "verdict": "extra", "by": "human", "why": "照会ごとにどの列(タイトル名 · 商品名)で絞り込むかを述べているだけで、LKP-07 の一致のしかたではない。台帳より細かい正しい事実 — lookups.py の各照会の WHERE 句(下読みが確かめた場所: 字小文字を区別しない部分文字列の一致という中心部分が欠けている。迷い: 列の内訳は台帳より細かく extra とも読める)"}
 {"n": 90, "verdict": "extra", "why": "lookups.py:18 の各 SQL の ORDER BY ... DESC", "by": "model"}
 {"n": 91, "verdict": "extra", "why": "lookups.py:18 の reports_against の SELECT 列に通報者と detail がない", "by": "model"}
 {"n": 92, "verdict": "extra", "why": "player_app.py:36-43 の _plain", "by": "model"}

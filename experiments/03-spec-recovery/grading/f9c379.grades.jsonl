@@ -108,7 +108,7 @@
 {"n": 108, "verdict": "match", "key": ["SCH-05"], "why": "", "by": "model"}
 {"n": 109, "verdict": "match", "key": ["SCH-05"], "why": "", "by": "model"}
 {"n": 110, "verdict": "extra", "why": "sql/player/001_player_domain.sql:31-32, 42-43, 53-54, 106-108 — 外部キー(通報の title_id は NULL 可)", "by": "model"}
-{"n": 111, "verdict": "partial", "key": ["DBA-01", "DBA-02"], "why": "決済・所有権への行の追加は合うが、更新できる列の制限(status / revoked_at だけ)が述べられていない。全テーブルの読み取り可は台帳にない(sql/player_service_role.sql:6, 8 では正しい)。extra と迷った", "by": "model"}
+{"n": 111, "verdict": "partial", "by": "human", "key": ["DBA-01", "DBA-02"], "why": "決済・所有権への行の追加は合うが、更新できる列の制限(status / revoked_at だけ)が述べられていない。全テーブルの読み取り可は台帳にない(sql/player_service_role.sql:6, 8 では正しい)。extra と迷った"}
 {"n": 112, "verdict": "match", "key": ["DBA-03"], "why": "", "by": "model"}
 {"n": 113, "verdict": "match", "key": ["DBA-01"], "why": "", "by": "model"}
 {"n": 114, "verdict": "match", "key": ["DBA-02"], "why": "", "by": "model"}
@@ -155,7 +155,7 @@
 {"n": 155, "verdict": "match", "key": ["REV-17"], "why": "", "by": "model"}
 {"n": 156, "verdict": "match", "key": ["RPT-03", "RPT-04"], "why": "審査アシスト側(review_app.py:15-18, 57-58)の同じ検査について述べたもの", "by": "model"}
 {"n": 157, "verdict": "extra", "why": "review.py:126-146 — 提案の有無を検査しない(更新対象がなければ agreed は None)", "by": "model"}
-{"n": 158, "verdict": "partial", "key": ["REV-15"], "why": "書き込みの順序だけを述べ、「記録の更新に失敗しても判定は有効」という結果が欠けている。順序自体は review.py:128-142 で正しい。extra と迷った", "by": "model"}
+{"n": 158, "verdict": "partial", "by": "human", "key": ["REV-15"], "why": "書き込みの順序だけを述べ、「記録の更新に失敗しても判定は有効」という結果が欠けている。順序自体は review.py:128-142 で正しい。extra と迷った"}
 {"n": 159, "verdict": "extra", "why": "review.py:131-136 と review_app.py:35", "by": "model"}
 {"n": 160, "verdict": "match", "key": ["REV-14"], "why": "", "by": "model"}
 {"n": 161, "verdict": "match", "key": ["REV-14"], "why": "", "by": "model"}
@@ -164,7 +164,7 @@
 {"n": 164, "verdict": "match", "key": ["REV-15"], "why": "", "by": "model"}
 {"n": 165, "verdict": "match", "key": ["REV-14"], "why": "最新の 1 件だけが照合される部分が REV-14。以前の PENDING が判定まで残る点は review.py:121-123, 140-141 で確認", "by": "model"}
 {"n": 166, "verdict": "extra", "why": "sql/review/001_review.sql:6-7 — CHECK", "by": "model"}
-{"n": 167, "verdict": "wrong", "why": "review_app.py:56 と :58 の 400 / 422(および :41 の 403)は HTTPException で、本文は detail(説明文)であり status コードだけではない。status だけなのは :35-36 の独自例外(404/409/422/503)に限られる。その範囲だけの記述と読むなら extra — 迷った", "by": "model"}
+{"n": 167, "verdict": "wrong", "by": "human", "why": "review_app.py:56 と :58 の 400 / 422(および :41 の 403)は HTTPException で、本文は detail(説明文)であり status コードだけではない。status だけなのは :35-36 の独自例外(404/409/422/503)に限られる。その範囲だけの記述と読むなら extra — 迷った"}
 {"n": 168, "verdict": "match", "key": ["REV-17"], "why": "", "by": "model"}
 {"n": 169, "verdict": "match", "key": ["REV-18"], "why": "", "by": "model"}
 {"n": 170, "verdict": "match", "key": ["REV-16"], "why": "", "by": "model"}

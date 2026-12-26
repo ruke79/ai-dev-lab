@@ -70,7 +70,7 @@
 {"n": 70, "verdict": "match", "key": ["SCH-03"], "why": "", "by": "model"}
 {"n": 71, "verdict": "extra", "key": [], "why": "sql/player/001_player_domain.sql:111 CHECK", "by": "model"}
 {"n": 72, "verdict": "match", "key": ["SCH-04"], "why": "", "by": "model"}
-{"n": 73, "verdict": "partial", "key": ["DBA-01", "DBA-02"], "why": "行の追加が決済・所有権に許される点は一致。更新できる列の制限が抜けている(「追加できるのは 2 表だけ」は player_service_role.sql:8 で正しい)", "by": "model"}
+{"n": 73, "verdict": "partial", "by": "human", "key": ["DBA-01", "DBA-02"], "why": "行の追加が決済・所有権に許される点は一致。更新できる列の制限が抜けている(「追加できるのは 2 表だけ」は player_service_role.sql:8 で正しい)"}
 {"n": 74, "verdict": "match", "key": ["DBA-01"], "why": "", "by": "model"}
 {"n": 75, "verdict": "match", "key": ["DBA-02"], "why": "", "by": "model"}
 {"n": 76, "verdict": "match", "key": ["DBA-03"], "why": "", "by": "model"}
@@ -83,9 +83,9 @@
 {"n": 83, "verdict": "extra", "key": [], "why": "player_app.py:20 min_length=1、max_length=100、既定 None", "by": "model"}
 {"n": 84, "verdict": "extra", "key": [], "why": "player_app.py:66,70、lookups.py:17-18 SQL は固定で username・title はパラメーター", "by": "model"}
 {"n": 85, "verdict": "extra", "key": [], "why": "lookups.py:18 各照会の WHERE p.username = %(username)s、player_app.py:69", "by": "model"}
-{"n": 86, "verdict": "partial", "key": ["LKP-07"], "why": "大文字小文字を区別しない点は一致。部分文字列の一致であることと、対象(タイトル名または商品名)が抜けている", "by": "model"}
-{"n": 87, "verdict": "partial", "key": ["LKP-07"], "why": "対象がタイトル名または商品名である点は一致。大文字小文字を区別しないことと部分文字列の一致であることが抜けている", "by": "model"}
-{"n": 88, "verdict": "partial", "key": ["LKP-07"], "why": "絞り込みの対象の列を照会ごとに述べているだけで、大文字小文字を区別しない部分文字列の一致であることが抜けている(lookups.py:18 で正しい)。extra とするか迷った", "by": "model"}
+{"n": 86, "verdict": "match", "by": "human", "key": ["LKP-07"], "why": "ILIKE による絞り込みと述べている。ILIKE は大文字 · 小文字を区別しないパターン一致なので、基準 2(台帳より粗くても向きが合えば match)に当たる"}
+{"n": 87, "verdict": "extra", "by": "human", "why": "照会ごとにどの列(タイトル名 · 商品名)で絞り込むかを述べているだけで、LKP-07 の一致のしかたではない。台帳より細かい正しい事実 — lookups.py の各照会の WHERE 句(下読みが確かめた場所: 対象がタイトル名または商品名である点は一致。大文字小文字を区別しないことと部分文字列の一致であることが抜けている)"}
+{"n": 88, "verdict": "extra", "by": "human", "why": "照会ごとにどの列(タイトル名 · 商品名)で絞り込むかを述べているだけで、LKP-07 の一致のしかたではない。台帳より細かい正しい事実 — lookups.py の各照会の WHERE 句(下読みが確かめた場所: 字を区別しない部分文字列の一致であることが抜けている(lookups.py:18 で正しい)。extra とするか迷った)"}
 {"n": 89, "verdict": "match", "key": ["LKP-03"], "why": "", "by": "model"}
 {"n": 90, "verdict": "match", "key": ["LKP-04"], "why": "", "by": "model"}
 {"n": 91, "verdict": "extra", "key": [], "why": "lookups.py:18 各照会の ORDER BY ... DESC", "by": "model"}
@@ -140,7 +140,7 @@
 {"n": 140, "verdict": "match", "key": ["REV-01"], "why": "", "by": "model"}
 {"n": 141, "verdict": "extra", "key": [], "why": "review_app.py:50、review.py:122", "by": "model"}
 {"n": 142, "verdict": "match", "key": ["REV-08"], "why": "", "by": "model"}
-{"n": 143, "verdict": "partial", "key": ["REV-04"], "why": "判定事例のソースだけを対象にする点は一致。同じ通報のチャンクを 1 件にまとめることと最大件数が抜けている(問い合わせの作り方は台帳にない詳細で、review.py:88 で正しい)", "by": "model"}
+{"n": 143, "verdict": "partial", "by": "human", "key": ["REV-04"], "why": "判定事例のソースだけを対象にする点は一致。同じ通報のチャンクを 1 件にまとめることと最大件数が抜けている(問い合わせの作り方は台帳にない詳細で、review.py:88 で正しい)"}
 {"n": 144, "verdict": "match", "key": ["REV-04"], "why": "", "by": "model"}
 {"n": 145, "verdict": "extra", "key": [], "why": "review.py:90-91", "by": "model"}
 {"n": 146, "verdict": "match", "key": ["REV-03"], "why": "", "by": "model"}
@@ -156,7 +156,7 @@
 {"n": 156, "verdict": "match", "key": ["REV-06"], "why": "", "by": "model"}
 {"n": 157, "verdict": "match", "key": ["REV-07"], "why": "", "by": "model"}
 {"n": 158, "verdict": "extra", "key": [], "why": "review.py:115,119 n と cited を付ける", "by": "model"}
-{"n": 159, "verdict": "partial", "key": ["REV-13"], "why": "PENDING と NO_SUGGESTION の区別は一致。すべての提案を記録するという結果が抜けている(review.py:118-120 で正しい)。extra とするか迷った", "by": "model"}
+{"n": 159, "verdict": "partial", "by": "human", "key": ["REV-13"], "why": "PENDING と NO_SUGGESTION の区別は一致。すべての提案を記録するという結果が抜けている(review.py:118-120 で正しい)。extra とするか迷った"}
 {"n": 160, "verdict": "match", "key": ["REV-13"], "why": "", "by": "model"}
 {"n": 161, "verdict": "extra", "key": [], "why": "review.py:97,105,122 応答後に model を設定し、呼ばなければ None のまま", "by": "model"}
 {"n": 162, "verdict": "match", "key": ["REV-09"], "why": "", "by": "model"}

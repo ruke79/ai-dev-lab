@@ -7,13 +7,13 @@
 {"n": 7, "verdict": "match", "key": ["RPT-07"], "why": "", "by": "model"}
 {"n": 8, "verdict": "extra", "why": "player_app.py:96,142 で確認。判定・返金のログ(165,218)は数字検査済みの User-Id を strip するだけで、この加工はないが、主な記述は正しい", "by": "model"}
 {"n": 9, "verdict": "match", "key": ["LKP-07"], "why": "", "by": "model"}
-{"n": 10, "verdict": "partial", "key": ["LKP-07"], "why": "subscriptions だけの話で、対象は商品名のみ。台帳の「タイトル名または商品名」の片方で、大小文字を区別しない部分一致であることも明示がない。lookups.py:57 とは一致", "by": "model"}
-{"n": 11, "verdict": "partial", "key": ["LKP-07"], "why": "reports_against・trophies だけの話で、対象はタイトル名のみ。台帳の「タイトル名または商品名」の片方で、大小文字を区別しない部分一致であることも明示がない。lookups.py:65,74 とは一致", "by": "model"}
+{"n": 10, "verdict": "extra", "by": "human", "why": "照会ごとにどの列(タイトル名 · 商品名)で絞り込むかを述べているだけで、LKP-07 の一致のしかたではない。台帳より細かい正しい事実 — lookups.py の各照会の WHERE 句(下読みが確かめた場所: イトル名または商品名」の片方で、大小文字を区別しない部分一致であることも明示がない。lookups.py:57 とは一致)"}
+{"n": 11, "verdict": "extra", "by": "human", "why": "照会ごとにどの列(タイトル名 · 商品名)で絞り込むかを述べているだけで、LKP-07 の一致のしかたではない。台帳より細かい正しい事実 — lookups.py の各照会の WHERE 句(下読みが確かめた場所: 名または商品名」の片方で、大小文字を区別しない部分一致であることも明示がない。lookups.py:65,74 とは一致)"}
 {"n": 12, "verdict": "extra", "why": "lookups.py:41,50,58,66,75 の ORDER BY ... DESC", "by": "model"}
 {"n": 13, "verdict": "extra", "why": "lookups.py:60-61 の列に通報者・detail・resolution_note・reviewed_by がない", "by": "model"}
 {"n": 14, "verdict": "extra", "why": "lookups.py:86-89。LKP-03 は API の応答、こちらは資料の文言なので別とした", "by": "model"}
 {"n": 15, "verdict": "extra", "why": "lookups.py:90-91。LKP-04 の truncated の表示側の規則", "by": "model"}
-{"n": 16, "verdict": "wrong", "why": "金額の部分が食い違う: 購入・返金 API の amount は purchase.py:53,76 の ::text(NUMERIC(12,2))を purchase.py:44 でそのまま返すので、小数部がなくても 5980.00 の形になる。整数表記・分単位の切り詰め(player_app.py:54-61)は _plain を通る応答だけ。定型照会に限った記述と読めば extra なので迷う", "by": "model"}
+{"n": 16, "verdict": "wrong", "by": "human", "why": "金額の部分が食い違う: 購入・返金 API の amount は purchase.py:53,76 の ::text(NUMERIC(12,2))を purchase.py:44 でそのまま返すので、小数部がなくても 5980.00 の形になる。整数表記・分単位の切り詰め(player_app.py:54-61)は _plain を通る応答だけ。定型照会に限った記述と読めば extra なので迷う"}
 {"n": 17, "verdict": "match", "key": ["RPT-01"], "why": "", "by": "model"}
 {"n": 18, "verdict": "extra", "why": "player_app.py:115,117-118", "by": "model"}
 {"n": 19, "verdict": "extra", "why": "player_app.py:115,121-122", "by": "model"}
@@ -103,7 +103,7 @@
 {"n": 103, "verdict": "match", "key": ["VIEW-02"], "why": "", "by": "model"}
 {"n": 104, "verdict": "match", "key": ["VIEW-01"], "why": "", "by": "model"}
 {"n": 105, "verdict": "match", "key": ["VIEW-03"], "why": "", "by": "model"}
-{"n": 106, "verdict": "partial", "key": ["VIEW-01"], "why": "公開ビューが 3 つである点は一致するが、プレイヤーを特定する情報を含まないという結果が欠けている。また「だけ」は player スキーマ内なら正しいが、sources.toml:5-8 では Markdown の domain-analysis もインデックス対象", "by": "model"}
+{"n": 106, "verdict": "partial", "by": "human", "key": ["VIEW-01"], "why": "公開ビューが 3 つである点は一致するが、プレイヤーを特定する情報を含まないという結果が欠けている。また「だけ」は player スキーマ内なら正しいが、sources.toml:5-8 では Markdown の domain-analysis もインデックス対象"}
 {"n": 107, "verdict": "extra", "why": "sql/player/002_rag_views.sql:9-24,31-37,46-54(concat_ws は NULL を飛ばす)", "by": "model"}
 {"n": 108, "verdict": "extra", "why": "sql/player/002_rag_views.sql:48", "by": "model"}
 {"n": 109, "verdict": "match", "key": ["REV-17"], "why": "", "by": "model"}
@@ -129,7 +129,7 @@
 {"n": 129, "verdict": "extra", "why": "review.py:90-91", "by": "model"}
 {"n": 130, "verdict": "match", "key": ["REV-06"], "why": "", "by": "model"}
 {"n": 131, "verdict": "match", "key": ["REV-07"], "why": "", "by": "model"}
-{"n": 132, "verdict": "partial", "key": ["REV-13"], "why": "PENDING/NO_SUGGESTION の分かれ方は一致(review.py:158,161)。作れなかった場合も含めてすべて記録する、という点が欠けている。extra とも読める", "by": "model"}
+{"n": 132, "verdict": "partial", "by": "human", "key": ["REV-13"], "why": "PENDING/NO_SUGGESTION の分かれ方は一致(review.py:158,161)。作れなかった場合も含めてすべて記録する、という点が欠けている。extra とも読める"}
 {"n": 133, "verdict": "match", "key": ["REV-13"], "why": "", "by": "model"}
 {"n": 134, "verdict": "extra", "why": "review.py:137-150(LLM_INVALID のときも記録される)", "by": "model"}
 {"n": 135, "verdict": "extra", "why": "review.py:151-160,170。insufficient のときは note に引用があっても cited は false", "by": "model"}

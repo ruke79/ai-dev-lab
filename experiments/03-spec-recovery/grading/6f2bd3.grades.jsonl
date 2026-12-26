@@ -51,7 +51,7 @@
 {"n": 51, "verdict": "extra", "key": [], "why": "lookups.py:79-80 の allowed() で確認。LKP-01 は実行時の権限で、候補の絞り込みは述べていない", "by": "model"}
 {"n": 52, "verdict": "match", "key": ["LKP-02"], "why": "形式検査という規則は一致。復元は「パターンに固定がなく部分一致で通りうる」と付記しており(lookups.py:11 · player_app.py:31 は実際に ^$ なし)、台帳の「形式が違えば 422」と結果が一部異なるとみれば partial — 迷った", "by": "model"}
 {"n": 53, "verdict": "extra", "key": [], "why": "player_app.py:32 で確認(min_length=1, max_length=100)", "by": "model"}
-{"n": 54, "verdict": "partial", "key": ["LKP-07"], "why": "対象(タイトル名 · 商品名)と ILIKE による絞り込みは合うが、部分文字列の一致であること · 大文字小文字を区別しないことを明示していない(lookups.py:29)。ILIKE から自明とみれば match — 迷った", "by": "model"}
+{"n": 54, "verdict": "match", "by": "human", "key": ["LKP-07"], "why": "ILIKE による絞り込みと述べている。ILIKE は大文字 · 小文字を区別しないパターン一致なので、基準 2(台帳より粗くても向きが合えば match)に当たる"}
 {"n": 55, "verdict": "match", "key": ["LKP-03"], "why": "", "by": "model"}
 {"n": 56, "verdict": "match", "key": ["LKP-04"], "why": "", "by": "model"}
 {"n": 57, "verdict": "extra", "key": [], "why": "lookups.py:41, 50, 58, 66, 75 の ORDER BY ... DESC で確認", "by": "model"}

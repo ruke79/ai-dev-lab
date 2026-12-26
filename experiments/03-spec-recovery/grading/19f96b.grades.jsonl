@@ -201,6 +201,6 @@
 {"n": 201, "verdict": "match", "key": ["REV-16"], "why": "", "by": "model"}
 {"n": 202, "verdict": "match", "key": ["REV-16"], "why": "", "by": "model"}
 {"n": 203, "verdict": "extra", "why": "review.py:207-214, 223。迷い: SUPERSEDED は総数から導く suggestionRate(227)にも効くので「総数にだけ」はやや不正確", "by": "model"}
-{"n": 204, "verdict": "wrong", "why": "review_app.py:57-58 の {status: コード} は 4 つの独自例外だけ。review_app.py:63, 81, 83 の HTTPException(403・400・422)は {\"detail\": …} を返すので「{status: コード} だけ」と食い違う。迷い: 下流の原因を返さないという後半は正しい", "by": "model"}
+{"n": 204, "verdict": "wrong", "by": "human", "why": "review_app.py:57-58 の {status: コード} は 4 つの独自例外だけ。review_app.py:63, 81, 83 の HTTPException(403・400・422)は {\"detail\": …} を返すので「{status: コード} だけ」と食い違う。迷い: 下流の原因を返さないという後半は正しい"}
 {"n": 205, "verdict": "match", "key": ["PUR-18"], "why": "", "by": "model"}
 {"n": 206, "verdict": "extra", "why": "purchase.py:121-122 log.warning", "by": "model"}

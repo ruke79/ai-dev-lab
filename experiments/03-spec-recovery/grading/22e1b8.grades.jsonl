@@ -23,7 +23,7 @@
 {"n": 23, "verdict": "match", "key": ["PUR-18"], "why": "", "by": "model"}
 {"n": 24, "verdict": "match", "key": ["PUR-22"], "why": "", "by": "model"}
 {"n": 25, "verdict": "extra", "key": [], "why": "purchase.py:29-30 の body() の項目と一致", "by": "model"}
-{"n": 26, "verdict": "wrong", "key": [], "why": "player_app.py:140 と食い違う: 購入 API の 400 は detail を返し、129-130 · 150 の 403/404 も HTTPException で code を返さない。code だけになるのは 125-126 の PurchaseError · GatewayUnavailable のみ。対象をこの 2 つに限って読めば extra になるので迷った", "by": "model"}
+{"n": 26, "verdict": "wrong", "by": "human", "why": "player_app.py:140 と食い違う: 購入 API の 400 は detail を返し、129-130 · 150 の 403/404 も HTTPException で code を返さない。code だけになるのは 125-126 の PurchaseError · GatewayUnavailable のみ。対象をこの 2 つに限って読めば extra になるので迷った"}
 {"n": 27, "verdict": "match", "key": ["PUR-11"], "why": "", "by": "model"}
 {"n": 28, "verdict": "match", "key": ["PUR-21"], "why": "", "by": "model"}
 {"n": 29, "verdict": "extra", "key": [], "why": "player_app.py:153-155 は purchase.get(purchase.py:36-40、SELECT のみ)を呼ぶだけ", "by": "model"}
@@ -82,7 +82,7 @@
 {"n": 82, "verdict": "match", "key": ["LKP-07"], "why": "", "by": "model"}
 {"n": 83, "verdict": "extra", "key": [], "why": "lookups.py:18 の reports_against の SELECT 列に通報者 · detail がない", "by": "model"}
 {"n": 84, "verdict": "match", "key": ["RPT-07"], "why": "", "by": "model"}
-{"n": 85, "verdict": "wrong", "key": [], "why": "purchase.py:34,53 と食い違う: 購入 · 決済照会の API の amount は NUMERIC(12,2) の ::text をそのまま返し(purchase.py:30)、小数部が 0 でも整数にならない。_plain(player_app.py:36-43)が効くのは定型照会と通報だけ。その範囲に限って読めば extra になるので迷った", "by": "model"}
+{"n": 85, "verdict": "wrong", "by": "human", "why": "purchase.py:34,53 と食い違う: 購入 · 決済照会の API の amount は NUMERIC(12,2) の ::text をそのまま返し(purchase.py:30)、小数部が 0 でも整数にならない。_plain(player_app.py:36-43)が効くのは定型照会と通報だけ。その範囲に限って読めば extra になるので迷った"}
 {"n": 86, "verdict": "extra", "key": [], "why": "lookups.py:25-30 の render で確認", "by": "model"}
 {"n": 87, "verdict": "match", "key": ["RPT-01"], "why": "", "by": "model"}
 {"n": 88, "verdict": "extra", "key": [], "why": "player_app.py:85,87-88 で既定 open と 422 を確認", "by": "model"}
@@ -123,7 +123,7 @@
 {"n": 123, "verdict": "extra", "key": [], "why": "review.py:55-56 で 5 件 · 200 文字 · 2000 文字を確認", "by": "model"}
 {"n": 124, "verdict": "match", "key": ["REV-06"], "why": "", "by": "model"}
 {"n": 125, "verdict": "match", "key": ["REV-07"], "why": "", "by": "model"}
-{"n": 126, "verdict": "partial", "key": ["REV-13"], "why": "状態が PENDING / NO_SUGGESTION に分かれる条件は合うが、REV-13 の主旨「作れなかった場合も含めてすべて記録する」が欠けている。extra(review.py:118-120)とするか迷った", "by": "model"}
+{"n": 126, "verdict": "partial", "by": "human", "key": ["REV-13"], "why": "状態が PENDING / NO_SUGGESTION に分かれる条件は合うが、REV-13 の主旨「作れなかった場合も含めてすべて記録する」が欠けている。extra(review.py:118-120)とするか迷った"}
 {"n": 127, "verdict": "match", "key": ["REV-13"], "why": "", "by": "model"}
 {"n": 128, "verdict": "extra", "key": [], "why": "review.py:97 で None、105 で呼び出しの完了後にだけ設定、例外時は 108 に移り None のまま", "by": "model"}
 {"n": 129, "verdict": "extra", "key": [], "why": "review_app.py:49-50 で (user_id or 'unknown').strip()[:64]、数字の検査なし", "by": "model"}
@@ -137,7 +137,7 @@
 {"n": 137, "verdict": "match", "key": ["REV-15"], "why": "", "by": "model"}
 {"n": 138, "verdict": "extra", "key": [], "why": "sql/review/001_review.sql:6-7 の CHECK", "by": "model"}
 {"n": 139, "verdict": "extra", "key": [], "why": "review.py:121-123 は INSERT だけ。sql/review/001_review.sql:20 の索引は一意でない", "by": "model"}
-{"n": 140, "verdict": "wrong", "key": [], "why": "review_app.py:56,58 と食い違う: 400 · 422 は detail の文章を返し、41 の 403 も HTTPException の detail になる。status だけになるのは 35-36 の 4 つの例外のみ。「下流のエラーの詳細は返さない」部分は正しく、4 つの例外に限って読めば extra になるので迷った", "by": "model"}
+{"n": 140, "verdict": "wrong", "by": "human", "why": "review_app.py:56,58 と食い違う: 400 · 422 は detail の文章を返し、41 の 403 も HTTPException の detail になる。status だけになるのは 35-36 の 4 つの例外のみ。「下流のエラーの詳細は返さない」部分は正しく、4 つの例外に限って読めば extra になるので迷った"}
 {"n": 141, "verdict": "match", "key": ["REV-16"], "why": "", "by": "model"}
 {"n": 142, "verdict": "match", "key": ["REV-18"], "why": "", "by": "model"}
 {"n": 143, "verdict": "match", "key": ["REV-16"], "why": "", "by": "model"}
