@@ -59,9 +59,9 @@
 
 | id | tier | kind | 規則 | 根拠 | 出どころ | 確認 |
 |---|---|---|---|---|---|---|
-| DBA-01 | cross | authz | player サービスの DB アカウントは、決済について行の追加と status 列の更新しかできない(金額 · 時刻は変えられない) | sql/player_service_role.sql | domain-analysis: processes.md P1 | 未確認 |
-| DBA-02 | cross | authz | 同じアカウントは、所有権について行の追加と revoked_at の更新しかできない。削除はできない | sql/player_service_role.sql | domain-analysis: processes.md P1 | 未確認 |
-| DBA-03 | cross | authz | 同じアカウントが通報について更新できるのは判定に関する 5 列(status · reviewed_by · reviewed_at · resolution · resolution_note)だけ。通報の本文 · 当事者は変えられない | sql/player_service_role.sql | 実装で追加(設計ドキュメントにない) | 未確認 |
+| DBA-01 | cross | authz | player サービスの DB アカウントは、決済について行の追加と status 列の更新しかできない(金額 · 時刻は変えられない)<br>※ 2026-12-26 設計者の判断: 現在のまま採用 | sql/player_service_role.sql | domain-analysis: processes.md P1 | 採用 |
+| DBA-02 | cross | authz | 同じアカウントは、所有権について行の追加と revoked_at の更新しかできない。削除はできない<br>※ 2026-12-26 設計者の判断: 現在のまま採用 | sql/player_service_role.sql | domain-analysis: processes.md P1 | 採用 |
+| DBA-03 | cross | authz | 同じアカウントが通報について更新できるのは判定に関する 5 列(status · reviewed_by · reviewed_at · resolution · resolution_note)だけ。通報の本文 · 当事者は変えられない<br>※ 2026-12-26 設計者の判断: 現在のまま採用 | sql/player_service_role.sql | 実装で追加(設計ドキュメントにない) | 採用 |
 
 ## 通報の判定(7 件)
 

@@ -176,6 +176,13 @@ for r in R:
         r["review"] = "採用"
 assert sum(1 for r in R if "ecommerce_msa" in r) == 28
 
+# ---- 2026-12-26 設計者の判断: DB アカウントの権限 3 件は現在のまま採用する。
+for r in R:
+    if r["id"].startswith("DBA-"):
+        memo = "2026-12-26 設計者の判断: 現在のまま採用"
+        r["note"] = (r["note"] + " / " + memo) if r.get("note") else memo
+        r["review"] = "採用"
+
 out = Path(__file__).resolve().parents[1] / "key" / "rules.draft.jsonl"
 out.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in R), encoding="utf-8")
 print(f"{len(R)} 件 → {out}")
