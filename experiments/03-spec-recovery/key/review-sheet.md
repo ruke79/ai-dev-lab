@@ -9,39 +9,39 @@
 
 | id | tier | kind | 規則 | 根拠 | 出どころ | 確認 |
 |---|---|---|---|---|---|---|
-| PUR-01 | local | state | 購入は、決済(Transaction)を status=pending で作成してコミットするところから始まる | purchase.py<br>test_purchase_gateway_down_then_reconciled | domain-analysis: processes.md P1 | 未確認 |
-| PUR-02 | cross | state | 決済ゲートウェイが承認したら、決済を completed にし、同じ DB トランザクションの中で所有権(acquisition_type=purchase、transaction_id=その決済)を作る | purchase.py<br>test_purchase_grants_entitlement | domain-analysis: processes.md P1 | 未確認 |
-| PUR-03 | local | state | ゲートウェイが拒否したら決済を failed にし、所有権は作らない | purchase.py<br>test_purchase_declined_and_validation | domain-analysis: processes.md P1 | 未確認 |
-| PUR-04 | cross | invariant | 請求する金額 · 通貨はリクエストからではなく商品(store_items)の価格から取る。リクエストは金額を指定できない | purchase.py<br>player_app.py<br>test_purchase_grants_entitlement<br>test_purchase_declined_and_validation | 実装で追加(設計ドキュメントにない) | 未確認 |
-| PUR-05 | local | idempotency | 購入には Idempotency-Key ヘッダー(英数字 · _ · - の 8〜64 文字)が必須で、なければ 400 | player_app.py<br>test_purchase_declined_and_validation | 実装で追加(設計ドキュメントにない) | 未確認 |
-| PUR-06 | cross | idempotency | 同じプレイヤーが同じキーで再リクエストすると、すでにある決済の現在の状態を返し、ゲートウェイには再請求しない | purchase.py<br>player_app.py<br>sql/player/003_purchase.sql<br>test_purchase_grants_entitlement | 実装で追加(設計ドキュメントにない) | 未確認 |
-| PUR-07 | local | idempotency | 同じキーで別の商品を買おうとすると 422 IDEMPOTENCY_KEY_REUSED | purchase.py<br>test_purchase_grants_entitlement | 実装で追加(設計ドキュメントにない) | 未確認 |
-| PUR-08 | local | invariant | 有効な所有権(取り消されていない)がある商品は購入できない — 409 ALREADY_OWNED | purchase.py<br>test_purchase_grants_entitlement | 実装で追加(設計ドキュメントにない) | 未確認 |
-| PUR-09 | local | invariant | 1 人のプレイヤーが 1 つの商品について持てる有効な所有権は 1 つだけ(DB の部分一意インデックス) | sql/player/003_purchase.sql | 実装で追加(設計ドキュメントにない) | 未確認 |
-| PUR-10 | cross | idempotency | 1 人のプレイヤーが 1 つの商品について持てる処理中(pending)の決済は 1 つだけ。2 つ目は 409 PURCHASE_IN_PROGRESS | sql/player/003_purchase.sql<br>purchase.py<br>test_purchase_gateway_down_then_reconciled | 実装で追加(設計ドキュメントにない) | 未確認 |
-| PUR-11 | local | authz | 購入 · 決済の照会 · confirm は、ロール PLAYER と数値の User-Id を持つ本人だけができる。それ以外は 403 | player_app.py<br>test_purchase_declined_and_validation | 実装で追加(設計ドキュメントにない) | 未確認 |
-| PUR-12 | local | authz | status が active でないプレイヤー(登録のない ID を含む)は購入できない — 403 PLAYER_NOT_ACTIVE | purchase.py<br>test_purchase_declined_and_validation | 実装で追加(設計ドキュメントにない) | 未確認 |
-| PUR-13 | local | invariant | この API で買えるのは game と dlc だけ。subscription · currency は 422 ITEM_NOT_SELLABLE_HERE、存在しない商品は 404 ITEM_NOT_FOUND | purchase.py<br>test_purchase_declined_and_validation | 実装で追加(設計ドキュメントにない) | 未確認 |
-| PUR-14 | cross | failure | ゲートウェイから応答が得られないとき、決済を failed にせず pending のまま残し、202 を返す(請求が成立している可能性があるため) | purchase.py<br>player_app.py<br>test_purchase_gateway_down_then_reconciled | 実装で追加(設計ドキュメントにない) | 未確認 |
-| PUR-15 | cross | failure | confirm は pending の決済をゲートウェイに照会し、承認/拒否が分かれば確定する。ゲートウェイが知らない請求なら同じ請求番号で請求し直す | purchase.py<br>test_purchase_gateway_down_then_reconciled | 実装で追加(設計ドキュメントにない) | 未確認 |
-| PUR-16 | cross | idempotency | ゲートウェイに渡す請求番号は決済 ID から決まる(tx-<ID>)。再請求しても同じ番号なので、請求は 1 回しか成立しない | purchase.py<br>payment_sandbox.py<br>test_purchase_grants_entitlement<br>test_purchase_gateway_down_then_reconciled | 実装で追加(設計ドキュメントにない) | 未確認 |
-| PUR-17 | local | idempotency | ゲートウェイの結果の書き込みは決済が pending のときだけ行われる。何度呼ばれても所有権は 1 つしか作られない | purchase.py<br>test_purchase_gateway_down_then_reconciled | 実装で追加(設計ドキュメントにない) | 未確認 |
-| PUR-18 | cross | failure | 決済が承認されたのに、その間に同じ商品の有効な所有権ができていた場合、決済は pending のまま残し、エラーログを出す(自動では解消しない)<br>※ テストなし。根拠はコードと RUNBOOK「二重所有」 | purchase.py<br>sql/player/003_purchase.sql<br>RUNBOOK.md | 実装で追加(設計ドキュメントにない) | 未確認 |
-| PUR-19 | local | failure | confirm のときゲートウェイに到達できなければ 503 を返し、決済の状態を変えない | purchase.py<br>player_app.py<br>test_purchase_gateway_down_then_reconciled | 実装で追加(設計ドキュメントにない) | 未確認 |
-| PUR-20 | local | state | reconcile は、作成から一定時間(既定 120 秒)以上 pending の決済を古い順に最大 100 件 confirm する。ゲートウェイに到達できないものは pending と数える | purchase.py<br>test_purchase_gateway_down_then_reconciled | 実装で追加(設計ドキュメントにない) | 未確認 |
-| PUR-21 | local | exposure | 他人の決済を照会 · confirm しようとすると、403 ではなく 404(存在しない)と答える | player_app.py<br>test_purchase_grants_entitlement | 実装で追加(設計ドキュメントにない) | 未確認 |
-| PUR-22 | local | state | 決済の状態と HTTP の応答コードが対応する: completed=201 · failed=402 · pending=202 | player_app.py<br>test_purchase_grants_entitlement<br>test_purchase_declined_and_validation<br>test_purchase_gateway_down_then_reconciled | 実装で追加(設計ドキュメントにない) | 未確認 |
+| PUR-01 | local | state | 購入は、決済(Transaction)を status=pending で作成してコミットするところから始まる<br>※ 2026-12-26 設計者の判断: 現在の動作のまま採用。ecommerce-msa との対照: 同じ — 注文を NOT_PROCESSED で先に保存する(決済の行ではなく注文の行) | purchase.py<br>test_purchase_gateway_down_then_reconciled | domain-analysis: processes.md P1 | 採用 |
+| PUR-02 | cross | state | 決済ゲートウェイが承認したら、決済を completed にし、同じ DB トランザクションの中で所有権(acquisition_type=purchase、transaction_id=その決済)を作る<br>※ 2026-12-26 設計者の判断: 現在の動作のまま採用。ecommerce-msa との対照: 異なる — サーガ · アウトボックスで複数のサービスにまたがって処理する | purchase.py<br>test_purchase_grants_entitlement | domain-analysis: processes.md P1 | 採用 |
+| PUR-03 | local | state | ゲートウェイが拒否したら決済を failed にし、所有権は作らない<br>※ 2026-12-26 設計者の判断: 現在の動作のまま採用。ecommerce-msa との対照: 異なる — 拒否では何も記録しない。注文はそのまま残り、再度決済できる | purchase.py<br>test_purchase_declined_and_validation | domain-analysis: processes.md P1 | 採用 |
+| PUR-04 | cross | invariant | 請求する金額 · 通貨はリクエストからではなく商品(store_items)の価格から取る。リクエストは金額を指定できない<br>※ 2026-12-26 設計者の判断: 現在の動作のまま採用。ecommerce-msa との対照: 同じ — 加えて、PG が報告した金額 · 通貨を注文の金額と照合する | purchase.py<br>player_app.py<br>test_purchase_grants_entitlement<br>test_purchase_declined_and_validation | 実装で追加(設計ドキュメントにない) | 採用 |
+| PUR-05 | local | idempotency | 購入には Idempotency-Key ヘッダー(英数字 · _ · - の 8〜64 文字)が必須で、なければ 400<br>※ 2026-12-26 設計者の判断: 現在の動作のまま採用。ecommerce-msa との対照: 異なる — キーは任意。形式が違えば黙って無視する(形式 8〜64 文字は同じ) | player_app.py<br>test_purchase_declined_and_validation | 実装で追加(設計ドキュメントにない) | 採用 |
+| PUR-06 | cross | idempotency | 同じプレイヤーが同じキーで再リクエストすると、すでにある決済の現在の状態を返し、ゲートウェイには再請求しない<br>※ 2026-12-26 設計者の判断: 現在の動作のまま採用。ecommerce-msa との対照: 同じ | purchase.py<br>player_app.py<br>sql/player/003_purchase.sql<br>test_purchase_grants_entitlement | 実装で追加(設計ドキュメントにない) | 採用 |
+| PUR-07 | local | idempotency | 同じキーで別の商品を買おうとすると 422 IDEMPOTENCY_KEY_REUSED<br>※ 2026-12-26 設計者の判断: 現在の動作のまま採用。ecommerce-msa との対照: 異なる — 検査しない。以前の注文をそのまま返す | purchase.py<br>test_purchase_grants_entitlement | 実装で追加(設計ドキュメントにない) | 採用 |
+| PUR-08 | local | invariant | 有効な所有権(取り消されていない)がある商品は購入できない — 409 ALREADY_OWNED<br>※ 2026-12-26 設計者の判断: 現在の動作のまま採用。ecommerce-msa との対照: 該当なし — 同じ商品を何度でも買える(デジタル所有権のドメインにだけある規則) | purchase.py<br>test_purchase_grants_entitlement | 実装で追加(設計ドキュメントにない) | 採用 |
+| PUR-09 | local | invariant | 1 人のプレイヤーが 1 つの商品について持てる有効な所有権は 1 つだけ(DB の部分一意インデックス)<br>※ 2026-12-26 設計者の判断: 現在の動作のまま採用。ecommerce-msa との対照: 該当なし — デジタル所有権のドメインにだけある規則 | sql/player/003_purchase.sql | 実装で追加(設計ドキュメントにない) | 採用 |
+| PUR-10 | cross | idempotency | 1 人のプレイヤーが 1 つの商品について持てる処理中(pending)の決済は 1 つだけ。2 つ目は 409 PURCHASE_IN_PROGRESS<br>※ 2026-12-26 設計者の判断: 現在の動作のまま採用。ecommerce-msa との対照: 異なる — DB の制約はない。アプリが 10 分間、別タブからの試行を拒否する | sql/player/003_purchase.sql<br>purchase.py<br>test_purchase_gateway_down_then_reconciled | 実装で追加(設計ドキュメントにない) | 採用 |
+| PUR-11 | local | authz | 購入 · 決済の照会 · confirm は、ロール PLAYER と数値の User-Id を持つ本人だけができる。それ以外は 403<br>※ 2026-12-26 設計者の判断: 現在の動作のまま採用。ecommerce-msa との対照: 一部同じ — 本人だけができる点は同じ。ID がなければ 401 で、403 は使わない | player_app.py<br>test_purchase_declined_and_validation | 実装で追加(設計ドキュメントにない) | 採用 |
+| PUR-12 | local | authz | status が active でないプレイヤー(登録のない ID を含む)は購入できない — 403 PLAYER_NOT_ACTIVE<br>※ 2026-12-26 設計者の判断: 現在の動作のまま採用。ecommerce-msa との対照: 異なる — 注文サービスでは検査しない。ログイン · ゲートウェイで遮断し、退会の猶予期間中は注文できる | purchase.py<br>test_purchase_declined_and_validation | 実装で追加(設計ドキュメントにない) | 採用 |
+| PUR-13 | local | invariant | この API で買えるのは game と dlc だけ。subscription · currency は 422 ITEM_NOT_SELLABLE_HERE、存在しない商品は 404 ITEM_NOT_FOUND<br>※ 2026-12-26 設計者の判断: 現在の動作のまま採用。ecommerce-msa との対照: 異なる — 商品の種類による制限はない。存在しない商品は在庫不足として 400 | purchase.py<br>test_purchase_declined_and_validation | 実装で追加(設計ドキュメントにない) | 採用 |
+| PUR-14 | cross | failure | ゲートウェイから応答が得られないとき、決済を failed にせず pending のまま残し、202 を返す(請求が成立している可能性があるため)<br>※ 2026-12-26 設計者の判断: 現在の動作のまま採用。ecommerce-msa との対照: 一部同じ — pending のままにする点は同じ。応答は 400 で、拒否と区別できない | purchase.py<br>player_app.py<br>test_purchase_gateway_down_then_reconciled | 実装で追加(設計ドキュメントにない) | 採用 |
+| PUR-15 | cross | failure | confirm は pending の決済をゲートウェイに照会し、承認/拒否が分かれば確定する。ゲートウェイが知らない請求なら同じ請求番号で請求し直す<br>※ 2026-12-26 設計者の判断: 現在の動作のまま採用。ecommerce-msa との対照: 一部同じ — PG への照会は同じ。PG が知らなければ 400 で、再請求はしない | purchase.py<br>test_purchase_gateway_down_then_reconciled | 実装で追加(設計ドキュメントにない) | 採用 |
+| PUR-16 | cross | idempotency | ゲートウェイに渡す請求番号は決済 ID から決まる(tx-<ID>)。再請求しても同じ番号なので、請求は 1 回しか成立しない<br>※ 2026-12-26 設計者の判断: 現在の動作のまま採用。ecommerce-msa との対照: 一部同じ — PortOne V1 だけが決定的。PayPal には注文への参照がない | purchase.py<br>payment_sandbox.py<br>test_purchase_grants_entitlement<br>test_purchase_gateway_down_then_reconciled | 実装で追加(設計ドキュメントにない) | 採用 |
+| PUR-17 | local | idempotency | ゲートウェイの結果の書き込みは決済が pending のときだけ行われる。何度呼ばれても所有権は 1 つしか作られない<br>※ 2026-12-26 設計者の判断: 現在の動作のまま採用。ecommerce-msa との対照: 同じ — 行ロック + 状態の再確認 | purchase.py<br>test_purchase_gateway_down_then_reconciled | 実装で追加(設計ドキュメントにない) | 採用 |
+| PUR-18 | cross | failure | 決済が承認されたのに、その間に同じ商品の有効な所有権ができていた場合、決済は pending のまま残し、エラーログを出す(自動では解消しない)<br>※ テストなし。根拠はコードと RUNBOOK「二重所有」 / 2026-12-26 設計者の判断: 現在の動作のまま採用。ecommerce-msa との対照: 一部同じ — 取消済み · 決済済みの注文への決済は拒否 + 警報 + 手動返金。在庫不足は自動返金 | purchase.py<br>sql/player/003_purchase.sql<br>RUNBOOK.md | 実装で追加(設計ドキュメントにない) | 採用 |
+| PUR-19 | local | failure | confirm のときゲートウェイに到達できなければ 503 を返し、決済の状態を変えない<br>※ 2026-12-26 設計者の判断: 現在の動作のまま採用。ecommerce-msa との対照: 一部同じ — 状態を変えない点は同じ。応答は 400 | purchase.py<br>player_app.py<br>test_purchase_gateway_down_then_reconciled | 実装で追加(設計ドキュメントにない) | 採用 |
+| PUR-20 | local | state | reconcile は、作成から一定時間(既定 120 秒)以上 pending の決済を古い順に最大 100 件 confirm する。ゲートウェイに到達できないものは pending と数える<br>※ 2026-12-26 設計者の判断: 現在の動作のまま採用。ecommerce-msa との対照: 異なる — PG に照会して整理するジョブはない。振込の期限切れの取消と、警報だけの監視がある | purchase.py<br>test_purchase_gateway_down_then_reconciled | 実装で追加(設計ドキュメントにない) | 採用 |
+| PUR-21 | local | exposure | 他人の決済を照会 · confirm しようとすると、403 ではなく 404(存在しない)と答える<br>※ 2026-12-26 設計者の判断: 現在の動作のまま採用。ecommerce-msa との対照: 一部同じ — 照会は 404。決済 · 取消 · 返金は 400 | player_app.py<br>test_purchase_grants_entitlement | 実装で追加(設計ドキュメントにない) | 採用 |
+| PUR-22 | local | state | 決済の状態と HTTP の応答コードが対応する: completed=201 · failed=402 · pending=202<br>※ 2026-12-26 設計者の判断: 現在の動作のまま採用。ecommerce-msa との対照: 異なる — 200 / 400。202 · 409 は使わない | player_app.py<br>test_purchase_grants_entitlement<br>test_purchase_declined_and_validation<br>test_purchase_gateway_down_then_reconciled | 実装で追加(設計ドキュメントにない) | 採用 |
 
 ## 返金(6 件)
 
 | id | tier | kind | 規則 | 根拠 | 出どころ | 確認 |
 |---|---|---|---|---|---|---|
-| REF-01 | local | authz | 返金できるのは CS · ADMIN ロールだけで、数値の User-Id(社員番号)が必要。ロールがなければ 403、社員番号がなければ 400 | player_app.py<br>test_refund_revokes_without_deleting | 実装で追加(設計ドキュメントにない) | 未確認 |
-| REF-02 | local | invariant | 返金には理由(10〜500 文字)が必須 | player_app.py<br>test_refund_revokes_without_deleting | 実装で追加(設計ドキュメントにない) | 未確認 |
-| REF-03 | local | state | 返金できるのは completed の決済だけ。それ以外は 409 NOT_REFUNDABLE、存在しない決済は 404 | purchase.py | 実装で追加(設計ドキュメントにない) | 未確認 |
-| REF-04 | cross | state | 返金では決済を refunded にし、所有権の行は削除せず revoked_at を埋める(1 つの DB トランザクションで) | purchase.py<br>sql/player_service_role.sql<br>test_refund_revokes_without_deleting | domain-analysis: processes.md P1 | 未確認 |
-| REF-05 | cross | failure | 先にゲートウェイで返金し、成功したあとで DB を書き換える。ゲートウェイで返金できなければ 503 を返し、DB は変えない | purchase.py<br>test_refund_revokes_without_deleting | 実装で追加(設計ドキュメントにない) | 未確認 |
-| REF-06 | cross | invariant | プレイヤーのライブラリ(player_library ビュー)は有効な所有権だけからなる。返金された商品はライブラリから消える | sql/player/003_purchase.sql | 実装で追加(設計ドキュメントにない) | 未確認 |
+| REF-01 | local | authz | 返金できるのは CS · ADMIN ロールだけで、数値の User-Id(社員番号)が必要。ロールがなければ 403、社員番号がなければ 400<br>※ 2026-12-26 設計者の判断: 現在の動作のまま採用。ecommerce-msa との対照: 異なる — 顧客も自分の注文を返金できる(発送前)。処理者の ID は記録しない | player_app.py<br>test_refund_revokes_without_deleting | 実装で追加(設計ドキュメントにない) | 採用 |
+| REF-02 | local | invariant | 返金には理由(10〜500 文字)が必須<br>※ 2026-12-26 設計者の判断: 現在の動作のまま採用。ecommerce-msa との対照: 異なる — 理由は任意。200 文字に切って保存する | player_app.py<br>test_refund_revokes_without_deleting | 実装で追加(設計ドキュメントにない) | 採用 |
+| REF-03 | local | state | 返金できるのは completed の決済だけ。それ以外は 409 NOT_REFUNDABLE、存在しない決済は 404<br>※ 2026-12-26 設計者の判断: 現在の動作のまま採用。ecommerce-msa との対照: 一部同じ — 決済済みの状態だけ返金できる点は同じ。それ以外は 400、全額返金済みへの再要求は 200 | purchase.py | 実装で追加(設計ドキュメントにない) | 採用 |
+| REF-04 | cross | state | 返金では決済を refunded にし、所有権の行は削除せず revoked_at を埋める(1 つの DB トランザクションで)<br>※ 2026-12-26 設計者の判断: 現在の動作のまま採用。ecommerce-msa との対照: 同じ — 返金の行を追加し、注文に返金額 · 日時を記録する | purchase.py<br>sql/player_service_role.sql<br>test_refund_revokes_without_deleting | domain-analysis: processes.md P1 | 採用 |
+| REF-05 | cross | failure | 先にゲートウェイで返金し、成功したあとで DB を書き換える。ゲートウェイで返金できなければ 503 を返し、DB は変えない<br>※ 2026-12-26 設計者の判断: 現在の動作のまま採用。ecommerce-msa との対照: 同じ — 順序は同じ。失敗時の応答は 400 | purchase.py<br>test_refund_revokes_without_deleting | 実装で追加(設計ドキュメントにない) | 採用 |
+| REF-06 | cross | invariant | プレイヤーのライブラリ(player_library ビュー)は有効な所有権だけからなる。返金された商品はライブラリから消える<br>※ 2026-12-26 設計者の判断: 現在の動作のまま採用。ecommerce-msa との対照: 該当なし — デジタル所有権のドメインにだけある規則 | sql/player/003_purchase.sql | 実装で追加(設計ドキュメントにない) | 採用 |
 
 ## スキーマの制約(7 件)
 
