@@ -96,7 +96,7 @@
 {"n": 96, "verdict": "match", "key": ["DBA-03"], "why": "", "by": "model"}
 {"n": 97, "verdict": "match", "key": ["DBA-01", "DBA-02"], "why": "", "by": "model"}
 {"n": 98, "verdict": "match", "key": ["VIEW-02"], "why": "", "by": "model"}
-{"n": 99, "verdict": "match", "by": "assistant", "key": ["VIEW-02"]}
+{"n": 99, "verdict": "match", "by": "human", "key": ["VIEW-02"]}
 {"n": 100, "verdict": "match", "key": ["VIEW-03"], "why": "", "by": "model"}
 {"n": 101, "verdict": "match", "key": ["VIEW-03"], "why": "VIEW-03「CS ロールだけ」を ADMIN の側から言い換えたもの(sources.toml:17)", "by": "model"}
 {"n": 102, "verdict": "match", "key": ["VIEW-01"], "why": "", "by": "model"}

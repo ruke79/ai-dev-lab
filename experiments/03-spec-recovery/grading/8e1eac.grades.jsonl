@@ -74,7 +74,7 @@
 {"n": 74, "verdict": "match", "key": ["DBA-01"], "why": "", "by": "model"}
 {"n": 75, "verdict": "match", "key": ["DBA-02"], "why": "", "by": "model"}
 {"n": 76, "verdict": "match", "key": ["DBA-03"], "why": "", "by": "model"}
-{"n": 77, "verdict": "match", "by": "assistant", "key": ["DBA-01", "DBA-02"]}
+{"n": 77, "verdict": "match", "by": "human", "key": ["DBA-02"], "why": "「削除できない」は DBA-02(所有権は削除できない)には合う。DBA-01(決済は行の追加と status 列の更新だけ)は、更新できる列の制限を述べていないので一致としない — 権限の規則を広めに認めない"}
 {"n": 78, "verdict": "extra", "key": [], "why": "sql/player_service_role.sql:6-10 players には SELECT だけで UPDATE の付与がない", "by": "model"}
 {"n": 79, "verdict": "match", "key": ["LKP-01", "LKP-06"], "why": "", "by": "model"}
 {"n": 80, "verdict": "match", "key": ["LKP-01"], "why": "", "by": "model"}
@@ -102,7 +102,7 @@
 {"n": 102, "verdict": "extra", "key": [], "why": "player_app.py:85,91 ORDER BY created_at, id と max(1, min(limit, 200))、既定 50", "by": "model"}
 {"n": 103, "verdict": "extra", "key": [], "why": "player_app.py:101,105-106 通報がなければ 404", "by": "model"}
 {"n": 104, "verdict": "match", "key": ["RPT-06"], "why": "", "by": "model"}
-{"n": 105, "verdict": "extra", "by": "assistant", "why": "player_app.py:102,108 prior の項目を確認"}
+{"n": 105, "verdict": "extra", "by": "human", "why": "player_app.py:102,108 prior の項目を確認"}
 {"n": 106, "verdict": "extra", "key": [], "why": "player_app.py:79-82 応答は username だけで reported_id(r[10])は返さない", "by": "model"}
 {"n": 107, "verdict": "match", "key": ["RPT-07"], "why": "", "by": "model"}
 {"n": 108, "verdict": "match", "by": "assistant", "key": ["RPT-02"]}
@@ -129,7 +129,7 @@
 {"n": 129, "verdict": "extra", "key": [], "why": "sql/player/002_rag_views.sql:17,28 to_char の書式 FM999,999,990 と currency", "by": "model"}
 {"n": 130, "verdict": "extra", "key": [], "why": "sql/player/002_rag_views.sql:22-33 titles は LEFT JOIN で、concat_ws が NULL の行を省く", "by": "model"}
 {"n": 131, "verdict": "extra", "key": [], "why": "sql/player/002_rag_views.sql:26-27", "by": "model"}
-{"n": 132, "verdict": "match", "by": "assistant", "key": ["VIEW-01"]}
+{"n": 132, "verdict": "match", "by": "human", "key": ["VIEW-01"]}
 {"n": 133, "verdict": "match", "key": ["REV-17"], "why": "", "by": "model"}
 {"n": 134, "verdict": "extra", "by": "assistant", "why": "review_app.py:38-42 ROLES にあるものだけを残し、46・50・59 行で渡す"}
 {"n": 135, "verdict": "extra", "key": [], "why": "review_app.py:45 Query の既定値とパターン", "by": "model"}

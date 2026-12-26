@@ -138,7 +138,7 @@
 {"n": 138, "verdict": "match", "key": ["REF-01"], "why": "", "by": "model"}
 {"n": 139, "verdict": "match", "key": ["REF-01"], "why": "", "by": "model"}
 {"n": 140, "verdict": "match", "key": ["REF-02"], "why": "", "by": "model"}
-{"n": 141, "verdict": "match", "by": "assistant", "key": ["REF-03"]}
+{"n": 141, "verdict": "match", "by": "human", "key": ["REF-03"]}
 {"n": 142, "verdict": "match", "key": ["REF-03"], "why": "", "by": "model"}
 {"n": 143, "verdict": "match", "key": ["REF-04", "REF-05"], "why": "", "by": "model"}
 {"n": 144, "verdict": "match", "key": ["REF-04"], "why": "", "by": "model"}

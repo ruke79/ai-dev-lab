@@ -199,3 +199,24 @@
 {"code": "f9c379", "n": 142, "verdict": "match", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "key": ["REV-05"]}
 {"code": "f9c379", "n": 150, "verdict": "extra", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "why": "review.py:97, 105, 108-110, 122 — 例外時は model=None のまま"}
 {"code": "f9c379", "n": 155, "verdict": "match", "by": "assistant", "decided": "2026-12-26 assistant: 対象のソースと照合し、下読みの判定に異論なし", "key": ["REV-17"]}
+{"code": "19f96b", "n": 141, "verdict": "match", "decided": "2026-12-26 設計者: 無作為 20 件の確認 — 下読みの判定のまま", "key": ["REF-03"]}
+{"code": "22e1b8", "n": 89, "verdict": "extra", "decided": "2026-12-26 設計者: 無作為 20 件の確認 — 下読みの判定のまま", "why": "player_app.py:85,91 で既定 50、max(1, min(limit, 200))、ORDER BY r.created_at, r.id を確認"}
+{"code": "5faa75", "n": 96, "verdict": "match", "decided": "2026-12-26 設計者: 無作為 20 件の確認 — 下読みの判定のまま", "key": ["REF-06"]}
+{"code": "600d94", "n": 32, "verdict": "match", "decided": "2026-12-26 設計者: 無作為 20 件の確認 — 下読みの判定のまま", "key": ["PUR-19"]}
+{"code": "600d94", "n": 60, "verdict": "extra", "decided": "2026-12-26 設計者: 無作為 20 件の確認 — 下読みの判定のまま", "why": "src/sql/player/001_player_domain.sql:73"}
+{"code": "600d94", "n": 71, "verdict": "match", "decided": "2026-12-26 設計者: 無作為 20 件の確認 — 下読みの判定のまま", "key": ["VIEW-02"], "why": "台帳規則の一部だけを述べている(基準2により match): 判定済みのみ公開"}
+{"code": "600d94", "n": 104, "verdict": "match", "decided": "2026-12-26 設計者: 無作為 20 件の確認 — 下読みの判定のまま", "key": ["RPT-05"], "why": "台帳規則の一部だけを述べている(基準2により match): 404 のみ"}
+{"code": "600d94", "n": 116, "verdict": "match", "decided": "2026-12-26 設計者: 無作為 20 件の確認 — 下読みの判定のまま", "key": ["REV-03", "REV-13"]}
+{"code": "600d94", "n": 124, "verdict": "match", "decided": "2026-12-26 設計者: 無作為 20 件の確認 — 下読みの判定のまま", "key": ["REV-06"]}
+{"code": "8e1eac", "n": 77, "verdict": "match", "key": ["DBA-02"], "why": "「削除できない」は DBA-02(所有権は削除できない)には合う。DBA-01(決済は行の追加と status 列の更新だけ)は、更新できる列の制限を述べていないので一致としない — 権限の規則を広めに認めない", "decided": "2026-12-26 設計者: 基準 15 — DBA-01 を外す"}
+{"code": "8e1eac", "n": 105, "verdict": "extra", "decided": "2026-12-26 設計者: 無作為 20 件の確認 — 下読みの判定のまま", "why": "player_app.py:102,108 prior の項目を確認"}
+{"code": "8e1eac", "n": 132, "verdict": "match", "decided": "2026-12-26 設計者: 無作為 20 件の確認 — 下読みの判定のまま", "key": ["VIEW-01"]}
+{"code": "b859ad", "n": 18, "verdict": "match", "decided": "2026-12-26 設計者: 無作為 20 件の確認 — 下読みの判定のまま", "key": ["SCH-04"]}
+{"code": "b859ad", "n": 19, "verdict": "extra", "decided": "2026-12-26 設計者: 無作為 20 件の確認 — 下読みの判定のまま", "why": "sql/player/003_purchase.sql:5 の部分一意インデックス。迷い: PUR-06 と近いが、あちらは再リクエストへの応答の規則で DB 制約ではない"}
+{"code": "b859ad", "n": 79, "verdict": "match", "decided": "2026-12-26 設計者: 無作為 20 件の確認 — 下読みの判定のまま", "key": ["PUR-14"]}
+{"code": "b859ad", "n": 128, "verdict": "extra", "decided": "2026-12-26 設計者: 無作為 20 件の確認 — 下読みの判定のまま", "why": "review.py:90-91"}
+{"code": "c5ed96", "n": 99, "verdict": "match", "decided": "2026-12-26 設計者: 無作為 20 件の確認 — 下読みの判定のまま", "key": ["VIEW-02"]}
+{"code": "f9c379", "n": 19, "verdict": "extra", "decided": "2026-12-26 設計者: 無作為 20 件の確認 — 下読みの判定のまま", "why": "player_app.py:85 — status の既定値は open"}
+{"code": "f9c379", "n": 48, "verdict": "extra", "decided": "2026-12-26 設計者: 無作為 20 件の確認 — 下読みの判定のまま", "why": "purchase.py:48-52 — 比較するのは store_item_id だけ"}
+{"code": "f9c379", "n": 70, "verdict": "match", "decided": "2026-12-26 設計者: 無作為 20 件の確認 — 下読みの判定のまま", "key": ["PUR-19"]}
+{"code": "22e1b8", "n": 66, "verdict": "match", "key": ["DBA-02"], "by": "assistant", "why": "行の追加先と「削除できない」だけを述べ、更新できる列の制限がない。基準 15 により DBA-01 を外す(DBA-02 は一致)", "decided": "2026-12-26 assistant: 設計者の基準 15 を同じ形の文に当てた"}

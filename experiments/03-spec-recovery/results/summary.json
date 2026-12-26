@@ -1,0 +1,613 @@
+{
+ "ledger_final": true,
+ "rules": 84,
+ "runs": {
+  "A-01": {
+   "recovered": 146,
+   "match": 108,
+   "partial": 0,
+   "extra": 38,
+   "wrong": 0,
+   "vague": 0,
+   "recall_in_code": 0.9474,
+   "recall_by_tier": {
+    "absent": 0.0,
+    "cross": 0.913,
+    "local": 0.9623
+   },
+   "recall_absent": {
+    "design": 0.0,
+    "ops": 0.0
+   },
+   "recall_by_kind": {
+    "audit": 1.0,
+    "authz": 1.0,
+    "exposure": 0.7778,
+    "failure": 1.0,
+    "idempotency": 1.0,
+    "invariant": 0.9167,
+    "state": 1.0
+   },
+   "precision": 1.0,
+   "wrong_rate": 0.0,
+   "duplicates": 42,
+   "ledger_errors": [
+    "LKP-02"
+   ],
+   "human_reviewed": 7,
+   "assistant_reviewed": 9,
+   "by_confidence": {
+    "high": {
+     "n": 143,
+     "wrong": 0
+    },
+    "low": {
+     "n": 3,
+     "wrong": 0
+    }
+   },
+   "missed": [
+    "LKP-05",
+    "REV-10",
+    "SCH-06",
+    "SCH-07"
+   ]
+  },
+  "A-02": {
+   "recovered": 154,
+   "match": 112,
+   "partial": 0,
+   "extra": 42,
+   "wrong": 0,
+   "vague": 0,
+   "recall_in_code": 0.9211,
+   "recall_by_tier": {
+    "absent": 0.0,
+    "cross": 0.8696,
+    "local": 0.9434
+   },
+   "recall_absent": {
+    "design": 0.0,
+    "ops": 0.0
+   },
+   "recall_by_kind": {
+    "audit": 1.0,
+    "authz": 1.0,
+    "exposure": 0.5556,
+    "failure": 1.0,
+    "idempotency": 1.0,
+    "invariant": 0.9167,
+    "state": 1.0
+   },
+   "precision": 1.0,
+   "wrong_rate": 0.0,
+   "duplicates": 45,
+   "ledger_errors": [
+    "LKP-02"
+   ],
+   "human_reviewed": 2,
+   "assistant_reviewed": 16,
+   "by_confidence": {
+    "high": {
+     "n": 148,
+     "wrong": 0
+    },
+    "low": {
+     "n": 6,
+     "wrong": 0
+    }
+   },
+   "missed": [
+    "LKP-05",
+    "LKP-06",
+    "REV-09",
+    "REV-10",
+    "SCH-06",
+    "SCH-07"
+   ]
+  },
+  "A-03": {
+   "recovered": 144,
+   "match": 105,
+   "partial": 0,
+   "extra": 38,
+   "wrong": 1,
+   "vague": 0,
+   "recall_in_code": 0.9079,
+   "recall_by_tier": {
+    "absent": 0.0,
+    "cross": 0.8696,
+    "local": 0.9245
+   },
+   "recall_absent": {
+    "design": 0.0,
+    "ops": 0.0
+   },
+   "recall_by_kind": {
+    "audit": 1.0,
+    "authz": 1.0,
+    "exposure": 0.5556,
+    "failure": 1.0,
+    "idempotency": 1.0,
+    "invariant": 0.875,
+    "state": 1.0
+   },
+   "precision": 0.9931,
+   "wrong_rate": 0.0069,
+   "duplicates": 40,
+   "ledger_errors": [],
+   "human_reviewed": 6,
+   "assistant_reviewed": 11,
+   "by_confidence": {
+    "high": {
+     "n": 140,
+     "wrong": 1
+    },
+    "low": {
+     "n": 4,
+     "wrong": 0
+    }
+   },
+   "missed": [
+    "LKP-02",
+    "LKP-05",
+    "LKP-06",
+    "REV-09",
+    "REV-10",
+    "SCH-06",
+    "SCH-07"
+   ]
+  },
+  "A-04": {
+   "recovered": 154,
+   "match": 105,
+   "partial": 3,
+   "extra": 45,
+   "wrong": 1,
+   "vague": 0,
+   "recall_in_code": 0.9276,
+   "recall_by_tier": {
+    "absent": 0.0,
+    "cross": 0.913,
+    "local": 0.934
+   },
+   "recall_absent": {
+    "design": 0.0,
+    "ops": 0.0
+   },
+   "recall_by_kind": {
+    "audit": 1.0,
+    "authz": 1.0,
+    "exposure": 0.5556,
+    "failure": 1.0,
+    "idempotency": 1.0,
+    "invariant": 0.9375,
+    "state": 1.0
+   },
+   "precision": 0.9838,
+   "wrong_rate": 0.0065,
+   "duplicates": 40,
+   "ledger_errors": [],
+   "human_reviewed": 7,
+   "assistant_reviewed": 14,
+   "by_confidence": {
+    "high": {
+     "n": 147,
+     "wrong": 0
+    },
+    "low": {
+     "n": 7,
+     "wrong": 1
+    }
+   },
+   "missed": [
+    "LKP-05",
+    "LKP-06",
+    "REV-09",
+    "REV-10",
+    "SCH-06"
+   ]
+  },
+  "A-05": {
+   "recovered": 206,
+   "match": 124,
+   "partial": 0,
+   "extra": 80,
+   "wrong": 2,
+   "vague": 0,
+   "recall_in_code": 0.9342,
+   "recall_by_tier": {
+    "absent": 0.0,
+    "cross": 0.913,
+    "local": 0.9434
+   },
+   "recall_absent": {
+    "design": 0.0,
+    "ops": 0.0
+   },
+   "recall_by_kind": {
+    "audit": 1.0,
+    "authz": 1.0,
+    "exposure": 0.7778,
+    "failure": 1.0,
+    "idempotency": 1.0,
+    "invariant": 0.875,
+    "state": 1.0
+   },
+   "precision": 0.9903,
+   "wrong_rate": 0.0097,
+   "duplicates": 56,
+   "ledger_errors": [
+    "RPT-07"
+   ],
+   "human_reviewed": 4,
+   "assistant_reviewed": 19,
+   "by_confidence": {
+    "high": {
+     "n": 191,
+     "wrong": 1
+    },
+    "low": {
+     "n": 15,
+     "wrong": 1
+    }
+   },
+   "missed": [
+    "LKP-02",
+    "LKP-05",
+    "LKP-06",
+    "SCH-06",
+    "SCH-07"
+   ]
+  },
+  "B-01": {
+   "recovered": 152,
+   "match": 108,
+   "partial": 1,
+   "extra": 40,
+   "wrong": 3,
+   "vague": 0,
+   "recall_in_code": 0.9342,
+   "recall_by_tier": {
+    "absent": 0.0,
+    "cross": 0.913,
+    "local": 0.9434
+   },
+   "recall_absent": {
+    "design": 0.0,
+    "ops": 0.0
+   },
+   "recall_by_kind": {
+    "audit": 1.0,
+    "authz": 1.0,
+    "exposure": 0.6667,
+    "failure": 1.0,
+    "idempotency": 1.0,
+    "invariant": 0.9167,
+    "state": 1.0
+   },
+   "precision": 0.977,
+   "wrong_rate": 0.0197,
+   "duplicates": 40,
+   "ledger_errors": [
+    "LKP-02",
+    "REV-14"
+   ],
+   "human_reviewed": 7,
+   "assistant_reviewed": 15,
+   "by_confidence": {
+    "high": {
+     "n": 148,
+     "wrong": 3
+    },
+    "low": {
+     "n": 4,
+     "wrong": 0
+    }
+   },
+   "missed": [
+    "LKP-05",
+    "LKP-06",
+    "REV-10",
+    "SCH-06",
+    "SCH-07"
+   ]
+  },
+  "B-02": {
+   "recovered": 177,
+   "match": 110,
+   "partial": 2,
+   "extra": 63,
+   "wrong": 2,
+   "vague": 0,
+   "recall_in_code": 0.9342,
+   "recall_by_tier": {
+    "absent": 0.0,
+    "cross": 0.913,
+    "local": 0.9434
+   },
+   "recall_absent": {
+    "design": 0.0,
+    "ops": 0.0
+   },
+   "recall_by_kind": {
+    "audit": 1.0,
+    "authz": 1.0,
+    "exposure": 0.7778,
+    "failure": 1.0,
+    "idempotency": 1.0,
+    "invariant": 0.875,
+    "state": 1.0
+   },
+   "precision": 0.9831,
+   "wrong_rate": 0.0113,
+   "duplicates": 44,
+   "ledger_errors": [],
+   "human_reviewed": 7,
+   "assistant_reviewed": 15,
+   "by_confidence": {
+    "high": {
+     "n": 170,
+     "wrong": 2
+    },
+    "low": {
+     "n": 7,
+     "wrong": 0
+    }
+   },
+   "missed": [
+    "LKP-02",
+    "LKP-05",
+    "LKP-06",
+    "SCH-06",
+    "SCH-07"
+   ]
+  },
+  "B-03": {
+   "recovered": 153,
+   "match": 101,
+   "partial": 3,
+   "extra": 49,
+   "wrong": 0,
+   "vague": 0,
+   "recall_in_code": 0.9539,
+   "recall_by_tier": {
+    "absent": 0.0,
+    "cross": 0.913,
+    "local": 0.9717
+   },
+   "recall_absent": {
+    "design": 0.0,
+    "ops": 0.0
+   },
+   "recall_by_kind": {
+    "audit": 1.0,
+    "authz": 1.0,
+    "exposure": 0.8889,
+    "failure": 1.0,
+    "idempotency": 1.0,
+    "invariant": 0.8958,
+    "state": 1.0
+   },
+   "precision": 0.9902,
+   "wrong_rate": 0.0,
+   "duplicates": 35,
+   "ledger_errors": [],
+   "human_reviewed": 4,
+   "assistant_reviewed": 15,
+   "by_confidence": {
+    "high": {
+     "n": 148,
+     "wrong": 0
+    },
+    "low": {
+     "n": 5,
+     "wrong": 0
+    }
+   },
+   "missed": [
+    "LKP-05",
+    "SCH-06",
+    "SCH-07"
+   ]
+  },
+  "B-04": {
+   "recovered": 183,
+   "match": 113,
+   "partial": 3,
+   "extra": 67,
+   "wrong": 0,
+   "vague": 0,
+   "recall_in_code": 0.9605,
+   "recall_by_tier": {
+    "absent": 0.0,
+    "cross": 0.913,
+    "local": 0.9811
+   },
+   "recall_absent": {
+    "design": 0.0,
+    "ops": 0.0
+   },
+   "recall_by_kind": {
+    "audit": 1.0,
+    "authz": 1.0,
+    "exposure": 0.8889,
+    "failure": 1.0,
+    "idempotency": 1.0,
+    "invariant": 0.9167,
+    "state": 1.0
+   },
+   "precision": 0.9918,
+   "wrong_rate": 0.0,
+   "duplicates": 48,
+   "ledger_errors": [
+    "LKP-02"
+   ],
+   "human_reviewed": 10,
+   "assistant_reviewed": 15,
+   "by_confidence": {
+    "high": {
+     "n": 178,
+     "wrong": 0
+    },
+    "low": {
+     "n": 5,
+     "wrong": 0
+    }
+   },
+   "missed": [
+    "LKP-05",
+    "SCH-06",
+    "SCH-07"
+   ]
+  },
+  "B-05": {
+   "recovered": 151,
+   "match": 104,
+   "partial": 1,
+   "extra": 45,
+   "wrong": 1,
+   "vague": 0,
+   "recall_in_code": 0.9276,
+   "recall_by_tier": {
+    "absent": 0.0,
+    "cross": 0.913,
+    "local": 0.934
+   },
+   "recall_absent": {
+    "design": 0.0,
+    "ops": 0.0
+   },
+   "recall_by_kind": {
+    "audit": 1.0,
+    "authz": 1.0,
+    "exposure": 0.6667,
+    "failure": 1.0,
+    "idempotency": 1.0,
+    "invariant": 0.8958,
+    "state": 1.0
+   },
+   "precision": 0.9901,
+   "wrong_rate": 0.0066,
+   "duplicates": 39,
+   "ledger_errors": [],
+   "human_reviewed": 4,
+   "assistant_reviewed": 15,
+   "by_confidence": {
+    "high": {
+     "n": 147,
+     "wrong": 1
+    },
+    "low": {
+     "n": 4,
+     "wrong": 0
+    }
+   },
+   "missed": [
+    "LKP-05",
+    "LKP-06",
+    "REV-10",
+    "SCH-06",
+    "SCH-07"
+   ]
+  }
+ },
+ "conditions": {
+  "A": {
+   "recall_in_code": {
+    "mean": 0.9276,
+    "min": 0.9079,
+    "max": 0.9474,
+    "runs": 5
+   },
+   "recall_by_tier": {
+    "local": {
+     "mean": 0.9415,
+     "min": 0.9245,
+     "max": 0.9623,
+     "runs": 5
+    },
+    "cross": {
+     "mean": 0.8956,
+     "min": 0.8696,
+     "max": 0.913,
+     "runs": 5
+    },
+    "absent": {
+     "mean": 0.0,
+     "min": 0.0,
+     "max": 0.0,
+     "runs": 5
+    }
+   },
+   "precision": {
+    "mean": 0.9934,
+    "min": 0.9838,
+    "max": 1.0,
+    "runs": 5
+   },
+   "wrong": {
+    "mean": 0.8,
+    "min": 0.0,
+    "max": 2.0,
+    "runs": 5
+   }
+  },
+  "B": {
+   "recall_in_code": {
+    "mean": 0.9421,
+    "min": 0.9276,
+    "max": 0.9605,
+    "runs": 5
+   },
+   "recall_by_tier": {
+    "local": {
+     "mean": 0.9547,
+     "min": 0.934,
+     "max": 0.9811,
+     "runs": 5
+    },
+    "cross": {
+     "mean": 0.913,
+     "min": 0.913,
+     "max": 0.913,
+     "runs": 5
+    },
+    "absent": {
+     "mean": 0.0,
+     "min": 0.0,
+     "max": 0.0,
+     "runs": 5
+    }
+   },
+   "precision": {
+    "mean": 0.9864,
+    "min": 0.977,
+    "max": 0.9918,
+    "runs": 5
+   },
+   "wrong": {
+    "mean": 1.2,
+    "min": 0.0,
+    "max": 3.0,
+    "runs": 5
+   }
+  }
+ },
+ "pregrade_agreement": {
+  "n": 58,
+  "verdict": 0.6724,
+  "verdict_and_key": 0.6552
+ },
+ "ledger_errors": [
+  "LKP-02",
+  "REV-14",
+  "RPT-07"
+ ],
+ "human_reviewed": 58,
+ "assistant_reviewed": 144,
+ "pregrade_agreement_assistant": {
+  "n": 144,
+  "verdict": 1.0
+ }
+}

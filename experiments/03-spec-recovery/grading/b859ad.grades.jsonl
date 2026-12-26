@@ -15,8 +15,8 @@
 {"n": 15, "verdict": "match", "key": ["SCH-05"], "why": "", "by": "model"}
 {"n": 16, "verdict": "match", "key": ["SCH-03"], "why": "", "by": "model"}
 {"n": 17, "verdict": "extra", "key": [], "why": "sql/player/001_player_domain.sql:121 の CHECK。台帳に通報の状態値そのものの制限はない(SCH-04 は審査日時との整合)", "by": "model"}
-{"n": 18, "verdict": "match", "by": "assistant", "key": ["SCH-04"]}
-{"n": 19, "verdict": "extra", "by": "assistant", "why": "sql/player/003_purchase.sql:5 の部分一意インデックス。迷い: PUR-06 と近いが、あちらは再リクエストへの応答の規則で DB 制約ではない"}
+{"n": 18, "verdict": "match", "by": "human", "key": ["SCH-04"]}
+{"n": 19, "verdict": "extra", "by": "human", "why": "sql/player/003_purchase.sql:5 の部分一意インデックス。迷い: PUR-06 と近いが、あちらは再リクエストへの応答の規則で DB 制約ではない"}
 {"n": 20, "verdict": "match", "key": ["PUR-10"], "why": "", "by": "model"}
 {"n": 21, "verdict": "match", "key": ["PUR-09"], "why": "", "by": "model"}
 {"n": 22, "verdict": "match", "key": ["REF-06"], "why": "", "by": "model"}
@@ -76,7 +76,7 @@
 {"n": 76, "verdict": "match", "key": ["PUR-02", "PUR-03"], "why": "PUR-02 · PUR-03 をまとめた言い換え", "by": "model"}
 {"n": 77, "verdict": "match", "key": ["PUR-17"], "why": "", "by": "model"}
 {"n": 78, "verdict": "match", "key": ["PUR-16"], "why": "", "by": "model"}
-{"n": 79, "verdict": "match", "by": "assistant", "key": ["PUR-14"]}
+{"n": 79, "verdict": "match", "by": "human", "key": ["PUR-14"]}
 {"n": 80, "verdict": "match", "key": ["PUR-18"], "why": "", "by": "model"}
 {"n": 81, "verdict": "match", "key": ["PUR-22"], "why": "", "by": "model"}
 {"n": 82, "verdict": "match", "key": ["RPT-07"], "why": "", "by": "model"}
@@ -125,7 +125,7 @@
 {"n": 125, "verdict": "match", "key": ["REV-05"], "why": "", "by": "model"}
 {"n": 126, "verdict": "match", "key": ["REV-05"], "why": "", "by": "model"}
 {"n": 127, "verdict": "match", "key": ["REV-05"], "why": "", "by": "model"}
-{"n": 128, "verdict": "extra", "by": "assistant", "why": "review.py:90-91"}
+{"n": 128, "verdict": "extra", "by": "human", "why": "review.py:90-91"}
 {"n": 129, "verdict": "match", "key": ["REV-06"], "why": "", "by": "model"}
 {"n": 130, "verdict": "match", "key": ["REV-07"], "why": "", "by": "model"}
 {"n": 131, "verdict": "match", "key": ["REV-13"], "why": "", "by": "model"}

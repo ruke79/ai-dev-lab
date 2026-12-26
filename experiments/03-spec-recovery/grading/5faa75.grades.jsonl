@@ -93,7 +93,7 @@
 {"n": 93, "verdict": "match", "key": ["SCH-05"], "why": "", "by": "model"}
 {"n": 94, "verdict": "extra", "why": "sql/player/001_player_domain.sql:37-38,50-52,61-62,78-79,85-86,116-118", "by": "model"}
 {"n": 95, "verdict": "match", "key": ["SCH-07"], "why": "", "by": "model"}
-{"n": 96, "verdict": "match", "by": "assistant", "key": ["REF-06"]}
+{"n": 96, "verdict": "match", "by": "human", "key": ["REF-06"]}
 {"n": 97, "verdict": "match", "key": ["DBA-03"], "why": "", "by": "model"}
 {"n": 98, "verdict": "match", "key": ["DBA-01"], "why": "", "by": "model"}
 {"n": 99, "verdict": "match", "key": ["DBA-02"], "why": "", "by": "model"}
