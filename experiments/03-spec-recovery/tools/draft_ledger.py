@@ -112,7 +112,8 @@ add("REV-11", "failure", "local", "LLM が使えなければ事例だけを示�
 add("REV-12", "failure", "local", "player サービスに到達できなければ提案も判定も 503 — 通報を読めなければ何も作らない", [RV, RVA, T["rev5"]])
 add("REV-13", "state", "local", "提案は、作れなかった場合も含めてすべて記録する(PENDING または NO_SUGGESTION)", [RV, SR, T["rev3"]])
 add("REV-14", "state", "cross", "人が判定すると、その通報の最新の未判定の提案を DECIDED にし、判定と措置の両方が提案と一致したかを記録する。それより前の未判定の提案は SUPERSEDED にする", [RV, T["rev1"], T["rev3"]])
-add("REV-15", "failure", "cross", "判定を書き込んだあとで提案の記録の更新に失敗しても、判定は有効なまま(統計の 1 行を失うだけ)", [RV], note="テストなし。根拠はコードだけ")
+add("REV-15", "failure", "cross", "判定を書き込んだあとで提案の記録の更新に失敗しても、判定は有効なまま(統計の 1 行を失うだけ)", [RV, S + "test_decision_stands_when_the_suggestion_record_cannot_be_updated"],
+    note="2026-12-26 にテストを追加して確かめた。そのとき分かったこと: 提案の記録は PENDING のまま残り、統計では判定済みの通報が「未判定の提案」と数えられ続ける")
 add("REV-16", "state", "local", "統計は期間内(1〜365 日、既定 30 日)の提案数 · 提案なし · 未判定 · 判定済みと、一致率(判定と措置の両方) · 判定だけの一致率を返す", [RV, RVA, T["rev1"], T["rev3"]])
 add("REV-17", "authz", "local", "審査アシストの API はすべて CS · ADMIN ロールだけ(403)。判定には数値の User-Id が必要(400)", [RVA, T["rev2"]])
 
@@ -206,6 +207,13 @@ for r in R:
 for r in R:
     if r["id"].startswith("LKP-"):
         memo = "2026-12-26 設計者の判断: 採用" + ("(旧 LKP-05 を分けたもの)" if r["id"] in ("LKP-05", "LKP-07") else "")
+        r["note"] = (r["note"] + " / " + memo) if r.get("note") else memo
+        r["review"] = "採用"
+
+# ---- 2026-12-26 設計者の判断: RAG に公開するビュー(VIEW-01 · 02)と決済ゲートウェイの契約(GW-01〜03)は現在のまま採用する。
+for r in R:
+    if r["id"] in ("VIEW-01", "VIEW-02", "GW-01", "GW-02", "GW-03"):
+        memo = "2026-12-26 設計者の判断: 現在のまま採用"
         r["note"] = (r["note"] + " / " + memo) if r.get("note") else memo
         r["review"] = "採用"
 

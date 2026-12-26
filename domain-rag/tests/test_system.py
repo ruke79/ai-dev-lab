@@ -557,6 +557,30 @@ def test_review_prior_actions_and_no_precedent(review):
     assert (s["status"], s["precedents"], s["warnings"]) == ("NO_SUGGESTION", [], ["NO_PRECEDENT"]) and env.llm.calls == before
 
 
+def test_decision_stands_when_the_suggestion_record_cannot_be_updated(review):
+    """判定は player 側に書き込まれた時点で有効である。その後、提案の記録(review.suggestion)を更新できなくても取り消されない —
+    失うのは一致率の統計の 1 行だけ(experiments/03-spec-recovery の規則 REV-15)。"""
+    env = review
+    assert env.review.post("/api/review/reports/4/suggestion", headers=STAFF).json()["status"] == "PENDING"
+    with env.pool.connection() as c:
+        c.execute("ALTER TABLE review.suggestion RENAME TO suggestion_gone")       # 提案の記録を更新できない状態にする
+        c.commit()
+    r = env.review.post("/api/review/reports/4/decision", headers=STAFF, json={
+        "decision": "dismissed", "resolution": None, "note": "マッチ記録に妨害行為は確認できなかった。"})
+    assert r.status_code == 200
+    assert r.json() == {"reportId": 4, "status": "dismissed", "resolution": None, "agreedWithSuggestion": None}   # 一致したかは分からない
+    assert report4(env)[0] == "dismissed" and report4(env)[3] == 9003                # 判定は書き込まれている
+    with env.pool.connection() as c:
+        c.execute("ALTER TABLE review.suggestion_gone RENAME TO suggestion")
+        c.commit()
+    # 記録は PENDING のまま残る — 統計では「未判定の提案」と数えられる(判定済みの通報なのに)。
+    st = env.review.get("/api/review/stats", headers=STAFF).json()
+    assert (st["suggestions"], st["pending"], st["decided"], st["agreementRate"]) == (1, 1, 0, None)
+    # 同じ通報をもう一度判定することはできない。
+    assert env.review.post("/api/review/reports/4/decision", headers=STAFF, json={
+        "decision": "dismissed", "resolution": None, "note": "二重の判定を試みるテストです。"}).status_code == 409
+
+
 def test_review_upstreams_down_then_back(review):
     env = review
     def suggest():

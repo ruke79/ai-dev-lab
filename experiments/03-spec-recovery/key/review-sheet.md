@@ -91,9 +91,9 @@
 
 | id | tier | kind | 規則 | 根拠 | 出どころ | 確認 |
 |---|---|---|---|---|---|---|
-| VIEW-01 | cross | exposure | 検索用に公開するビューはタイトル · ストア商品 · 通報事例の 3 つで、プレイヤーを特定するもの(名前 · ID · 決済 · フレンド · セーブデータ)を含まない | sql/player/002_rag_views.sql<br>test_views_expose_no_player_identity | 実装で追加(設計ドキュメントにない) | 未確認 |
+| VIEW-01 | cross | exposure | 検索用に公開するビューはタイトル · ストア商品 · 通報事例の 3 つで、プレイヤーを特定するもの(名前 · ID · 決済 · フレンド · セーブデータ)を含まない<br>※ 2026-12-26 設計者の判断: 現在のまま採用 | sql/player/002_rag_views.sql<br>test_views_expose_no_player_identity | 実装で追加(設計ドキュメントにない) | 採用 |
 | VIEW-03 | local | authz | 通報事例のソース(gns-reports)を検索で閲覧できるのは CS ロールだけ。ほかのソースは全員が閲覧できる<br>※ 2026-12-26 設計者の判断: 対象範囲を sources.toml まで広げ、コードにない規則(旧 ABS-06)からここへ移した | sources.toml<br>test_acl_is_enforced_in_sql | 実装で追加(設計ドキュメントにない) | 採用 |
-| VIEW-02 | local | exposure | 通報事例として公開するのは判定済みの通報だけで、通報者 · 被通報者 · 担当者は含めない | sql/player/002_rag_views.sql<br>test_views_expose_no_player_identity | 実装で追加(設計ドキュメントにない) | 未確認 |
+| VIEW-02 | local | exposure | 通報事例として公開するのは判定済みの通報だけで、通報者 · 被通報者 · 担当者は含めない<br>※ 2026-12-26 設計者の判断: 現在のまま採用 | sql/player/002_rag_views.sql<br>test_views_expose_no_player_identity | 実装で追加(設計ドキュメントにない) | 採用 |
 
 ## 通報審査アシスト(17 件)
 
@@ -113,7 +113,7 @@
 | REV-12 | local | failure | player サービスに到達できなければ提案も判定も 503 — 通報を読めなければ何も作らない | review.py<br>review_app.py<br>test_review_upstreams_down_then_back | 実装で追加(設計ドキュメントにない) | 未確認 |
 | REV-13 | local | state | 提案は、作れなかった場合も含めてすべて記録する(PENDING または NO_SUGGESTION) | review.py<br>sql/review/001_review.sql<br>test_review_distrusts_the_model | 実装で追加(設計ドキュメントにない) | 未確認 |
 | REV-14 | cross | state | 人が判定すると、その通報の最新の未判定の提案を DECIDED にし、判定と措置の両方が提案と一致したかを記録する。それより前の未判定の提案は SUPERSEDED にする | review.py<br>test_review_suggestion_then_human_decision<br>test_review_distrusts_the_model | 実装で追加(設計ドキュメントにない) | 未確認 |
-| REV-15 | cross | failure | 判定を書き込んだあとで提案の記録の更新に失敗しても、判定は有効なまま(統計の 1 行を失うだけ)<br>※ テストなし。根拠はコードだけ | review.py | 実装で追加(設計ドキュメントにない) | 未確認 |
+| REV-15 | cross | failure | 判定を書き込んだあとで提案の記録の更新に失敗しても、判定は有効なまま(統計の 1 行を失うだけ)<br>※ 2026-12-26 にテストを追加して確かめた。そのとき分かったこと: 提案の記録は PENDING のまま残り、統計では判定済みの通報が「未判定の提案」と数えられ続ける | review.py<br>test_decision_stands_when_the_suggestion_record_cannot_be_updated | 実装で追加(設計ドキュメントにない) | 未確認 |
 | REV-16 | local | state | 統計は期間内(1〜365 日、既定 30 日)の提案数 · 提案なし · 未判定 · 判定済みと、一致率(判定と措置の両方) · 判定だけの一致率を返す | review.py<br>review_app.py<br>test_review_suggestion_then_human_decision<br>test_review_distrusts_the_model | 実装で追加(設計ドキュメントにない) | 未確認 |
 | REV-17 | local | authz | 審査アシストの API はすべて CS · ADMIN ロールだけ(403)。判定には数値の User-Id が必要(400) | review_app.py<br>test_review_is_staff_only_and_validates | 実装で追加(設計ドキュメントにない) | 未確認 |
 
@@ -121,9 +121,9 @@
 
 | id | tier | kind | 規則 | 根拠 | 出どころ | 確認 |
 |---|---|---|---|---|---|---|
-| GW-01 | local | idempotency | 同じ請求番号の請求は 1 回だけ成立する。2 回目以降は最初の結果を返す | payment_sandbox.py | 実装で追加(設計ドキュメントにない) | 未確認 |
-| GW-02 | local | state | ゲートウェイが知らない請求番号を照会すると 404 | payment_sandbox.py<br>test_purchase_gateway_down_then_reconciled | 実装で追加(設計ドキュメントにない) | 未確認 |
-| GW-03 | local | state | 返金できるのは承認された請求だけ(それ以外は 409)。同じ請求の返金を繰り返しても結果は refunded のまま | payment_sandbox.py | 実装で追加(設計ドキュメントにない) | 未確認 |
+| GW-01 | local | idempotency | 同じ請求番号の請求は 1 回だけ成立する。2 回目以降は最初の結果を返す<br>※ 2026-12-26 設計者の判断: 現在のまま採用 | payment_sandbox.py | 実装で追加(設計ドキュメントにない) | 採用 |
+| GW-02 | local | state | ゲートウェイが知らない請求番号を照会すると 404<br>※ 2026-12-26 設計者の判断: 現在のまま採用 | payment_sandbox.py<br>test_purchase_gateway_down_then_reconciled | 実装で追加(設計ドキュメントにない) | 採用 |
+| GW-03 | local | state | 返金できるのは承認された請求だけ(それ以外は 409)。同じ請求の返金を繰り返しても結果は refunded のまま<br>※ 2026-12-26 設計者の判断: 現在のまま採用 | payment_sandbox.py | 実装で追加(設計ドキュメントにない) | 採用 |
 
 ## コードに現れない規則(設計ドキュメント · 運用手順にだけある)(8 件)
 

@@ -199,7 +199,7 @@ DR_TEST_DB_URL=postgresql://postgres:postgres@localhost:5432/rag_test python -m 
 
 ## 検証状況 (2026-12-24)
 
-- pytest 38 件が成功(単体 12 + 実際の PostgreSQL 16 · pgvector 26)。
+- pytest 39 件が成功(単体 12 + 実際の PostgreSQL 16 · pgvector 27)。
 - 実際の domain-analysis(コミット `2c49cae`)で起動して確認したもの: ドキュメント 23 件(チャンク 180) + ビュー 15 行のインデックス作成、読み取り専用アカウント、CS ロールでのみ通報事例が見えること、
   定型照会(CS のみ · ロールなしでは 403)、プロセスを実際に落として起動し直した復旧(model-serving · LLM · DB · player_app)、
   通報審査画面での提案 → 判定 → その判定が事例としてインデックスされること(Chromium)、
