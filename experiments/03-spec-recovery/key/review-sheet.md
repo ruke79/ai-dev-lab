@@ -67,13 +67,13 @@
 
 | id | tier | kind | 規則 | 根拠 | 出どころ | 確認 |
 |---|---|---|---|---|---|---|
-| RPT-01 | local | authz | 通報の一覧 · 閲覧 · 判定は CS · ADMIN ロールだけ。それ以外は 403 | player_app.py<br>test_review_is_staff_only_and_validates | 実装で追加(設計ドキュメントにない) | 未確認 |
-| RPT-02 | cross | authz | 判定には数値の User-Id(社員番号)が必須で、なければ 400。その番号が reviewed_by に記録される | player_app.py<br>test_review_suggestion_then_human_decision<br>test_review_is_staff_only_and_validates | domain-analysis: processes.md P2 | 未確認 |
-| RPT-03 | local | invariant | 判定は actioned か dismissed。actioned なら措置が必須、dismissed なら措置を付けられない。措置は warning · 7day_suspension · 30day_suspension · permanent_ban のいずれか | player_app.py<br>lookups.py<br>test_review_is_staff_only_and_validates | 実装で追加(設計ドキュメントにない) | 未確認 |
-| RPT-04 | local | invariant | 判定には根拠の文章(10〜2000 文字)が必須 | player_app.py<br>test_review_is_staff_only_and_validates | 実装で追加(設計ドキュメントにない) | 未確認 |
-| RPT-05 | local | idempotency | 判定できるのは未処理(open · reviewing)の通報だけ。判定済みなら 409、存在しなければ 404 — 2 人が同時に判定しても 1 人しか通らない | player_app.py<br>test_review_suggestion_then_human_decision | 実装で追加(設計ドキュメントにない) | 未確認 |
-| RPT-06 | local | exposure | 通報 1 件を取得すると、被通報者がそれ以外に受けた通報(新しい順、最大 50 件)が一緒に返る | player_app.py<br>test_review_prior_actions_and_no_precedent | 実装で追加(設計ドキュメントにない) | 未確認 |
-| RPT-07 | local | audit | 個人データの照会 · 通報の閲覧 · 判定 · 購入 · confirm · 返金は、誰が何をしたかを監査ログ(audit.player)に記録する | player_app.py | 実装で追加(設計ドキュメントにない) | 未確認 |
+| RPT-01 | local | authz | 通報の一覧 · 閲覧 · 判定は CS · ADMIN ロールだけ。それ以外は 403<br>※ 2026-12-26 設計者の判断: 現在のまま採用 | player_app.py<br>test_review_is_staff_only_and_validates | 実装で追加(設計ドキュメントにない) | 採用 |
+| RPT-02 | cross | authz | 判定には数値の User-Id(社員番号)が必須で、なければ 400。その番号が reviewed_by に記録される<br>※ 2026-12-26 設計者の判断: 現在のまま採用 | player_app.py<br>test_review_suggestion_then_human_decision<br>test_review_is_staff_only_and_validates | domain-analysis: processes.md P2 | 採用 |
+| RPT-03 | local | invariant | 判定は actioned か dismissed。actioned なら措置が必須、dismissed なら措置を付けられない。措置は warning · 7day_suspension · 30day_suspension · permanent_ban のいずれか<br>※ 2026-12-26 設計者の判断: 現在のまま採用 | player_app.py<br>lookups.py<br>test_review_is_staff_only_and_validates | 実装で追加(設計ドキュメントにない) | 採用 |
+| RPT-04 | local | invariant | 判定には根拠の文章(10〜2000 文字)が必須<br>※ 2026-12-26 設計者の判断: 現在のまま採用 | player_app.py<br>test_review_is_staff_only_and_validates | 実装で追加(設計ドキュメントにない) | 採用 |
+| RPT-05 | local | idempotency | 判定できるのは未処理(open · reviewing)の通報だけ。判定済みなら 409、存在しなければ 404 — 2 人が同時に判定しても 1 人しか通らない<br>※ 2026-12-26 設計者の判断: 現在のまま採用 | player_app.py<br>test_review_suggestion_then_human_decision | 実装で追加(設計ドキュメントにない) | 採用 |
+| RPT-06 | local | exposure | 通報 1 件を取得すると、被通報者がそれ以外に受けた通報(新しい順、最大 50 件)が一緒に返る<br>※ 2026-12-26 設計者の判断: 現在のまま採用 | player_app.py<br>test_review_prior_actions_and_no_precedent | 実装で追加(設計ドキュメントにない) | 採用 |
+| RPT-07 | local | audit | 個人データの照会 · 通報の閲覧 · 判定 · 購入 · confirm · 返金は、誰が何をしたかを監査ログ(audit.player)に記録する<br>※ 2026-12-26 設計者の判断: 現在のまま採用 | player_app.py | 実装で追加(設計ドキュメントにない) | 採用 |
 
 ## 定型照会(6 件)
 
