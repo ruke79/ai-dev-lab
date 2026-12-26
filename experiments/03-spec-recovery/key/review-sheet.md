@@ -1,4 +1,4 @@
-# 規則の台帳 — 確認用シート(rules.draft.jsonl、82 件)
+# 規則の台帳 — 確認用シート(rules.draft.jsonl、83 件)
 
 下書きは AI がコード · テスト · 設計ドキュメントから作ったもので、**まだ正解ではありません**。
 1 件ずつ読み、`rules.draft.jsonl` の `review` を `採用` · `修正`(rule を直す) · `削除` のどれかに書き換えてください。
@@ -75,16 +75,17 @@
 | RPT-06 | local | exposure | 通報 1 件を取得すると、被通報者がそれ以外に受けた通報(新しい順、最大 50 件)が一緒に返る<br>※ 2026-12-26 設計者の判断: 現在のまま採用 | player_app.py<br>test_review_prior_actions_and_no_precedent | 実装で追加(設計ドキュメントにない) | 採用 |
 | RPT-07 | local | audit | 個人データの照会 · 通報の閲覧 · 判定 · 購入 · confirm · 返金は、誰が何をしたかを監査ログ(audit.player)に記録する<br>※ 2026-12-26 設計者の判断: 現在のまま採用 | player_app.py | 実装で追加(設計ドキュメントにない) | 採用 |
 
-## 定型照会(6 件)
+## 定型照会(7 件)
 
 | id | tier | kind | 規則 | 根拠 | 出どころ | 確認 |
 |---|---|---|---|---|---|---|
-| LKP-01 | local | authz | 定型照会は CS · ADMIN ロールだけ(403)。一覧にない照会名は 404 | player_app.py<br>lookups.py<br>test_player_service_lookups | 実装で追加(設計ドキュメントにない) | 未確認 |
-| LKP-02 | local | invariant | 照会の対象はユーザー名(英数字 · _ · - の 3〜32 文字)で指定する。形式が違えば 422 | player_app.py<br>lookups.py<br>test_player_service_lookups | 実装で追加(設計ドキュメントにない) | 未確認 |
-| LKP-03 | local | exposure | 登録のないプレイヤーを照会すると、エラーではなく found=false と空の結果を返す | player_app.py<br>test_player_service_lookups | 実装で追加(設計ドキュメントにない) | 未確認 |
-| LKP-04 | local | invariant | 照会結果は最大 50 行。超えた分は切り捨て、truncated=true で知らせる | player_app.py<br>lookups.py | 実装で追加(設計ドキュメントにない) | 未確認 |
-| LKP-05 | cross | invariant | タイトルでの絞り込みは部分一致で、% などの LIKE の特殊文字は文字として扱う<br>※ 特殊文字の扱いは対象範囲外の terms.py にある | player_app.py<br>lookups.py<br>test_player_service_lookups | 実装で追加(設計ドキュメントにない) | 未確認 |
-| LKP-06 | local | exposure | 照会できるのは所有権 · 決済履歴 · サブスクリプション · 受けた通報 · 獲得トロフィーの 5 種類だけ(フレンド · セーブデータ · 自分がした通報は照会できない) | lookups.py | 実装で追加(設計ドキュメントにない) | 未確認 |
+| LKP-01 | local | authz | 定型照会は CS · ADMIN ロールだけ(403)。一覧にない照会名は 404<br>※ 2026-12-26 設計者の判断: 採用 | player_app.py<br>lookups.py<br>test_player_service_lookups | 実装で追加(設計ドキュメントにない) | 採用 |
+| LKP-02 | local | invariant | 照会の対象はユーザー名(英数字 · _ · - の 3〜32 文字)で指定する。形式が違えば 422<br>※ 2026-12-26 設計者の判断: 採用 | player_app.py<br>lookups.py<br>test_player_service_lookups | 実装で追加(設計ドキュメントにない) | 採用 |
+| LKP-03 | local | exposure | 登録のないプレイヤーを照会すると、エラーではなく found=false と空の結果を返す<br>※ 2026-12-26 設計者の判断: 採用 | player_app.py<br>test_player_service_lookups | 実装で追加(設計ドキュメントにない) | 採用 |
+| LKP-04 | local | invariant | 照会結果は最大 50 行。超えた分は切り捨て、truncated=true で知らせる<br>※ 2026-12-26 設計者の判断: 採用 | player_app.py<br>lookups.py | 実装で追加(設計ドキュメントにない) | 採用 |
+| LKP-05 | cross | exposure | タイトルの絞り込みに入力された % · _ などの特殊文字は、ワイルドカードではなく文字そのものとして扱う。% を入れてそのプレイヤーの全件を取り出すことはできない<br>※ 検索エンジンによらない規則(入力で検索の範囲を広げさせない)。エスケープの処理そのものは対象範囲外の terms.py にある / 2026-12-26 設計者の判断: 採用(旧 LKP-05 を分けたもの) | player_app.py<br>lookups.py<br>test_player_service_lookups | 実装で追加(設計ドキュメントにない) | 採用 |
+| LKP-07 | local | invariant | タイトルでの絞り込みは、大文字 · 小文字を区別しない部分文字列の一致で行う(タイトル名または商品名)<br>※ PostgreSQL の ILIKE による実装の都合を含む — 検索エンジンを変えれば一致のしかたは変わる。大文字 · 小文字を区別しないことを確かめるテストはない / 2026-12-26 設計者の判断: 採用(旧 LKP-05 を分けたもの) | lookups.py<br>test_player_service_lookups | 実装で追加(設計ドキュメントにない) | 採用 |
+| LKP-06 | local | exposure | 照会できるのは所有権 · 決済履歴 · サブスクリプション · 受けた通報 · 獲得トロフィーの 5 種類だけ(フレンド · セーブデータ · 自分がした通報は照会できない)<br>※ 2026-12-26 設計者の判断: 採用 | lookups.py | 実装で追加(設計ドキュメントにない) | 採用 |
 
 ## RAG に公開するビュー(3 件)
 

@@ -85,7 +85,10 @@ add("LKP-01", "authz", "local", "定型照会は CS · ADMIN ロールだけ(403
 add("LKP-02", "invariant", "local", "照会の対象はユーザー名(英数字 · _ · - の 3〜32 文字)で指定する。形式が違えば 422", [APP, LK, T["lookups"]])
 add("LKP-03", "exposure", "local", "登録のないプレイヤーを照会すると、エラーではなく found=false と空の結果を返す", [APP, T["lookups"]])
 add("LKP-04", "invariant", "local", "照会結果は最大 50 行。超えた分は切り捨て、truncated=true で知らせる", [APP, LK])
-add("LKP-05", "invariant", "cross", "タイトルでの絞り込みは部分一致で、% などの LIKE の特殊文字は文字として扱う", [APP, LK, T["lookups"]], note="特殊文字の扱いは対象範囲外の terms.py にある")
+add("LKP-05", "exposure", "cross", "タイトルの絞り込みに入力された % · _ などの特殊文字は、ワイルドカードではなく文字そのものとして扱う。% を入れてそのプレイヤーの全件を取り出すことはできない", [APP, LK, T["lookups"]],
+    note="検索エンジンによらない規則(入力で検索の範囲を広げさせない)。エスケープの処理そのものは対象範囲外の terms.py にある")
+add("LKP-07", "invariant", "local", "タイトルでの絞り込みは、大文字 · 小文字を区別しない部分文字列の一致で行う(タイトル名または商品名)", [LK, T["lookups"]],
+    note="PostgreSQL の ILIKE による実装の都合を含む — 検索エンジンを変えれば一致のしかたは変わる。大文字 · 小文字を区別しないことを確かめるテストはない")
 add("LKP-06", "exposure", "local", "照会できるのは所有権 · 決済履歴 · サブスクリプション · 受けた通報 · 獲得トロフィーの 5 種類だけ(フレンド · セーブデータ · 自分がした通報は照会できない)", [LK])
 
 # ---- RAG に公開するビュー
@@ -196,6 +199,13 @@ for r in R:
 for r in R:
     if r["id"].startswith("RPT-"):
         memo = "2026-12-26 設計者の判断: 現在のまま採用"
+        r["note"] = (r["note"] + " / " + memo) if r.get("note") else memo
+        r["review"] = "採用"
+
+# ---- 2026-12-26 設計者の判断: 定型照会は、旧 LKP-05 を 2 つ(LKP-05 入力の特殊文字 · LKP-07 一致のしかた)に分け、全 7 件を採用する。
+for r in R:
+    if r["id"].startswith("LKP-"):
+        memo = "2026-12-26 設計者の判断: 採用" + ("(旧 LKP-05 を分けたもの)" if r["id"] in ("LKP-05", "LKP-07") else "")
         r["note"] = (r["note"] + " / " + memo) if r.get("note") else memo
         r["review"] = "採用"
 
