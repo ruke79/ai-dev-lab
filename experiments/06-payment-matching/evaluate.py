@@ -11,6 +11,7 @@ import math
 import random
 import sys
 from collections import Counter, defaultdict
+from concurrent.futures import ProcessPoolExecutor
 from dataclasses import asdict
 from itertools import product
 from pathlib import Path
@@ -162,16 +163,23 @@ def tables(res: dict) -> str:
     return "\n".join(L) + "\n"
 
 
-def measure(scenario: str) -> dict:
+def _one(job: tuple[str, str, str]) -> dict:
+    scenario, learn, level = job
     w = Weights(**json.loads((HERE / "weights.json").read_text())[scenario])
-    data = gen.generate("eval", scenario)
-    runs = {name: {lv: summarize(simulate(data, lv, w, after)) for lv in ("B0", "B1", "B2")} for name, after in LEARN.items()}
-    return {"scenario": scenario, "generator_version": gen.VERSION, "weights": asdict(w), "parties": len(data["parties"]),
-           "payments": sum(len(m["payments"]) for m in data["months"]), "runs": runs}
+    return summarize(simulate(gen.generate("eval", scenario), level, w, LEARN[learn]))
 
 
 def measure_all() -> list[dict]:
-    return [measure(s) for s in gen.SCENARIOS]
+    jobs = list(product(gen.SCENARIOS, LEARN, ("B2", "B1", "B0")))
+    with ProcessPoolExecutor() as ex:
+        done = dict(zip(jobs, ex.map(_one, jobs)))
+    weights, out = json.loads((HERE / "weights.json").read_text()), []
+    for sc in gen.SCENARIOS:
+        data = gen.generate("eval", sc)
+        out.append({"scenario": sc, "generator_version": gen.VERSION, "weights": weights[sc], "parties": len(data["parties"]),
+                    "payments": sum(len(m["payments"]) for m in data["months"]),
+                    "runs": {ln: {lv: done[sc, ln, lv] for lv in ("B0", "B1", "B2")} for ln in LEARN}})
+    return out
 
 
 def run() -> None:
