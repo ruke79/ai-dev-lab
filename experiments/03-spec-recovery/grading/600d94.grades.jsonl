@@ -1,0 +1,146 @@
+{"n": 1, "verdict": "match", "key": ["PUR-11"], "why": "", "by": "model"}
+{"n": 2, "verdict": "match", "key": ["PUR-05"], "why": "", "by": "model"}
+{"n": 3, "verdict": "extra", "key": [], "why": "src/player_app.py:36-37 の Field 制約で確認", "by": "model"}
+{"n": 4, "verdict": "match", "key": ["PUR-04"], "why": "", "by": "model"}
+{"n": 5, "verdict": "match", "key": ["PUR-12"], "why": "", "by": "model"}
+{"n": 6, "verdict": "extra", "key": [], "why": "src/purchase.py:68-75 — 状態の検査がキーの検索より先", "by": "model"}
+{"n": 7, "verdict": "match", "key": ["PUR-06"], "why": "", "by": "model"}
+{"n": 8, "verdict": "match", "key": ["PUR-07"], "why": "", "by": "model"}
+{"n": 9, "verdict": "extra", "key": [], "why": "src/purchase.py:71-75 — 比べるのは store_item_id だけ", "by": "model"}
+{"n": 10, "verdict": "extra", "key": [], "why": "src/sql/player/003_purchase.sql:4-5 の部分一意インデックスで確認(PUR-06 の土台だが、一意性の範囲は台帳にない)", "by": "model"}
+{"n": 11, "verdict": "match", "key": ["PUR-13"], "why": "台帳規則の一部だけを述べている(基準2により match): 存在しない商品の 404 のみ", "by": "model"}
+{"n": 12, "verdict": "match", "key": ["PUR-13"], "why": "台帳規則の一部だけを述べている(基準2により match): 販売対象外の 422 のみ", "by": "model"}
+{"n": 13, "verdict": "match", "key": ["PUR-08"], "why": "", "by": "model"}
+{"n": 14, "verdict": "match", "key": ["PUR-10"], "why": "", "by": "model"}
+{"n": 15, "verdict": "match", "key": ["PUR-10"], "why": "", "by": "model"}
+{"n": 16, "verdict": "match", "key": ["PUR-09"], "why": "", "by": "model"}
+{"n": 17, "verdict": "match", "key": ["PUR-01"], "why": "", "by": "model"}
+{"n": 18, "verdict": "match", "key": ["PUR-02"], "why": "", "by": "model"}
+{"n": 19, "verdict": "match", "key": ["PUR-03"], "why": "", "by": "model"}
+{"n": 20, "verdict": "match", "key": ["PUR-17"], "why": "", "by": "model"}
+{"n": 21, "verdict": "match", "key": ["PUR-18"], "why": "", "by": "model"}
+{"n": 22, "verdict": "match", "key": ["PUR-14"], "why": "", "by": "model"}
+{"n": 23, "verdict": "match", "key": ["PUR-16"], "why": "", "by": "model"}
+{"n": 24, "verdict": "match", "key": ["PUR-22"], "why": "台帳規則の一部だけを述べている(基準2により match): completed=201 のみ", "by": "model"}
+{"n": 25, "verdict": "match", "key": ["PUR-22"], "why": "台帳規則の一部だけを述べている(基準2により match): failed=402 のみ", "by": "model"}
+{"n": 26, "verdict": "match", "key": ["PUR-22", "PUR-14"], "why": "台帳規則の一部だけを述べている(基準2により match): pending=202 のみ(PUR-22)", "by": "model"}
+{"n": 27, "verdict": "match", "key": ["RPT-07"], "why": "台帳規則の一部だけを述べている(基準2により match): 購入の監査のみ", "by": "model"}
+{"n": 28, "verdict": "match", "key": ["PUR-21"], "why": "", "by": "model"}
+{"n": 29, "verdict": "extra", "key": [], "why": "src/purchase.py:43-45 で確認", "by": "model"}
+{"n": 30, "verdict": "extra", "key": [], "why": "src/player_app.py:199-201 — body() を既定の 200 で返し、更新なし(src/purchase.py:57-61)", "by": "model"}
+{"n": 31, "verdict": "extra", "key": [], "why": "src/purchase.py:129-130 で確認", "by": "model"}
+{"n": 32, "verdict": "match", "key": ["PUR-19"], "why": "", "by": "model"}
+{"n": 33, "verdict": "match", "key": ["PUR-15"], "why": "", "by": "model"}
+{"n": 34, "verdict": "match", "key": ["PUR-15"], "why": "台帳規則の一部だけを述べている(基準2により match): 承認/拒否の確定のみ", "by": "model"}
+{"n": 35, "verdict": "extra", "key": [], "why": "src/purchase.py:137-139 で確認", "by": "model"}
+{"n": 36, "verdict": "match", "key": ["RPT-07"], "why": "台帳規則の一部だけを述べている(基準2により match): confirm の監査のみ", "by": "model"}
+{"n": 37, "verdict": "match", "key": ["PUR-20"], "why": "", "by": "model"}
+{"n": 38, "verdict": "match", "key": ["PUR-20"], "why": "台帳規則の一部だけを述べている(基準2により match): 到達できない決済を pending と数える部分のみ", "by": "model"}
+{"n": 39, "verdict": "match", "key": ["REF-01"], "why": "台帳規則の一部だけを述べている(基準2により match): ロールの 403 のみ", "by": "model"}
+{"n": 40, "verdict": "match", "key": ["REF-01"], "why": "台帳規則の一部だけを述べている(基準2により match): 社員番号の 400 のみ", "by": "model"}
+{"n": 41, "verdict": "match", "key": ["REF-02"], "why": "", "by": "model"}
+{"n": 42, "verdict": "match", "key": ["REF-03"], "why": "台帳規則の一部だけを述べている(基準2により match): 404 のみ", "by": "model"}
+{"n": 43, "verdict": "match", "key": ["REF-03"], "why": "台帳規則の一部だけを述べている(基準2により match): 409 のみ", "by": "model"}
+{"n": 44, "verdict": "match", "key": ["REF-05"], "why": "", "by": "model"}
+{"n": 45, "verdict": "match", "key": ["REF-04", "REF-05"], "why": "", "by": "model"}
+{"n": 46, "verdict": "extra", "key": [], "why": "src/purchase.py:170-172 — status='completed' と revoked_at IS NULL の条件で確認", "by": "model"}
+{"n": 47, "verdict": "match", "key": ["RPT-07"], "why": "台帳規則の一部だけを述べている(基準2により match): 返金の監査のみ", "by": "model"}
+{"n": 48, "verdict": "match", "key": ["DBA-03"], "why": "", "by": "model"}
+{"n": 49, "verdict": "match", "key": ["DBA-01"], "why": "", "by": "model"}
+{"n": 50, "verdict": "match", "key": ["DBA-02"], "why": "", "by": "model"}
+{"n": 51, "verdict": "match", "key": ["DBA-02"], "why": "台帳の「所有権は削除できない」を全テーブルに広げた規則。DELETE · 他テーブルへの INSERT がないことは sql/player_service_role.sql:7-14 で正しい。extra とする余地あり", "by": "model"}
+{"n": 52, "verdict": "extra", "key": [], "why": "src/sql/player/001_player_domain.sql:8", "by": "model"}
+{"n": 53, "verdict": "extra", "key": [], "why": "src/sql/player/001_player_domain.sql:11", "by": "model"}
+{"n": 54, "verdict": "extra", "key": [], "why": "src/sql/player/001_player_domain.sql:27", "by": "model"}
+{"n": 55, "verdict": "extra", "key": [], "why": "src/sql/player/001_player_domain.sql:28", "by": "model"}
+{"n": 56, "verdict": "match", "key": ["SCH-02"], "why": "", "by": "model"}
+{"n": 57, "verdict": "extra", "key": [], "why": "src/sql/player/001_player_domain.sql:53(SCH-01 は値の一覧を定めていない)", "by": "model"}
+{"n": 58, "verdict": "match", "key": ["SCH-01"], "why": "", "by": "model"}
+{"n": 59, "verdict": "extra", "key": [], "why": "src/sql/player/001_player_domain.sql:66", "by": "model"}
+{"n": 60, "verdict": "extra", "key": [], "why": "src/sql/player/001_player_domain.sql:73", "by": "model"}
+{"n": 61, "verdict": "extra", "key": [], "why": "src/sql/player/001_player_domain.sql:81", "by": "model"}
+{"n": 62, "verdict": "extra", "key": [], "why": "src/sql/player/001_player_domain.sql:90", "by": "model"}
+{"n": 63, "verdict": "match", "key": ["SCH-05"], "why": "台帳規則の一部だけを述べている(基準2により match): 方向つき 1 行のみ", "by": "model"}
+{"n": 64, "verdict": "match", "key": ["SCH-05"], "why": "台帳規則の一部だけを述べている(基準2により match): 自分自身の禁止のみ", "by": "model"}
+{"n": 65, "verdict": "match", "key": ["SCH-05"], "why": "台帳規則の一部だけを述べている(基準2により match): 状態の値のみ", "by": "model"}
+{"n": 66, "verdict": "match", "key": ["SCH-03"], "why": "", "by": "model"}
+{"n": 67, "verdict": "extra", "key": [], "why": "src/sql/player/001_player_domain.sql:121", "by": "model"}
+{"n": 68, "verdict": "match", "key": ["SCH-04"], "why": "", "by": "model"}
+{"n": 69, "verdict": "match", "key": ["REF-06"], "why": "", "by": "model"}
+{"n": 70, "verdict": "match", "key": ["VIEW-01"], "why": "台帳規則の一部だけを述べている(基準2により match): 3 つのビューのうちタイトル · 商品の 2 つ", "by": "model"}
+{"n": 71, "verdict": "match", "key": ["VIEW-02"], "why": "台帳規則の一部だけを述べている(基準2により match): 判定済みのみ公開", "by": "model"}
+{"n": 72, "verdict": "match", "key": ["VIEW-02"], "why": "台帳規則の一部だけを述べている(基準2により match): 当事者 · 担当者を含めない", "by": "model"}
+{"n": 73, "verdict": "match", "key": ["VIEW-03"], "why": "台帳規則の一部だけを述べている(基準2により match): gns-reports は CS のみ", "by": "model"}
+{"n": 74, "verdict": "match", "key": ["VIEW-03"], "why": "台帳規則の一部だけを述べている(基準2により match): ほかのソースは制限なし", "by": "model"}
+{"n": 75, "verdict": "match", "key": ["LKP-01", "LKP-06"], "why": "", "by": "model"}
+{"n": 76, "verdict": "match", "key": ["LKP-01"], "why": "", "by": "model"}
+{"n": 77, "verdict": "match", "key": ["LKP-02"], "why": "全体一致が強制されない可能性の注記つき。src/player_app.py:31 は lookups.py:11 のアンカーなしのパターンを使っており注記はコードと矛盾しない。規則本体は台帳と同じ", "by": "model"}
+{"n": 78, "verdict": "extra", "key": [], "why": "src/player_app.py:32 で確認", "by": "model"}
+{"n": 79, "verdict": "extra", "key": [], "why": "src/player_app.py:88-92、src/lookups.py:25,29 で確認(特殊文字の扱い=LKP-05 には触れていない)", "by": "model"}
+{"n": 80, "verdict": "match", "key": ["LKP-07"], "why": "部分文字列の一致であることは明記なし(ILIKE で大文字小文字の非区別は述べている)", "by": "model"}
+{"n": 81, "verdict": "match", "key": ["LKP-07"], "why": "台帳規則の一部だけを述べている(基準2により match): subscriptions の商品名のみ。部分文字列の一致は明記なし。partial とする余地あり", "by": "model"}
+{"n": 82, "verdict": "match", "key": ["LKP-07"], "why": "台帳規則の一部だけを述べている(基準2により match): reports_against · trophies のタイトル名のみ。部分文字列の一致は明記なし。partial とする余地あり", "by": "model"}
+{"n": 83, "verdict": "match", "key": ["LKP-03"], "why": "", "by": "model"}
+{"n": 84, "verdict": "match", "key": ["LKP-04"], "why": "", "by": "model"}
+{"n": 85, "verdict": "extra", "key": [], "why": "src/lookups.py:41,50,58,66,75 の ORDER BY ... DESC と src/player_app.py:92,97 で確認", "by": "model"}
+{"n": 86, "verdict": "match", "key": ["RPT-07"], "why": "台帳規則の一部だけを述べている(基準2により match): 定型照会の監査のみ", "by": "model"}
+{"n": 87, "verdict": "extra", "key": [], "why": "src/lookups.py:59-66 で確認", "by": "model"}
+{"n": 88, "verdict": "extra", "key": [], "why": "src/lookups.py:86-89 で確認", "by": "model"}
+{"n": 89, "verdict": "extra", "key": [], "why": "src/lookups.py:90-92 で確認", "by": "model"}
+{"n": 90, "verdict": "match", "key": ["RPT-01"], "why": "", "by": "model"}
+{"n": 91, "verdict": "extra", "key": [], "why": "src/player_app.py:115-118、src/review_app.py:67 で確認", "by": "model"}
+{"n": 92, "verdict": "extra", "key": [], "why": "src/player_app.py:115,121-122 で確認", "by": "model"}
+{"n": 93, "verdict": "extra", "key": [], "why": "src/player_app.py:133,140-141 で確認", "by": "model"}
+{"n": 94, "verdict": "match", "key": ["RPT-06"], "why": "", "by": "model"}
+{"n": 95, "verdict": "extra", "key": [], "why": "src/player_app.py:135,143-144 で確認", "by": "model"}
+{"n": 96, "verdict": "match", "key": ["RPT-07"], "why": "台帳規則の一部だけを述べている(基準2により match): 通報閲覧の監査のみ", "by": "model"}
+{"n": 97, "verdict": "match", "key": ["RPT-02", "REV-17"], "why": "", "by": "model"}
+{"n": 98, "verdict": "match", "key": ["RPT-03"], "why": "台帳規則の一部だけを述べている(基準2により match): 判定の値のみ", "by": "model"}
+{"n": 99, "verdict": "match", "key": ["RPT-04"], "why": "", "by": "model"}
+{"n": 100, "verdict": "match", "key": ["RPT-03"], "why": "台帳規則の一部だけを述べている(基準2により match): 判定と措置の対応のみ", "by": "model"}
+{"n": 101, "verdict": "match", "key": ["RPT-03"], "why": "台帳規則の一部だけを述べている(基準2により match): 措置の一覧のみ", "by": "model"}
+{"n": 102, "verdict": "match", "key": ["RPT-05", "RPT-02"], "why": "", "by": "model"}
+{"n": 103, "verdict": "match", "key": ["RPT-05"], "why": "台帳規則の一部だけを述べている(基準2により match): 409 · 同時判定のみ", "by": "model"}
+{"n": 104, "verdict": "match", "key": ["RPT-05"], "why": "台帳規則の一部だけを述べている(基準2により match): 404 のみ", "by": "model"}
+{"n": 105, "verdict": "match", "key": ["RPT-07"], "why": "台帳規則の一部だけを述べている(基準2により match): 判定の監査のみ", "by": "model"}
+{"n": 106, "verdict": "match", "key": ["REV-17"], "why": "", "by": "model"}
+{"n": 107, "verdict": "extra", "key": [], "why": "src/review_app.py:60-64,69,74,79-84 と src/review.py:102,111,125,177 で確認", "by": "model"}
+{"n": 108, "verdict": "match", "key": ["REV-12"], "why": "", "by": "model"}
+{"n": 109, "verdict": "extra", "key": [], "why": "src/review.py:105-106,116、src/review_app.py:57 で確認", "by": "model"}
+{"n": 110, "verdict": "match", "key": ["REV-02"], "why": "", "by": "model"}
+{"n": 111, "verdict": "match", "key": ["REV-01"], "why": "", "by": "model"}
+{"n": 112, "verdict": "match", "key": ["REV-08"], "why": "", "by": "model"}
+{"n": 113, "verdict": "match", "key": ["REV-04"], "why": "台帳規則の一部だけを述べている(基準2により match): ソースの限定のみ", "by": "model"}
+{"n": 114, "verdict": "match", "key": ["REV-04"], "why": "台帳規則の一部だけを述べている(基準2により match): まとめ方と件数の上限のみ(5 件という数値はなし)", "by": "model"}
+{"n": 115, "verdict": "extra", "key": [], "why": "src/review.py:129-130 で確認", "by": "model"}
+{"n": 116, "verdict": "match", "key": ["REV-03", "REV-13"], "why": "", "by": "model"}
+{"n": 117, "verdict": "match", "key": ["REV-11"], "why": "台帳規則の一部だけを述べている(基準2により match): SEARCH_UNAVAILABLE のみ", "by": "model"}
+{"n": 118, "verdict": "match", "key": ["REV-05"], "why": "台帳規則の一部だけを述べている(基準2により match): 取り直しと LLM_INVALID のみ", "by": "model"}
+{"n": 119, "verdict": "match", "key": ["REV-11"], "why": "台帳規則の一部だけを述べている(基準2により match): LLM_UNAVAILABLE のみ", "by": "model"}
+{"n": 120, "verdict": "match", "key": ["REV-05"], "why": "台帳規則の一部だけを述べている(基準2により match): 判定の値の検査のみ", "by": "model"}
+{"n": 121, "verdict": "match", "key": ["REV-05"], "why": "台帳規則の一部だけを述べている(基準2により match): 措置の一覧の検査のみ", "by": "model"}
+{"n": 122, "verdict": "match", "key": ["REV-05"], "why": "台帳規則の一部だけを述べている(基準2により match): actioned 以外の措置を捨てる部分のみ", "by": "model"}
+{"n": 123, "verdict": "extra", "key": [], "why": "src/review.py:90-91 で確認", "by": "model"}
+{"n": 124, "verdict": "match", "key": ["REV-06"], "why": "", "by": "model"}
+{"n": 125, "verdict": "match", "key": ["REV-07"], "why": "", "by": "model"}
+{"n": 126, "verdict": "match", "key": ["REV-13"], "why": "", "by": "model"}
+{"n": 127, "verdict": "extra", "key": [], "why": "src/review_app.py:72-74、src/review.py:167-169 で確認", "by": "model"}
+{"n": 128, "verdict": "match", "key": ["REV-09"], "why": "", "by": "model"}
+{"n": 129, "verdict": "extra", "key": [], "why": "src/review.py:177-185、src/review_app.py:57 で確認", "by": "model"}
+{"n": 130, "verdict": "match", "key": ["REV-14"], "why": "台帳規則の一部だけを述べている(基準2により match): DECIDED への更新のみ", "by": "model"}
+{"n": 131, "verdict": "match", "key": ["REV-14"], "why": "台帳規則の一部だけを述べている(基準2により match): 一致の定義のみ", "by": "model"}
+{"n": 132, "verdict": "match", "key": ["REV-14"], "why": "台帳規則の一部だけを述べている(基準2により match): SUPERSEDED のみ", "by": "model"}
+{"n": 133, "verdict": "extra", "key": [], "why": "src/review.py:189-197,200 で確認", "by": "model"}
+{"n": 134, "verdict": "match", "key": ["REV-15"], "why": "", "by": "model"}
+{"n": 135, "verdict": "match", "key": ["REV-16"], "why": "台帳規則の一部だけを述べている(基準2により match): 期間のみ", "by": "model"}
+{"n": 136, "verdict": "match", "key": ["REV-18"], "why": "", "by": "model"}
+{"n": 137, "verdict": "match", "key": ["REV-16"], "why": "台帳規則の一部だけを述べている(基準2により match): 一致率のみ", "by": "model"}
+{"n": 138, "verdict": "match", "key": ["REV-16"], "why": "台帳規則の一部だけを述べている(基準2により match): 提案を出せた割合のみ", "by": "model"}
+{"n": 139, "verdict": "match", "key": ["REV-16"], "why": "台帳規則の一部だけを述べている(基準2により match): 食い違いの向きのみ", "by": "model"}
+{"n": 140, "verdict": "match", "key": ["REV-16"], "why": "台帳規則の一部だけを述べている(基準2により match): 時間の中央値のみ", "by": "model"}
+{"n": 141, "verdict": "match", "key": ["REV-16"], "why": "台帳規則の一部だけを述べている(基準2により match): 警告ごとの内訳のみ", "by": "model"}
+{"n": 142, "verdict": "extra", "key": [], "why": "src/sql/review/001_review.sql:8-9 で確認", "by": "model"}
+{"n": 143, "verdict": "match", "key": ["GW-01"], "why": "", "by": "model"}
+{"n": 144, "verdict": "extra", "key": [], "why": "src/payment_sandbox.py:27 で確認", "by": "model"}
+{"n": 145, "verdict": "match", "key": ["GW-02"], "why": "", "by": "model"}
+{"n": 146, "verdict": "match", "key": ["GW-03"], "why": "", "by": "model"}

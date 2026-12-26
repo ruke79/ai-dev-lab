@@ -72,6 +72,8 @@ def check_grades(keys: dict[str, dict], recovered: list[dict], grades: list[dict
         for k in ks:
             if k not in keys:
                 errors.append(f"n={g.get('n')}: 台帳にない key — {k}")
+        if g.get("ledger_error") and (v != "match" or not (g.get("why") or "").strip()):
+            errors.append(f"n={g.get('n')}: ledger_error は match にだけ付け、why に台帳のどこが誤りかを書く")
         if v in ("extra", "wrong") and not (g.get("why") or "").strip():
             errors.append(f"n={g.get('n')}: {v} には why(確かめたソースの場所)が必要")
     return errors
@@ -109,14 +111,19 @@ def score(rules: list[dict], recovered: list[dict], grades: list[dict]) -> dict:
         "precision": round((counts["match"] + counts["extra"] + 0.5 * counts["partial"]) / total, 4) if total else None,
         "wrong_rate": round(counts["wrong"] / total, 4) if total else None,
         "duplicates": links - sum(1 for c in credit.values() if c > 0),
+        # 台帳のほうが誤っていて、復元のほうがコードどおりだった規則(grading-notes.md 基準 11)。match として数え、ここに別に出す。
+        "ledger_errors": sorted({k for g in grades if g.get("ledger_error") for k in g.get("key") or []}),
+        # 人が確認した判定の数(by が human のもの。by がなければ人の判定として扱う)。
+        "human_reviewed": sum(1 for g in grades if g.get("by", "human") == "human"),
         "by_confidence": by_conf,
         "missed": sorted(k for k, c in credit.items() if c == 0 and keys[k]["tier"] != "absent"),
     }
 
 
 def agreement(human: list[dict], model: list[dict]) -> dict:
+    """人が確認した判定(by=human)だけを、下読みの判定と比べる。"""
     m = {g["n"]: g for g in model}
-    both = [(h, m[h["n"]]) for h in human if h["n"] in m]
+    both = [(h, m[h["n"]]) for h in human if h["n"] in m and h.get("by", "human") == "human"]
     same = sum(1 for h, x in both if h["verdict"] == x["verdict"])
     same_key = sum(1 for h, x in both if h["verdict"] == x["verdict"] and sorted(h.get("key") or []) == sorted(x.get("key") or []))
     return {"n": len(both), "verdict_agreement": round(same / len(both), 4) if both else None,
@@ -181,7 +188,9 @@ def report() -> None:
         s = runs[run] = score(rules, recovered, grades)
         by_cond.setdefault(run.split("-")[0], []).append(s)
         if pre:
-            agree.append(agreement(grades, pre))
+            a = agreement(grades, pre)
+            if a["n"]:
+                agree.append(a)
     if not runs:
         die("採点済みの実行がない")
     print("| 実行 | 復元 | match | partial | extra | wrong | vague | 再現率(コードにある規則) | 適合率 |")
@@ -207,6 +216,10 @@ def report() -> None:
             "n": n, "verdict": round(sum(a["verdict_agreement"] * a["n"] for a in agree) / n, 4),
             "verdict_and_key": round(sum(a["verdict_and_key_agreement"] * a["n"] for a in agree) / n, 4)}
         print(f"\n下読みと人の判定の一致: {summary['pregrade_agreement']}")
+    summary["ledger_errors"] = sorted({k for s in runs.values() for k in s["ledger_errors"]})
+    summary["human_reviewed"] = sum(s["human_reviewed"] for s in runs.values())
+    total = sum(s["recovered"] for s in runs.values())
+    print(f"\n人が確認した判定: {summary['human_reviewed']} / {total} 件 · 台帳の誤りが見つかった規則: {summary['ledger_errors']}")
     RESULTS.mkdir(exist_ok=True)
     (RESULTS / "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     print(f"\n→ {RESULTS / 'summary.json'}")
@@ -236,6 +249,14 @@ def selftest() -> None:
     a = agreement(grades, [{"n": 1, "verdict": "match", "key": ["A-01"]}, {"n": 2, "verdict": "match", "key": ["A-01"]},
                            {"n": 3, "verdict": "wrong"}])
     assert a == {"n": 3, "verdict_agreement": round(2 / 3, 4), "verdict_and_key_agreement": round(1 / 3, 4)}, a
+    flagged = [dict(g) for g in grades]
+    flagged[0].update(ledger_error=True, why="台帳は X と書くが、コードは Y(x.py:3)")
+    flagged[2]["by"] = "model"
+    assert check_grades(keys, recovered, flagged) == []
+    fs = score(rules, recovered, flagged)
+    assert fs["ledger_errors"] == ["A-01"] and fs["human_reviewed"] == 5 and fs["recall_in_code"] == 0.625, fs
+    assert check_grades(keys, recovered, [dict(grades[3], ledger_error=True)] + grades[:3] + grades[4:])   # extra には付けられない
+    assert agreement(flagged, [{"n": 3, "verdict": "partial", "key": ["A-03"]}])["n"] == 0                  # by=model は比べない
     assert spread([0.5, 1.0, None]) == {"mean": 0.75, "min": 0.5, "max": 1.0, "runs": 2}
     print("selftest ok")
 
