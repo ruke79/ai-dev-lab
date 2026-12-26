@@ -44,10 +44,14 @@ class Policy:
     """
     fees: frozenset | None = None
     guard: str = "none"
+    # v3: 名義が「正式な商号 + 何か」(支店名など)で、そういう請求先が 1 社だけなら、金額が合わなくても提案する。
+    # extend = 名義が商号より長い場合 / truncate = 名義が商号の途中で切れている場合
+    prefix: str = "none"   # none / extend / both
 
 
 V1 = Policy()
 GUARD_SIM = 0.5
+PREFIX_MIN = 4   # 接頭辞として認める最短の文字数(正規化後)
 
 
 @dataclass
@@ -104,6 +108,11 @@ class Matcher:
         self.official = {p["code"]: [fold_voiced(normalize(n)) for n in (p["name_kana"], p["name"], *p["store_names"])]
                          for p in parties}
         self.due = {p["code"]: p["due_day"] for p in parties}
+        self.names: dict[str, set] = defaultdict(set)   # 正規化した商号・屋号 → 請求先(学習した名義は入れない)
+        for p in parties:
+            for n in (p["name_kana"], p["name"], *p["store_names"]):
+                if len(k := normalize(n)) >= PREFIX_MIN:
+                    self.names[k].add(p["code"])
         self.exact: dict[str, set] = defaultdict(set)
         self.normal: dict[str, set] = defaultdict(set)
         self.keys: dict[str, set] = defaultdict(set)     # 請求先 → 類似度の比較に使う名前
@@ -151,7 +160,7 @@ class Matcher:
         r = Result("suspense")
         if self.level == "B2":
             r.ranked = self.rank(payment, opened)
-            r.proposal = self.propose(r.ranked)
+            r.proposal = self.propose(r.ranked) or self.prefix_proposal(payment["payer"])
         return r
 
     def _amount(self, payment: dict, opened: dict) -> str | None:
@@ -165,6 +174,19 @@ class Matcher:
             return False
         return self.policy.guard == "strict" or any(
             c != code and self._amount(payment, o) in ("total", "fee") for c, o in opened.items())
+
+    def prefix_proposal(self, payer: str) -> str | None:
+        if self.policy.prefix == "none":
+            return None
+        n = normalize(payer)
+        codes = set()
+        for cut in range(PREFIX_MIN, len(n)):
+            codes |= self.names.get(n[:cut], set())
+        if self.policy.prefix == "both" and len(n) >= PREFIX_MIN + 1:
+            for k, cs in self.names.items():
+                if len(k) > len(n) and k.startswith(n):
+                    codes |= cs
+        return next(iter(codes)) if len(codes) == 1 else None
 
     def features(self, payment: dict, opened: dict) -> list[tuple]:
         """候補ごとの (請求先, 名義の類似度, 金額一致, 組み合わせ一致, 期日が近い)。"""

@@ -142,6 +142,18 @@ def test_unique_guard_allows_auto_when_amount_points_to_one_party():
     assert m.match(pay("ｶﾓﾒﾔ", 55_000), {"A": opened(55_000), "B": opened(70_000)}).outcome == "auto"
 
 
+def test_prefix_rule_proposes_branch_names_only_when_unique():
+    b = party("B", "株式会社山田商事東京", "ヤマダショウジトウキョウ")
+    o = {"A": opened(50_000), "B": opened(70_000)}
+    w = Weights(tau=9)   # 点数による提案は出ない設定にして、支店名の規則だけを見る
+    one = Matcher([YAMADA], "B2", w, policy=Policy(FEE_TABLE, "unique", "extend"))
+    assert one.match(pay("ｶ)ﾔﾏﾀﾞｼﾖｳｼﾞｵｵｻｶｼﾃﾝ", 12_345), o).proposal == "A"          # 金額が合わなくても提案
+    assert Matcher([YAMADA], "B2", w, policy=Policy(FEE_TABLE, "unique")).match(pay("ｶ)ﾔﾏﾀﾞｼﾖｳｼﾞｵｵｻｶｼﾃﾝ", 12_345), o).proposal is None
+    two = Matcher([YAMADA, b], "B2", w, policy=Policy(FEE_TABLE, "unique", "extend"))
+    assert two.match(pay("ｶ)ﾔﾏﾀﾞｼﾖｳｼﾞﾄｳｷﾖｳｴｲｷﾞﾖｳｼﾖ", 12_345), o).proposal is None    # 当てはまる請求先が 2 社
+    assert one.match(pay("ﾔﾏﾀﾞ", 12_345), o).proposal is None                          # 商号より短い名義には使わない
+
+
 def test_committed_results_are_reproducible():
     """results/run.json がいまのコードから出たものであること。"""
     saved = json.loads((ROOT / "results/run.json").read_text())
@@ -151,3 +163,8 @@ def test_committed_results_are_reproducible():
 def test_committed_second_results_are_reproducible():
     saved = json.loads((ROOT / "results/run2.json").read_text())
     assert saved == json.loads(json.dumps(evaluate.measure2()))
+
+
+def test_committed_third_results_are_reproducible():
+    saved = json.loads((ROOT / "results/run3.json").read_text())
+    assert saved == json.loads(json.dumps(evaluate.measure3()))

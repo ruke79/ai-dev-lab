@@ -5,6 +5,7 @@
   python3 evaluate.py run     1 回目の測定(v1 のルール、eval) → results/run.json, results/tables.md
   python3 evaluate.py tune2   v2 のしきい値を dev + eval で決める → weights-v2.json
   python3 evaluate.py run2    2 回目の測定(v1 と v2 を eval2 で比べる) → results/run2.json, results/tables2.md
+  python3 evaluate.py run3    3 回目の測定(v2 と v3 を eval3 で比べる) → results/run3.json, results/tables3.md
 """
 from __future__ import annotations
 
@@ -27,6 +28,7 @@ MIN_PRECISION = 0.90   # 提案の正答率の条件(設計書 5.3 の G3 と同
 UNKNOWABLE = {"tradename_unknown", "representative"}
 LEARN = {"学習なし": None, "1回で有効": 1, "2回で有効": 2}
 V2 = Policy(fees=FEE_TABLE, guard="unique")   # 開発用データ(dev + eval)で選んだ
+V3 = Policy(fees=FEE_TABLE, guard="unique", prefix="extend")   # v2 + 支店名つきの名義。dev + eval + eval2 で選んだ
 MIN_ABSTAIN = 0.95     # 該当なしでの棄権の条件(G4)
 
 
@@ -219,6 +221,14 @@ def tune2(scenario: str) -> dict:
     return asdict(choice[1])
 
 
+def withheld(rows: list[dict], n: int) -> dict:
+    """提案を控えたもののうち、1 位は正解だった入金。「提案してよいか」を別の手段で確かめられれば取り戻せる分。"""
+    held = [r for r in rows if r["outcome"] == "suspense" and r["truth"] and not r["proposal"] and r["ranked"][:1] == [r["truth"]]]
+    name_based = sum(r["cause"] not in UNKNOWABLE for r in held)
+    return {"total": len(held), "name_based": name_based, "name_based_rate": rate(name_based, n),
+            "causes": dict(Counter(r["cause"] for r in held).most_common())}
+
+
 def _one2(job: tuple[str, str]) -> dict:
     scenario, learn = job
     data = gen.generate("eval2", scenario)
@@ -227,51 +237,70 @@ def _one2(job: tuple[str, str]) -> dict:
     old = simulate(data, "B2", w1, LEARN[learn])
     new = simulate(data, "B2", w2, LEARN[learn], policy=V2)
     out = {"parties": len(data["parties"]), "payments": len(old), "v1": summarize(old), "v2": summarize(new, old)}
-    # v2 が提案を控えたもののうち、1 位は正解だった入金。「提案してよいか」を別の手段で確かめられれば取り戻せる分
-    held = [r for r in new if r["outcome"] == "suspense" and r["truth"] and not r["proposal"] and r["ranked"][:1] == [r["truth"]]]
-    n = out["v2"]["suspense"]
-    out["v2"]["withheld_correct"] = {
-        "total": len(held), "name_based": sum(r["cause"] not in UNKNOWABLE for r in held),
-        "name_based_rate": rate(sum(r["cause"] not in UNKNOWABLE for r in held), n),
-        "causes": dict(Counter(r["cause"] for r in held).most_common())}
+    out["v2"]["withheld_correct"] = withheld(new, out["v2"]["suspense"])
     return out
 
 
-def measure2() -> list[dict]:
+def _one3(job: tuple[str, str]) -> dict:
+    scenario, learn = job
+    data = gen.generate("eval3", scenario)
+    w = Weights(**json.loads((HERE / "weights-v2.json").read_text())[scenario])   # しきい値は v2 のまま
+    old = simulate(data, "B2", w, LEARN[learn], policy=V2)
+    new = simulate(data, "B2", w, LEARN[learn], policy=V3)
+    out = {"parties": len(data["parties"]), "payments": len(old), "v2": summarize(old), "v3": summarize(new, old)}
+    for v, rows in (("v2", old), ("v3", new)):
+        out[v]["withheld_correct"] = withheld(rows, out[v]["suspense"])
+    return out
+
+
+def _measure(fn, split: str) -> list[dict]:
     jobs = list(product(gen.SCENARIOS, LEARN))
     with ProcessPoolExecutor() as ex:
-        done = dict(zip(jobs, ex.map(_one2, jobs)))
-    return [{"scenario": sc, "generator_version": gen.VERSION, "split": "eval2",
+        done = dict(zip(jobs, ex.map(fn, jobs)))
+    return [{"scenario": sc, "generator_version": gen.VERSION, "split": split,
              "runs": {ln: done[sc, ln] for ln in LEARN}} for sc in gen.SCENARIOS]
 
 
-def tables2(res: list[dict]) -> str:
-    L = ["`evaluate.py run2` が書き出したもの。手で直さない。", "",
+def measure2() -> list[dict]:
+    return _measure(_one2, "eval2")
+
+
+def measure3() -> list[dict]:
+    return _measure(_one3, "eval3")
+
+
+HEAD2 = ["`evaluate.py run2` が書き出したもの。手で直さない。", "",
          "v1 = 1 回目の測定のルール、v2 = 手数料表による判定 + 名義の類似度の下限 + 自動消込の保護。どちらも同じ入金(eval2)で測る。", ""]
+HEAD3 = ["`evaluate.py run3` が書き出したもの。手で直さない。", "",
+         "v2 = 2 回目の測定のルール、v3 = v2 + 支店名つきの名義(商号 + 何か)の提案。どちらも同じ入金(eval3)で測る。", ""]
+
+
+def tables2(res: list[dict], head=HEAD2, a="v1", b="v2") -> str:
+    L = list(head)
     for r in res:
         one = r["runs"]["1回で有効"]
         L += [f"# 条件: {r['scenario']}", "", f"入金 {one['payments']:,} 件(請求先 {one['parties']:,} 社、合成)。", "",
               "| 名義の学習 | ルール | 自動消込 | 誤消込 | 95%上限 | 金額の確認 | 仮受金 | 1位が正解 | 提案の正答率 | 調査不要率 | 該当なしでの棄権 | LLMで減らせる上限 |",
               "|---|---|---|---|---|---|---|---|---|---|---|---|"]
         for ln, x in r["runs"].items():
-            for v in ("v1", "v2"):
-                s, b = x[v], x[v]["b2"]
+            for v in (a, b):
+                s, b2 = x[v], x[v]["b2"]
                 L.append(f"| {ln} | {v} | {s['auto']:,} ({pct(s['auto_rate'])}) | {s['auto_wrong']} | {pct(s['auto_wrong_upper95'], 2)} | {s['confirm']:,} "
-                         f"| {s['suspense']:,} | {pct(b['top1'])} | {pct(b['proposal_precision'])} ({b['proposals']}件) | {pct(b['investigation_free'])} "
-                         f"| {pct(b['abstain_on_none'])} | +{b['llm_headroom'] * 100:.1f}pt |")
-        L += ["", "調査不要率の差(v2 − v1、同じ入金どうし):", ""]
+                         f"| {s['suspense']:,} | {pct(b2['top1'])} | {pct(b2['proposal_precision'])} ({b2['proposals']}件) | {pct(b2['investigation_free'])} "
+                         f"| {pct(b2['abstain_on_none'])} | +{b2['llm_headroom'] * 100:.1f}pt |")
+        L += ["", f"調査不要率の差({b} − {a}、同じ入金どうし):", ""]
         for ln, x in r["runs"].items():
-            d = x["v2"]["vs_v1"]
+            d = x[b]["vs_v1"]
             L.append(f"- {ln}: {d['investigation_free_diff'] * 100:+.1f}pt (95% 信頼区間 {d['ci95'][0] * 100:+.1f}〜{d['ci95'][1] * 100:+.1f}) — "
-                     f"v2 だけが正しく提案 {d['gained']} 件 / v1 だけが正しく提案 {d['lost']} 件")
-        L += ["", "v2 が提案を控えたが、1 位は正解だった入金(名義から確かめられるもの / 全体):", ""]
+                     f"{b} だけが正しく提案 {d['gained']} 件 / {a} だけが正しく提案 {d['lost']} 件")
+        L += ["", f"{b} が提案を控えたが、1 位は正解だった入金(名義から確かめられるもの / 全体):", ""]
         for ln, x in r["runs"].items():
-            h = x["v2"]["withheld_correct"]
+            h = x[b]["withheld_correct"]
             L.append(f"- {ln}: {h['name_based']} / {h['total']} 件 — 名義から確かめられる分は仮受金の {pct(h['name_based_rate'])}")
-        b = one["v2"]["b2"]
-        L += ["", "v2 の原因ごとの内訳(1回で有効):", "", f"| 原因 | 件数 | 1位が正解 | 上位{TOP_K}件に正解 | 正しく提案 |", "|---|---|---|---|---|"]
-        L += [f"| {c} | {v['n']} | {pct(v['top1'])} | {pct(v['coverage'])} | {pct(v['proposed_correct'])} |" for c, v in b["by_cause"].items()]
-        L += ["", "1位が不正解だったものの内訳: " + "、".join(f"{k} {v} 件" for k, v in sorted(b["top1_misses"].items(), key=lambda x: -x[1])), ""]
+        b2 = one[b]["b2"]
+        L += ["", f"{b} の原因ごとの内訳(1回で有効):", "", f"| 原因 | 件数 | 1位が正解 | 上位{TOP_K}件に正解 | 正しく提案 |", "|---|---|---|---|---|"]
+        L += [f"| {c} | {v['n']} | {pct(v['top1'])} | {pct(v['coverage'])} | {pct(v['proposed_correct'])} |" for c, v in b2["by_cause"].items()]
+        L += ["", "1位が不正解だったものの内訳: " + "、".join(f"{k} {v} 件" for k, v in sorted(b2["top1_misses"].items(), key=lambda x: -x[1])), ""]
     return "\n".join(L) + "\n"
 
 
@@ -313,5 +342,9 @@ if __name__ == "__main__":
         (HERE / "results/run2.json").write_text(json.dumps(measure2(), ensure_ascii=False, indent=1) + "\n")
         (HERE / "results/tables2.md").write_text(tables2(json.loads((HERE / "results/run2.json").read_text())))
         print((HERE / "results/tables2.md").read_text())
+    elif sys.argv[1:] == ["run3"]:
+        (HERE / "results/run3.json").write_text(json.dumps(measure3(), ensure_ascii=False, indent=1) + "\n")
+        (HERE / "results/tables3.md").write_text(tables2(json.loads((HERE / "results/run3.json").read_text()), HEAD3, "v2", "v3"))
+        print((HERE / "results/tables3.md").read_text())
     else:
-        sys.exit("使い方: evaluate.py tune|run|tune2|run2")
+        sys.exit("使い方: evaluate.py tune|run|tune2|run2|run3")

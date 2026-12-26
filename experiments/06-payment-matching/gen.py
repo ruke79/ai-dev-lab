@@ -19,7 +19,9 @@ import unicodedata
 VERSION = 1
 SPLITS = {"dev": {"seed": 101, "parties": 600}, "eval": {"seed": 202, "parties": 1900},
           # 1 回目の測定で eval を見たので、以後 eval は開発用に回し、2 回目の測定はこれで行う
-          "eval2": {"seed": 303, "parties": 1900}}
+          "eval2": {"seed": 303, "parties": 1900},
+          # 2 回目の測定で eval2 も見たので、3 回目はこれで行う
+          "eval3": {"seed": 404, "parties": 1900}}
 MONTHS = 3
 
 # --- 仮定した構成比 ---------------------------------------------------------
@@ -321,5 +323,5 @@ def generate(split: str, scenario: str = "basic") -> dict:
 
 if __name__ == "__main__":
     if len(sys.argv) != 2 or sys.argv[1] not in SPLITS:
-        sys.exit("使い方: gen.py dev|eval|eval2")
+        sys.exit("使い方: gen.py dev|eval|eval2|eval3")
     json.dump(generate(sys.argv[1]), sys.stdout, ensure_ascii=False, sort_keys=True)
