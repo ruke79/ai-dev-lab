@@ -13,7 +13,11 @@ from itertools import combinations
 
 from normalize import fold_voiced, normalize
 
-FEE_LIMIT = 880      # 振込手数料の差引とみなす上限(円)
+FEE_LIMIT = 880      # v1: 差額がこれ以下なら振込手数料の差引とみなす(円)
+# v2: 手数料表にある金額だけを差引とみなす。銀行・金額帯・窓口/ネットの違いで出てくる額を広めに並べた仮の表。
+# 導入先では、得意先が使う銀行の手数料表に置き換える
+FEE_TABLE = frozenset([110, 145, 150, 154, 160, 165, 200, 220, 229, 250, 270, 275, 300, 330, 380, 385, 400, 440, 484, 490,
+                       495, 500, 550, 600, 605, 660, 700, 715, 770, 800, 825, 880])
 TOP_K = 10
 _CORP = {"株式会社": "ｶ", "有限会社": "ﾕ", "合同会社": "ﾄﾞ"}
 
@@ -26,21 +30,40 @@ class Weights:
     due: float = 0.1     # 回収予定日に近い
     tau: float = 0.9     # これ以上なら提案する
     margin: float = 0.05  # 2 位との差がこれ以上なら提案する
+    min_sim: float = 0.0  # v2: 名義の類似度がこれ未満なら、金額が合っていても提案しない
+
+
+@dataclass(frozen=True)
+class Policy:
+    """1 回目の測定(v1)のあとで変えたルール。
+
+    guard: 商号と似ていない名義(個人名・屋号など)が、名義マスタを通じて一致したときの扱い
+      none    金額が合えば自動消込
+      unique  同じ金額で合う請求先がほかにあれば、人の確認に回す
+      strict  つねに人の確認に回す
+    """
+    fees: frozenset | None = None
+    guard: str = "none"
+
+
+V1 = Policy()
+GUARD_SIM = 0.5
 
 
 @dataclass
 class Result:
     outcome: str
     code: str | None = None
-    ranked: list = field(default_factory=list)   # [(点数, 請求先)] 上位 TOP_K
+    ranked: list = field(default_factory=list)   # [(点数, 請求先, 名義の類似度)] 上位 TOP_K
     proposal: str | None = None
 
 
-def amount_match(amount: int, opened: dict) -> str | None:
+def amount_match(amount: int, opened: dict, fees: frozenset | None = None) -> str | None:
     """金額の照合。total には繰越が含まれるので、複数月の合計には items(当期発生分の残額)だけを使う。"""
     if amount == opened["total"]:
         return "total"
-    if 0 < opened["total"] - amount <= FEE_LIMIT:
+    diff = opened["total"] - amount
+    if (diff in fees) if fees else (0 < diff <= FEE_LIMIT):
         return "fee"
     left = [x["remaining"] for x in opened["items"]]
     for n in range(1, min(3, len(left)) + 1):
@@ -73,10 +96,13 @@ def _grams(s: str) -> set[str]:
 
 
 class Matcher:
-    def __init__(self, parties: list[dict], level: str, weights: Weights = Weights(), alias_after: int | None = 1):
+    def __init__(self, parties: list[dict], level: str, weights: Weights = Weights(), alias_after: int | None = 1,
+                 policy: Policy = V1):
         """alias_after: 人が確認した名義を何回目で有効にするか。None なら学習しない。"""
         assert level in ("B0", "B1", "B2")
-        self.level, self.w, self.alias_after = level, weights, alias_after
+        self.level, self.w, self.alias_after, self.policy = level, weights, alias_after, policy
+        self.official = {p["code"]: [fold_voiced(normalize(n)) for n in (p["name_kana"], p["name"], *p["store_names"])]
+                         for p in parties}
         self.due = {p["code"]: p["due_day"] for p in parties}
         self.exact: dict[str, set] = defaultdict(set)
         self.normal: dict[str, set] = defaultdict(set)
@@ -119,20 +145,33 @@ class Matcher:
             codes = self.normal.get(normalize(payment["payer"])) or set()
         if len(codes) == 1:
             code = next(iter(codes))
-            how = amount_match(payment["amount"], opened[code])
-            return Result("auto" if how in ("total", "fee") else "confirm", code)
+            how = self._amount(payment, opened[code])
+            ok = how in ("total", "fee") and not self._guarded(payment, code, opened)
+            return Result("auto" if ok else "confirm", code)
         r = Result("suspense")
         if self.level == "B2":
             r.ranked = self.rank(payment, opened)
             r.proposal = self.propose(r.ranked)
         return r
 
+    def _amount(self, payment: dict, opened: dict) -> str | None:
+        return amount_match(payment["amount"], opened, self.policy.fees)
+
+    def _guarded(self, payment: dict, code: str, opened: dict) -> bool:
+        if self.policy.guard == "none":
+            return False
+        name = fold_voiced(normalize(payment["payer"]))
+        if max(similarity(name, k) for k in self.official[code]) >= GUARD_SIM:
+            return False
+        return self.policy.guard == "strict" or any(
+            c != code and self._amount(payment, o) in ("total", "fee") for c, o in opened.items())
+
     def features(self, payment: dict, opened: dict) -> list[tuple]:
         """候補ごとの (請求先, 名義の類似度, 金額一致, 組み合わせ一致, 期日が近い)。"""
         name = fold_voiced(normalize(payment["payer"]))
         hits = Counter(c for g in _grams(name) for c in self.grams.get(g, ()))
         near = {c for c, _ in sorted(hits.items(), key=lambda x: (-x[1], x[0]))[:60]}
-        amounts = {c: amount_match(payment["amount"], o) for c, o in opened.items()}
+        amounts = {c: self._amount(payment, o) for c, o in opened.items()}
         out = []
         for c in sorted(near | {c for c, how in amounts.items() if how}):
             how = amounts[c]
@@ -148,12 +187,12 @@ class Matcher:
 
 
 def rank_features(feats: list[tuple], w: Weights) -> list:
-    scored = [(round(s + w.total * t + w.combo * m + w.due * d, 6), c) for c, s, t, m, d in feats]
+    scored = [(round(s + w.total * t + w.combo * m + w.due * d, 6), c, s) for c, s, t, m, d in feats]
     return sorted(scored, key=lambda x: (-x[0], x[1]))[:TOP_K]
 
 
 def propose(ranked: list, w: Weights) -> str | None:
-    if not ranked or ranked[0][0] < w.tau:
+    if not ranked or ranked[0][0] < w.tau or ranked[0][2] < w.min_sim:
         return None
     if len(ranked) > 1 and ranked[0][0] - ranked[1][0] < w.margin:
         return None

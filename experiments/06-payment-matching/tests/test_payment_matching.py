@@ -11,7 +11,7 @@ sys.path.insert(0, str(ROOT))
 import evaluate  # noqa: E402
 import gen  # noqa: E402
 from normalize import normalize  # noqa: E402
-from rules import Matcher, Weights, amount_match, propose, similarity  # noqa: E402
+from rules import FEE_TABLE, Matcher, Policy, Weights, amount_match, propose, similarity  # noqa: E402
 
 
 def party(code, name, kana, corp="株式会社", front=True, **kw):
@@ -90,9 +90,10 @@ def test_similarity_handles_branch_and_truncation():
 def test_propose_abstains_when_weak_or_close():
     w = Weights(tau=0.9, margin=0.05)
     assert propose([], w) is None
-    assert propose([(0.8, "A")], w) is None
-    assert propose([(1.0, "A"), (0.97, "B")], w) is None
-    assert propose([(1.0, "A"), (0.9, "B")], w) == "A"
+    assert propose([(0.8, "A", 1.0)], w) is None
+    assert propose([(1.0, "A", 1.0), (0.97, "B", 1.0)], w) is None
+    assert propose([(1.0, "A", 1.0), (0.9, "B", 1.0)], w) == "A"
+    assert propose([(1.0, "A", 0.2)], Weights(tau=0.9, min_sim=0.4)) is None
 
 
 def test_upper95_matches_rule_of_three():
@@ -118,7 +119,35 @@ def test_matcher_never_reads_truth():
         m.match(p, data["months"][0]["open"])
 
 
+def test_fee_table_rejects_near_misses():
+    o = opened(100_000)
+    assert amount_match(99_560, o) == "fee" and amount_match(99_560, o, FEE_TABLE) == "fee"
+    assert amount_match(99_877, o) == "fee"            # v1: 123 円の差でも手数料とみなす
+    assert amount_match(99_877, o, FEE_TABLE) is None   # v2: 手数料表にない差額
+
+
+@pytest.mark.parametrize("guard,expected", [("none", "auto"), ("unique", "confirm"), ("strict", "confirm")])
+def test_guard_holds_unrelated_alias_when_amount_is_ambiguous(guard, expected):
+    a = party("A", "株式会社山田商事", "ヤマダショウジ", aliases=["ｶﾓﾒﾔ"])
+    b = party("B", "株式会社亀井食品", "カメイショクヒン")
+    m = Matcher([a, b], "B1", policy=Policy(FEE_TABLE, guard))
+    assert m.match(pay("ｶﾓﾒﾔ", 55_000), {"A": opened(55_000), "B": opened(55_000)}).outcome == expected
+    # 商号そのものの名義は、同額の請求先がほかにあっても自動消込のまま
+    assert m.match(pay("ｶ)ﾔﾏﾀﾞｼﾖｳｼﾞ", 55_000), {"A": opened(55_000), "B": opened(55_000)}).outcome == "auto"
+
+
+def test_unique_guard_allows_auto_when_amount_points_to_one_party():
+    a = party("A", "株式会社山田商事", "ヤマダショウジ", aliases=["ｶﾓﾒﾔ"])
+    m = Matcher([a, party("B", "株式会社亀井食品", "カメイショクヒン")], "B1", policy=Policy(FEE_TABLE, "unique"))
+    assert m.match(pay("ｶﾓﾒﾔ", 55_000), {"A": opened(55_000), "B": opened(70_000)}).outcome == "auto"
+
+
 def test_committed_results_are_reproducible():
     """results/run.json がいまのコードから出たものであること。"""
     saved = json.loads((ROOT / "results/run.json").read_text())
     assert saved == json.loads(json.dumps(evaluate.measure_all()))
+
+
+def test_committed_second_results_are_reproducible():
+    saved = json.loads((ROOT / "results/run2.json").read_text())
+    assert saved == json.loads(json.dumps(evaluate.measure2()))
