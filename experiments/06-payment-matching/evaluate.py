@@ -224,7 +224,8 @@ def tune2(scenario: str) -> dict:
 def withheld(rows: list[dict], n: int) -> dict:
     """提案を控えたもののうち、1 位は正解だった入金。「提案してよいか」を別の手段で確かめられれば取り戻せる分。"""
     held = [r for r in rows if r["outcome"] == "suspense" and r["truth"] and not r["proposal"] and r["ranked"][:1] == [r["truth"]]]
-    name_based = sum(r["cause"] not in UNKNOWABLE for r in held)
+    # exact は「同じ名義の別会社」で仮受金になったもの。名義を見ても区別できないので除く
+    name_based = sum(r["cause"] not in UNKNOWABLE | {"exact"} for r in held)
     return {"total": len(held), "name_based": name_based, "name_based_rate": rate(name_based, n),
             "causes": dict(Counter(r["cause"] for r in held).most_common())}
 

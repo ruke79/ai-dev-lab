@@ -1075,8 +1075,8 @@
      },
      "withheld_correct": {
       "total": 154,
-      "name_based": 107,
-      "name_based_rate": 0.0926,
+      "name_based": 102,
+      "name_based_rate": 0.0883,
       "causes": {
        "branch": 61,
        "representative": 24,
@@ -1347,8 +1347,8 @@
      },
      "withheld_correct": {
       "total": 88,
-      "name_based": 61,
-      "name_based_rate": 0.0841,
+      "name_based": 56,
+      "name_based_rate": 0.0772,
       "causes": {
        "branch": 36,
        "representative": 14,
@@ -1619,8 +1619,8 @@
      },
      "withheld_correct": {
       "total": 128,
-      "name_based": 88,
-      "name_based_rate": 0.0915,
+      "name_based": 83,
+      "name_based_rate": 0.0863,
       "causes": {
        "branch": 51,
        "representative": 21,

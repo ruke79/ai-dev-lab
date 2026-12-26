@@ -1,0 +1,1724 @@
+[
+ {
+  "scenario": "basic",
+  "generator_version": 1,
+  "split": "eval3",
+  "runs": {
+   "学習なし": {
+    "parties": 1900,
+    "payments": 5589,
+    "v2": {
+     "payments": 5589,
+     "auto": 4021,
+     "auto_rate": 0.7194,
+     "auto_wrong": 0,
+     "auto_wrong_upper95": 0.00074,
+     "auto_wrong_causes": {},
+     "confirm": 376,
+     "confirm_wrong_party": 97,
+     "suspense": 1192,
+     "suspense_causes": {
+      "exact": 207,
+      "branch": 160,
+      "representative": 128,
+      "abbrev": 110,
+      "notation": 103,
+      "reading": 98,
+      "none_company": 91,
+      "latin": 79,
+      "truncate": 73,
+      "tradename_unknown": 63,
+      "none_person": 44,
+      "none_other": 22,
+      "tradename_in_master": 14
+     },
+     "b2": {
+      "answerable": 1035,
+      "none": 157,
+      "top1": 0.9362,
+      "top1_ci95": [
+       0.9135,
+       0.9547
+      ],
+      "coverage": 0.9787,
+      "coverage_ci95": [
+       0.9661,
+       0.9884
+      ],
+      "proposals": 746,
+      "proposal_precision": 0.992,
+      "investigation_free": 0.6208,
+      "abstain_on_none": 0.9873,
+      "top1_misses": {
+       "名義からは推測できない": 24,
+       "LLMで減らせる可能性がある": 20,
+       "候補に入っていない": 22
+      },
+      "llm_headroom": 0.0193,
+      "headroom_causes": {
+       "latin": 8,
+       "reading": 3,
+       "truncate": 1,
+       "abbrev": 8
+      },
+      "by_cause": {
+       "abbrev": {
+        "n": 110,
+        "top1": 0.9182,
+        "coverage": 0.9909,
+        "proposed_correct": 0.9
+       },
+       "branch": {
+        "n": 160,
+        "top1": 1.0,
+        "coverage": 1.0,
+        "proposed_correct": 0.9437
+       },
+       "exact": {
+        "n": 207,
+        "top1": 1.0,
+        "coverage": 1.0,
+        "proposed_correct": 0.9807
+       },
+       "latin": {
+        "n": 79,
+        "top1": 0.8354,
+        "coverage": 0.9367,
+        "proposed_correct": 0.0
+       },
+       "notation": {
+        "n": 103,
+        "top1": 1.0,
+        "coverage": 1.0,
+        "proposed_correct": 0.9806
+       },
+       "reading": {
+        "n": 98,
+        "top1": 0.949,
+        "coverage": 0.9796,
+        "proposed_correct": 0.9184
+       },
+       "representative": {
+        "n": 128,
+        "top1": 0.7734,
+        "coverage": 0.9219,
+        "proposed_correct": 0.0781
+       },
+       "tradename_in_master": {
+        "n": 14,
+        "top1": 1.0,
+        "coverage": 1.0,
+        "proposed_correct": 0.9286
+       },
+       "tradename_unknown": {
+        "n": 63,
+        "top1": 0.8571,
+        "coverage": 0.9365,
+        "proposed_correct": 0.0635
+       },
+       "truncate": {
+        "n": 73,
+        "top1": 0.9863,
+        "coverage": 1.0,
+        "proposed_correct": 0.9452
+       }
+      }
+     },
+     "withheld_correct": {
+      "total": 229,
+      "name_based": 86,
+      "name_based_rate": 0.0721,
+      "causes": {
+       "representative": 89,
+       "latin": 66,
+       "tradename_unknown": 50,
+       "branch": 9,
+       "exact": 4,
+       "truncate": 3,
+       "reading": 3,
+       "notation": 2,
+       "abbrev": 2,
+       "tradename_in_master": 1
+      }
+     }
+    },
+    "v3": {
+     "payments": 5589,
+     "auto": 4021,
+     "auto_rate": 0.7194,
+     "auto_wrong": 0,
+     "auto_wrong_upper95": 0.00074,
+     "auto_wrong_causes": {},
+     "confirm": 376,
+     "confirm_wrong_party": 97,
+     "suspense": 1192,
+     "suspense_causes": {
+      "exact": 207,
+      "branch": 160,
+      "representative": 128,
+      "abbrev": 110,
+      "notation": 103,
+      "reading": 98,
+      "none_company": 91,
+      "latin": 79,
+      "truncate": 73,
+      "tradename_unknown": 63,
+      "none_person": 44,
+      "none_other": 22,
+      "tradename_in_master": 14
+     },
+     "b2": {
+      "answerable": 1035,
+      "none": 157,
+      "top1": 0.9362,
+      "top1_ci95": [
+       0.9135,
+       0.9547
+      ],
+      "coverage": 0.9787,
+      "coverage_ci95": [
+       0.9661,
+       0.9884
+      ],
+      "proposals": 752,
+      "proposal_precision": 0.992,
+      "investigation_free": 0.6258,
+      "abstain_on_none": 0.9873,
+      "top1_misses": {
+       "名義からは推測できない": 24,
+       "LLMで減らせる可能性がある": 20,
+       "候補に入っていない": 22
+      },
+      "llm_headroom": 0.0193,
+      "headroom_causes": {
+       "latin": 8,
+       "reading": 3,
+       "truncate": 1,
+       "abbrev": 8
+      },
+      "by_cause": {
+       "abbrev": {
+        "n": 110,
+        "top1": 0.9182,
+        "coverage": 0.9909,
+        "proposed_correct": 0.9
+       },
+       "branch": {
+        "n": 160,
+        "top1": 1.0,
+        "coverage": 1.0,
+        "proposed_correct": 0.9812
+       },
+       "exact": {
+        "n": 207,
+        "top1": 1.0,
+        "coverage": 1.0,
+        "proposed_correct": 0.9807
+       },
+       "latin": {
+        "n": 79,
+        "top1": 0.8354,
+        "coverage": 0.9367,
+        "proposed_correct": 0.0
+       },
+       "notation": {
+        "n": 103,
+        "top1": 1.0,
+        "coverage": 1.0,
+        "proposed_correct": 0.9806
+       },
+       "reading": {
+        "n": 98,
+        "top1": 0.949,
+        "coverage": 0.9796,
+        "proposed_correct": 0.9184
+       },
+       "representative": {
+        "n": 128,
+        "top1": 0.7734,
+        "coverage": 0.9219,
+        "proposed_correct": 0.0781
+       },
+       "tradename_in_master": {
+        "n": 14,
+        "top1": 1.0,
+        "coverage": 1.0,
+        "proposed_correct": 0.9286
+       },
+       "tradename_unknown": {
+        "n": 63,
+        "top1": 0.8571,
+        "coverage": 0.9365,
+        "proposed_correct": 0.0635
+       },
+       "truncate": {
+        "n": 73,
+        "top1": 0.9863,
+        "coverage": 1.0,
+        "proposed_correct": 0.9452
+       }
+      }
+     },
+     "vs_v1": {
+      "investigation_free_diff": 0.005,
+      "ci95": [
+       0.0008,
+       0.0101
+      ],
+      "gained": 6,
+      "lost": 0
+     },
+     "withheld_correct": {
+      "total": 223,
+      "name_based": 80,
+      "name_based_rate": 0.0671,
+      "causes": {
+       "representative": 89,
+       "latin": 66,
+       "tradename_unknown": 50,
+       "exact": 4,
+       "truncate": 3,
+       "branch": 3,
+       "reading": 3,
+       "notation": 2,
+       "abbrev": 2,
+       "tradename_in_master": 1
+      }
+     }
+    }
+   },
+   "1回で有効": {
+    "parties": 1900,
+    "payments": 5589,
+    "v2": {
+     "payments": 5589,
+     "auto": 4352,
+     "auto_rate": 0.7787,
+     "auto_wrong": 0,
+     "auto_wrong_upper95": 0.00069,
+     "auto_wrong_causes": {},
+     "confirm": 471,
+     "confirm_wrong_party": 126,
+     "suspense": 766,
+     "suspense_causes": {
+      "exact": 207,
+      "branch": 92,
+      "none_company": 91,
+      "representative": 65,
+      "notation": 60,
+      "abbrev": 49,
+      "none_person": 42,
+      "reading": 37,
+      "tradename_unknown": 34,
+      "truncate": 31,
+      "latin": 31,
+      "none_other": 22,
+      "tradename_in_master": 5
+     },
+     "b2": {
+      "answerable": 611,
+      "none": 155,
+      "top1": 0.9525,
+      "top1_ci95": [
+       0.9346,
+       0.9684
+      ],
+      "coverage": 0.9869,
+      "coverage_ci95": [
+       0.9773,
+       0.995
+      ],
+      "proposals": 478,
+      "proposal_precision": 0.9937,
+      "investigation_free": 0.6201,
+      "abstain_on_none": 0.9871,
+      "top1_misses": {
+       "名義からは推測できない": 13,
+       "LLMで減らせる可能性がある": 8,
+       "候補に入っていない": 8
+      },
+      "llm_headroom": 0.0131,
+      "headroom_causes": {
+       "latin": 4,
+       "reading": 1,
+       "truncate": 1,
+       "abbrev": 2
+      },
+      "by_cause": {
+       "abbrev": {
+        "n": 49,
+        "top1": 0.9592,
+        "coverage": 1.0,
+        "proposed_correct": 0.9592
+       },
+       "branch": {
+        "n": 92,
+        "top1": 1.0,
+        "coverage": 1.0,
+        "proposed_correct": 0.9565
+       },
+       "exact": {
+        "n": 207,
+        "top1": 1.0,
+        "coverage": 1.0,
+        "proposed_correct": 0.9807
+       },
+       "latin": {
+        "n": 31,
+        "top1": 0.8065,
+        "coverage": 0.9355,
+        "proposed_correct": 0.0
+       },
+       "notation": {
+        "n": 60,
+        "top1": 1.0,
+        "coverage": 1.0,
+        "proposed_correct": 0.9667
+       },
+       "reading": {
+        "n": 37,
+        "top1": 0.9459,
+        "coverage": 0.973,
+        "proposed_correct": 0.9189
+       },
+       "representative": {
+        "n": 65,
+        "top1": 0.7846,
+        "coverage": 0.9538,
+        "proposed_correct": 0.1231
+       },
+       "tradename_in_master": {
+        "n": 5,
+        "top1": 1.0,
+        "coverage": 1.0,
+        "proposed_correct": 1.0
+       },
+       "tradename_unknown": {
+        "n": 34,
+        "top1": 0.8824,
+        "coverage": 0.9412,
+        "proposed_correct": 0.0882
+       },
+       "truncate": {
+        "n": 31,
+        "top1": 0.9677,
+        "coverage": 1.0,
+        "proposed_correct": 0.9355
+       }
+      }
+     },
+     "withheld_correct": {
+      "total": 107,
+      "name_based": 33,
+      "name_based_rate": 0.0431,
+      "causes": {
+       "representative": 43,
+       "tradename_unknown": 27,
+       "latin": 25,
+       "branch": 4,
+       "exact": 4,
+       "notation": 2,
+       "truncate": 1,
+       "reading": 1
+      }
+     }
+    },
+    "v3": {
+     "payments": 5589,
+     "auto": 4352,
+     "auto_rate": 0.7787,
+     "auto_wrong": 0,
+     "auto_wrong_upper95": 0.00069,
+     "auto_wrong_causes": {},
+     "confirm": 471,
+     "confirm_wrong_party": 126,
+     "suspense": 766,
+     "suspense_causes": {
+      "exact": 207,
+      "branch": 92,
+      "none_company": 91,
+      "representative": 65,
+      "notation": 60,
+      "abbrev": 49,
+      "none_person": 42,
+      "reading": 37,
+      "tradename_unknown": 34,
+      "truncate": 31,
+      "latin": 31,
+      "none_other": 22,
+      "tradename_in_master": 5
+     },
+     "b2": {
+      "answerable": 611,
+      "none": 155,
+      "top1": 0.9525,
+      "top1_ci95": [
+       0.9346,
+       0.9684
+      ],
+      "coverage": 0.9869,
+      "coverage_ci95": [
+       0.9773,
+       0.995
+      ],
+      "proposals": 481,
+      "proposal_precision": 0.9938,
+      "investigation_free": 0.624,
+      "abstain_on_none": 0.9871,
+      "top1_misses": {
+       "名義からは推測できない": 13,
+       "LLMで減らせる可能性がある": 8,
+       "候補に入っていない": 8
+      },
+      "llm_headroom": 0.0131,
+      "headroom_causes": {
+       "latin": 4,
+       "reading": 1,
+       "truncate": 1,
+       "abbrev": 2
+      },
+      "by_cause": {
+       "abbrev": {
+        "n": 49,
+        "top1": 0.9592,
+        "coverage": 1.0,
+        "proposed_correct": 0.9592
+       },
+       "branch": {
+        "n": 92,
+        "top1": 1.0,
+        "coverage": 1.0,
+        "proposed_correct": 0.9891
+       },
+       "exact": {
+        "n": 207,
+        "top1": 1.0,
+        "coverage": 1.0,
+        "proposed_correct": 0.9807
+       },
+       "latin": {
+        "n": 31,
+        "top1": 0.8065,
+        "coverage": 0.9355,
+        "proposed_correct": 0.0
+       },
+       "notation": {
+        "n": 60,
+        "top1": 1.0,
+        "coverage": 1.0,
+        "proposed_correct": 0.9667
+       },
+       "reading": {
+        "n": 37,
+        "top1": 0.9459,
+        "coverage": 0.973,
+        "proposed_correct": 0.9189
+       },
+       "representative": {
+        "n": 65,
+        "top1": 0.7846,
+        "coverage": 0.9538,
+        "proposed_correct": 0.1231
+       },
+       "tradename_in_master": {
+        "n": 5,
+        "top1": 1.0,
+        "coverage": 1.0,
+        "proposed_correct": 1.0
+       },
+       "tradename_unknown": {
+        "n": 34,
+        "top1": 0.8824,
+        "coverage": 0.9412,
+        "proposed_correct": 0.0882
+       },
+       "truncate": {
+        "n": 31,
+        "top1": 0.9677,
+        "coverage": 1.0,
+        "proposed_correct": 0.9355
+       }
+      }
+     },
+     "vs_v1": {
+      "investigation_free_diff": 0.0039,
+      "ci95": [
+       0.0,
+       0.0089
+      ],
+      "gained": 3,
+      "lost": 0
+     },
+     "withheld_correct": {
+      "total": 104,
+      "name_based": 30,
+      "name_based_rate": 0.0392,
+      "causes": {
+       "representative": 43,
+       "tradename_unknown": 27,
+       "latin": 25,
+       "exact": 4,
+       "notation": 2,
+       "truncate": 1,
+       "branch": 1,
+       "reading": 1
+      }
+     }
+    }
+   },
+   "2回で有効": {
+    "parties": 1900,
+    "payments": 5589,
+    "v2": {
+     "payments": 5589,
+     "auto": 4172,
+     "auto_rate": 0.7465,
+     "auto_wrong": 0,
+     "auto_wrong_upper95": 0.00072,
+     "auto_wrong_causes": {},
+     "confirm": 422,
+     "confirm_wrong_party": 117,
+     "suspense": 995,
+     "suspense_causes": {
+      "exact": 207,
+      "branch": 131,
+      "representative": 97,
+      "none_company": 91,
+      "notation": 84,
+      "abbrev": 80,
+      "reading": 71,
+      "latin": 59,
+      "truncate": 52,
+      "tradename_unknown": 49,
+      "none_person": 43,
+      "none_other": 22,
+      "tradename_in_master": 9
+     },
+     "b2": {
+      "answerable": 839,
+      "none": 156,
+      "top1": 0.9392,
+      "top1_ci95": [
+       0.919,
+       0.9571
+      ],
+      "coverage": 0.9809,
+      "coverage_ci95": [
+       0.9681,
+       0.9916
+      ],
+      "proposals": 619,
+      "proposal_precision": 0.9935,
+      "investigation_free": 0.6181,
+      "abstain_on_none": 0.9872,
+      "top1_misses": {
+       "名義からは推測できない": 19,
+       "LLMで減らせる可能性がある": 16,
+       "候補に入っていない": 16
+      },
+      "llm_headroom": 0.0191,
+      "headroom_causes": {
+       "latin": 6,
+       "reading": 2,
+       "truncate": 1,
+       "abbrev": 7
+      },
+      "by_cause": {
+       "abbrev": {
+        "n": 80,
+        "top1": 0.9125,
+        "coverage": 1.0,
+        "proposed_correct": 0.9125
+       },
+       "branch": {
+        "n": 131,
+        "top1": 1.0,
+        "coverage": 1.0,
+        "proposed_correct": 0.9389
+       },
+       "exact": {
+        "n": 207,
+        "top1": 1.0,
+        "coverage": 1.0,
+        "proposed_correct": 0.9807
+       },
+       "latin": {
+        "n": 59,
+        "top1": 0.8305,
+        "coverage": 0.9322,
+        "proposed_correct": 0.0
+       },
+       "notation": {
+        "n": 84,
+        "top1": 1.0,
+        "coverage": 1.0,
+        "proposed_correct": 0.9762
+       },
+       "reading": {
+        "n": 71,
+        "top1": 0.9437,
+        "coverage": 0.9718,
+        "proposed_correct": 0.9155
+       },
+       "representative": {
+        "n": 97,
+        "top1": 0.7629,
+        "coverage": 0.9278,
+        "proposed_correct": 0.0928
+       },
+       "tradename_in_master": {
+        "n": 9,
+        "top1": 1.0,
+        "coverage": 1.0,
+        "proposed_correct": 0.8889
+       },
+       "tradename_unknown": {
+        "n": 49,
+        "top1": 0.8776,
+        "coverage": 0.9388,
+        "proposed_correct": 0.0612
+       },
+       "truncate": {
+        "n": 52,
+        "top1": 0.9808,
+        "coverage": 1.0,
+        "proposed_correct": 0.9423
+       }
+      }
+     },
+     "withheld_correct": {
+      "total": 173,
+      "name_based": 64,
+      "name_based_rate": 0.0643,
+      "causes": {
+       "representative": 65,
+       "latin": 49,
+       "tradename_unknown": 40,
+       "branch": 8,
+       "exact": 4,
+       "truncate": 2,
+       "reading": 2,
+       "notation": 2,
+       "tradename_in_master": 1
+      }
+     }
+    },
+    "v3": {
+     "payments": 5589,
+     "auto": 4172,
+     "auto_rate": 0.7465,
+     "auto_wrong": 0,
+     "auto_wrong_upper95": 0.00072,
+     "auto_wrong_causes": {},
+     "confirm": 422,
+     "confirm_wrong_party": 117,
+     "suspense": 995,
+     "suspense_causes": {
+      "exact": 207,
+      "branch": 131,
+      "representative": 97,
+      "none_company": 91,
+      "notation": 84,
+      "abbrev": 80,
+      "reading": 71,
+      "latin": 59,
+      "truncate": 52,
+      "tradename_unknown": 49,
+      "none_person": 43,
+      "none_other": 22,
+      "tradename_in_master": 9
+     },
+     "b2": {
+      "answerable": 839,
+      "none": 156,
+      "top1": 0.9392,
+      "top1_ci95": [
+       0.919,
+       0.9571
+      ],
+      "coverage": 0.9809,
+      "coverage_ci95": [
+       0.9681,
+       0.9916
+      ],
+      "proposals": 624,
+      "proposal_precision": 0.9936,
+      "investigation_free": 0.6231,
+      "abstain_on_none": 0.9872,
+      "top1_misses": {
+       "名義からは推測できない": 19,
+       "LLMで減らせる可能性がある": 16,
+       "候補に入っていない": 16
+      },
+      "llm_headroom": 0.0191,
+      "headroom_causes": {
+       "latin": 6,
+       "reading": 2,
+       "truncate": 1,
+       "abbrev": 7
+      },
+      "by_cause": {
+       "abbrev": {
+        "n": 80,
+        "top1": 0.9125,
+        "coverage": 1.0,
+        "proposed_correct": 0.9125
+       },
+       "branch": {
+        "n": 131,
+        "top1": 1.0,
+        "coverage": 1.0,
+        "proposed_correct": 0.9771
+       },
+       "exact": {
+        "n": 207,
+        "top1": 1.0,
+        "coverage": 1.0,
+        "proposed_correct": 0.9807
+       },
+       "latin": {
+        "n": 59,
+        "top1": 0.8305,
+        "coverage": 0.9322,
+        "proposed_correct": 0.0
+       },
+       "notation": {
+        "n": 84,
+        "top1": 1.0,
+        "coverage": 1.0,
+        "proposed_correct": 0.9762
+       },
+       "reading": {
+        "n": 71,
+        "top1": 0.9437,
+        "coverage": 0.9718,
+        "proposed_correct": 0.9155
+       },
+       "representative": {
+        "n": 97,
+        "top1": 0.7629,
+        "coverage": 0.9278,
+        "proposed_correct": 0.0928
+       },
+       "tradename_in_master": {
+        "n": 9,
+        "top1": 1.0,
+        "coverage": 1.0,
+        "proposed_correct": 0.8889
+       },
+       "tradename_unknown": {
+        "n": 49,
+        "top1": 0.8776,
+        "coverage": 0.9388,
+        "proposed_correct": 0.0612
+       },
+       "truncate": {
+        "n": 52,
+        "top1": 0.9808,
+        "coverage": 1.0,
+        "proposed_correct": 0.9423
+       }
+      }
+     },
+     "vs_v1": {
+      "investigation_free_diff": 0.005,
+      "ci95": [
+       0.001,
+       0.0097
+      ],
+      "gained": 5,
+      "lost": 0
+     },
+     "withheld_correct": {
+      "total": 168,
+      "name_based": 59,
+      "name_based_rate": 0.0593,
+      "causes": {
+       "representative": 65,
+       "latin": 49,
+       "tradename_unknown": 40,
+       "exact": 4,
+       "branch": 3,
+       "truncate": 2,
+       "reading": 2,
+       "notation": 2,
+       "tradename_in_master": 1
+      }
+     }
+    }
+   }
+  }
+ },
+ {
+  "scenario": "hard",
+  "generator_version": 1,
+  "split": "eval3",
+  "runs": {
+   "学習なし": {
+    "parties": 1900,
+    "payments": 5609,
+    "v2": {
+     "payments": 5609,
+     "auto": 3164,
+     "auto_rate": 0.5641,
+     "auto_wrong": 0,
+     "auto_wrong_upper95": 0.00095,
+     "auto_wrong_causes": {},
+     "confirm": 1237,
+     "confirm_wrong_party": 75,
+     "suspense": 1208,
+     "suspense_causes": {
+      "exact": 214,
+      "branch": 173,
+      "abbrev": 150,
+      "representative": 104,
+      "reading": 92,
+      "none_company": 87,
+      "notation": 87,
+      "latin": 81,
+      "none_person": 64,
+      "tradename_unknown": 63,
+      "truncate": 62,
+      "none_other": 16,
+      "tradename_in_master": 15
+     },
+     "b2": {
+      "answerable": 1041,
+      "none": 167,
+      "top1": 0.7781,
+      "top1_ci95": [
+       0.7452,
+       0.8137
+      ],
+      "coverage": 0.8876,
+      "coverage_ci95": [
+       0.8592,
+       0.9137
+      ],
+      "proposals": 659,
+      "proposal_precision": 0.9484,
+      "investigation_free": 0.5174,
+      "abstain_on_none": 0.9521,
+      "top1_misses": {
+       "候補に入っていない": 117,
+       "LLMで減らせる可能性がある": 81,
+       "同じ名義の別会社": 18,
+       "名義からは推測できない": 15
+      },
+      "llm_headroom": 0.0778,
+      "headroom_causes": {
+       "latin": 33,
+       "abbrev": 22,
+       "notation": 5,
+       "reading": 12,
+       "truncate": 7,
+       "tradename_in_master": 1,
+       "branch": 1
+      },
+      "by_cause": {
+       "abbrev": {
+        "n": 150,
+        "top1": 0.8333,
+        "coverage": 0.98,
+        "proposed_correct": 0.68
+       },
+       "branch": {
+        "n": 173,
+        "top1": 0.9942,
+        "coverage": 1.0,
+        "proposed_correct": 0.7803
+       },
+       "exact": {
+        "n": 214,
+        "top1": 0.9112,
+        "coverage": 0.9953,
+        "proposed_correct": 0.8598
+       },
+       "latin": {
+        "n": 81,
+        "top1": 0.2346,
+        "coverage": 0.642,
+        "proposed_correct": 0.0
+       },
+       "notation": {
+        "n": 87,
+        "top1": 0.9425,
+        "coverage": 1.0,
+        "proposed_correct": 0.9195
+       },
+       "reading": {
+        "n": 92,
+        "top1": 0.837,
+        "coverage": 0.9674,
+        "proposed_correct": 0.6304
+       },
+       "representative": {
+        "n": 104,
+        "top1": 0.3558,
+        "coverage": 0.4712,
+        "proposed_correct": 0.1154
+       },
+       "tradename_in_master": {
+        "n": 15,
+        "top1": 0.9333,
+        "coverage": 1.0,
+        "proposed_correct": 0.9333
+       },
+       "tradename_unknown": {
+        "n": 63,
+        "top1": 0.5556,
+        "coverage": 0.6032,
+        "proposed_correct": 0.0
+       },
+       "truncate": {
+        "n": 62,
+        "top1": 0.871,
+        "coverage": 0.9839,
+        "proposed_correct": 0.6452
+       }
+      }
+     },
+     "withheld_correct": {
+      "total": 185,
+      "name_based": 114,
+      "name_based_rate": 0.0944,
+      "causes": {
+       "branch": 37,
+       "tradename_unknown": 35,
+       "representative": 25,
+       "abbrev": 23,
+       "reading": 19,
+       "latin": 19,
+       "truncate": 14,
+       "exact": 11,
+       "notation": 2
+      }
+     }
+    },
+    "v3": {
+     "payments": 5609,
+     "auto": 3164,
+     "auto_rate": 0.5641,
+     "auto_wrong": 0,
+     "auto_wrong_upper95": 0.00095,
+     "auto_wrong_causes": {},
+     "confirm": 1237,
+     "confirm_wrong_party": 75,
+     "suspense": 1208,
+     "suspense_causes": {
+      "exact": 214,
+      "branch": 173,
+      "abbrev": 150,
+      "representative": 104,
+      "reading": 92,
+      "none_company": 87,
+      "notation": 87,
+      "latin": 81,
+      "none_person": 64,
+      "tradename_unknown": 63,
+      "truncate": 62,
+      "none_other": 16,
+      "tradename_in_master": 15
+     },
+     "b2": {
+      "answerable": 1041,
+      "none": 167,
+      "top1": 0.7781,
+      "top1_ci95": [
+       0.7452,
+       0.8137
+      ],
+      "coverage": 0.8876,
+      "coverage_ci95": [
+       0.8592,
+       0.9137
+      ],
+      "proposals": 694,
+      "proposal_precision": 0.951,
+      "investigation_free": 0.5464,
+      "abstain_on_none": 0.9521,
+      "top1_misses": {
+       "候補に入っていない": 117,
+       "LLMで減らせる可能性がある": 81,
+       "同じ名義の別会社": 18,
+       "名義からは推測できない": 15
+      },
+      "llm_headroom": 0.0778,
+      "headroom_causes": {
+       "latin": 33,
+       "abbrev": 22,
+       "notation": 5,
+       "reading": 12,
+       "truncate": 7,
+       "tradename_in_master": 1,
+       "branch": 1
+      },
+      "by_cause": {
+       "abbrev": {
+        "n": 150,
+        "top1": 0.8333,
+        "coverage": 0.98,
+        "proposed_correct": 0.68
+       },
+       "branch": {
+        "n": 173,
+        "top1": 0.9942,
+        "coverage": 1.0,
+        "proposed_correct": 0.9827
+       },
+       "exact": {
+        "n": 214,
+        "top1": 0.9112,
+        "coverage": 0.9953,
+        "proposed_correct": 0.8598
+       },
+       "latin": {
+        "n": 81,
+        "top1": 0.2346,
+        "coverage": 0.642,
+        "proposed_correct": 0.0
+       },
+       "notation": {
+        "n": 87,
+        "top1": 0.9425,
+        "coverage": 1.0,
+        "proposed_correct": 0.9195
+       },
+       "reading": {
+        "n": 92,
+        "top1": 0.837,
+        "coverage": 0.9674,
+        "proposed_correct": 0.6304
+       },
+       "representative": {
+        "n": 104,
+        "top1": 0.3558,
+        "coverage": 0.4712,
+        "proposed_correct": 0.1154
+       },
+       "tradename_in_master": {
+        "n": 15,
+        "top1": 0.9333,
+        "coverage": 1.0,
+        "proposed_correct": 0.9333
+       },
+       "tradename_unknown": {
+        "n": 63,
+        "top1": 0.5556,
+        "coverage": 0.6032,
+        "proposed_correct": 0.0
+       },
+       "truncate": {
+        "n": 62,
+        "top1": 0.871,
+        "coverage": 0.9839,
+        "proposed_correct": 0.6452
+       }
+      }
+     },
+     "vs_v1": {
+      "investigation_free_diff": 0.029,
+      "ci95": [
+       0.0194,
+       0.0394
+      ],
+      "gained": 35,
+      "lost": 0
+     },
+     "withheld_correct": {
+      "total": 150,
+      "name_based": 79,
+      "name_based_rate": 0.0654,
+      "causes": {
+       "tradename_unknown": 35,
+       "representative": 25,
+       "abbrev": 23,
+       "reading": 19,
+       "latin": 19,
+       "truncate": 14,
+       "exact": 11,
+       "branch": 2,
+       "notation": 2
+      }
+     }
+    }
+   },
+   "1回で有効": {
+    "parties": 1900,
+    "payments": 5609,
+    "v2": {
+     "payments": 5609,
+     "auto": 3424,
+     "auto_rate": 0.6104,
+     "auto_wrong": 0,
+     "auto_wrong_upper95": 0.00087,
+     "auto_wrong_causes": {},
+     "confirm": 1402,
+     "confirm_wrong_party": 105,
+     "suspense": 783,
+     "suspense_causes": {
+      "exact": 214,
+      "branch": 103,
+      "none_company": 87,
+      "abbrev": 63,
+      "none_person": 58,
+      "representative": 55,
+      "notation": 50,
+      "reading": 38,
+      "tradename_unknown": 35,
+      "latin": 31,
+      "truncate": 30,
+      "none_other": 16,
+      "tradename_in_master": 3
+     },
+     "b2": {
+      "answerable": 622,
+      "none": 161,
+      "top1": 0.8119,
+      "top1_ci95": [
+       0.7778,
+       0.844
+      ],
+      "coverage": 0.9132,
+      "coverage_ci95": [
+       0.8896,
+       0.934
+      ],
+      "proposals": 427,
+      "proposal_precision": 0.9508,
+      "investigation_free": 0.5185,
+      "abstain_on_none": 0.9441,
+      "top1_misses": {
+       "候補に入っていない": 54,
+       "LLMで減らせる可能性がある": 34,
+       "同じ名義の別会社": 18,
+       "名義からは推測できない": 11
+      },
+      "llm_headroom": 0.0547,
+      "headroom_causes": {
+       "latin": 14,
+       "abbrev": 7,
+       "notation": 2,
+       "reading": 6,
+       "truncate": 4,
+       "branch": 1
+      },
+      "by_cause": {
+       "abbrev": {
+        "n": 63,
+        "top1": 0.8889,
+        "coverage": 1.0,
+        "proposed_correct": 0.6984
+       },
+       "branch": {
+        "n": 103,
+        "top1": 0.9903,
+        "coverage": 1.0,
+        "proposed_correct": 0.767
+       },
+       "exact": {
+        "n": 214,
+        "top1": 0.9112,
+        "coverage": 0.9953,
+        "proposed_correct": 0.8598
+       },
+       "latin": {
+        "n": 31,
+        "top1": 0.2581,
+        "coverage": 0.7097,
+        "proposed_correct": 0.0
+       },
+       "notation": {
+        "n": 50,
+        "top1": 0.96,
+        "coverage": 1.0,
+        "proposed_correct": 0.92
+       },
+       "reading": {
+        "n": 38,
+        "top1": 0.7895,
+        "coverage": 0.9474,
+        "proposed_correct": 0.6053
+       },
+       "representative": {
+        "n": 55,
+        "top1": 0.4,
+        "coverage": 0.5091,
+        "proposed_correct": 0.1818
+       },
+       "tradename_in_master": {
+        "n": 3,
+        "top1": 1.0,
+        "coverage": 1.0,
+        "proposed_correct": 1.0
+       },
+       "tradename_unknown": {
+        "n": 35,
+        "top1": 0.4286,
+        "coverage": 0.5714,
+        "proposed_correct": 0.0
+       },
+       "truncate": {
+        "n": 30,
+        "top1": 0.8667,
+        "coverage": 1.0,
+        "proposed_correct": 0.5667
+       }
+      }
+     },
+     "withheld_correct": {
+      "total": 99,
+      "name_based": 61,
+      "name_based_rate": 0.0779,
+      "causes": {
+       "branch": 23,
+       "tradename_unknown": 15,
+       "representative": 12,
+       "abbrev": 12,
+       "exact": 11,
+       "truncate": 9,
+       "latin": 8,
+       "reading": 7,
+       "notation": 2
+      }
+     }
+    },
+    "v3": {
+     "payments": 5609,
+     "auto": 3424,
+     "auto_rate": 0.6104,
+     "auto_wrong": 0,
+     "auto_wrong_upper95": 0.00087,
+     "auto_wrong_causes": {},
+     "confirm": 1402,
+     "confirm_wrong_party": 105,
+     "suspense": 783,
+     "suspense_causes": {
+      "exact": 214,
+      "branch": 103,
+      "none_company": 87,
+      "abbrev": 63,
+      "none_person": 58,
+      "representative": 55,
+      "notation": 50,
+      "reading": 38,
+      "tradename_unknown": 35,
+      "latin": 31,
+      "truncate": 30,
+      "none_other": 16,
+      "tradename_in_master": 3
+     },
+     "b2": {
+      "answerable": 622,
+      "none": 161,
+      "top1": 0.8119,
+      "top1_ci95": [
+       0.7778,
+       0.844
+      ],
+      "coverage": 0.9132,
+      "coverage_ci95": [
+       0.8896,
+       0.934
+      ],
+      "proposals": 448,
+      "proposal_precision": 0.9531,
+      "investigation_free": 0.5453,
+      "abstain_on_none": 0.9441,
+      "top1_misses": {
+       "候補に入っていない": 54,
+       "LLMで減らせる可能性がある": 34,
+       "同じ名義の別会社": 18,
+       "名義からは推測できない": 11
+      },
+      "llm_headroom": 0.0547,
+      "headroom_causes": {
+       "latin": 14,
+       "abbrev": 7,
+       "notation": 2,
+       "reading": 6,
+       "truncate": 4,
+       "branch": 1
+      },
+      "by_cause": {
+       "abbrev": {
+        "n": 63,
+        "top1": 0.8889,
+        "coverage": 1.0,
+        "proposed_correct": 0.6984
+       },
+       "branch": {
+        "n": 103,
+        "top1": 0.9903,
+        "coverage": 1.0,
+        "proposed_correct": 0.9709
+       },
+       "exact": {
+        "n": 214,
+        "top1": 0.9112,
+        "coverage": 0.9953,
+        "proposed_correct": 0.8598
+       },
+       "latin": {
+        "n": 31,
+        "top1": 0.2581,
+        "coverage": 0.7097,
+        "proposed_correct": 0.0
+       },
+       "notation": {
+        "n": 50,
+        "top1": 0.96,
+        "coverage": 1.0,
+        "proposed_correct": 0.92
+       },
+       "reading": {
+        "n": 38,
+        "top1": 0.7895,
+        "coverage": 0.9474,
+        "proposed_correct": 0.6053
+       },
+       "representative": {
+        "n": 55,
+        "top1": 0.4,
+        "coverage": 0.5091,
+        "proposed_correct": 0.1818
+       },
+       "tradename_in_master": {
+        "n": 3,
+        "top1": 1.0,
+        "coverage": 1.0,
+        "proposed_correct": 1.0
+       },
+       "tradename_unknown": {
+        "n": 35,
+        "top1": 0.4286,
+        "coverage": 0.5714,
+        "proposed_correct": 0.0
+       },
+       "truncate": {
+        "n": 30,
+        "top1": 0.8667,
+        "coverage": 1.0,
+        "proposed_correct": 0.5667
+       }
+      }
+     },
+     "vs_v1": {
+      "investigation_free_diff": 0.0268,
+      "ci95": [
+       0.0162,
+       0.0383
+      ],
+      "gained": 21,
+      "lost": 0
+     },
+     "withheld_correct": {
+      "total": 78,
+      "name_based": 40,
+      "name_based_rate": 0.0511,
+      "causes": {
+       "tradename_unknown": 15,
+       "representative": 12,
+       "abbrev": 12,
+       "exact": 11,
+       "truncate": 9,
+       "latin": 8,
+       "reading": 7,
+       "branch": 2,
+       "notation": 2
+      }
+     }
+    }
+   },
+   "2回で有効": {
+    "parties": 1900,
+    "payments": 5609,
+    "v2": {
+     "payments": 5609,
+     "auto": 3275,
+     "auto_rate": 0.5839,
+     "auto_wrong": 0,
+     "auto_wrong_upper95": 0.00091,
+     "auto_wrong_causes": {},
+     "confirm": 1312,
+     "confirm_wrong_party": 90,
+     "suspense": 1022,
+     "suspense_causes": {
+      "exact": 214,
+      "branch": 142,
+      "abbrev": 110,
+      "none_company": 87,
+      "representative": 82,
+      "notation": 72,
+      "reading": 68,
+      "none_person": 62,
+      "latin": 61,
+      "tradename_unknown": 51,
+      "truncate": 48,
+      "none_other": 16,
+      "tradename_in_master": 9
+     },
+     "b2": {
+      "answerable": 857,
+      "none": 165,
+      "top1": 0.79,
+      "top1_ci95": [
+       0.755,
+       0.8254
+      ],
+      "coverage": 0.895,
+      "coverage_ci95": [
+       0.8676,
+       0.9197
+      ],
+      "proposals": 556,
+      "proposal_precision": 0.9532,
+      "investigation_free": 0.5186,
+      "abstain_on_none": 0.9455,
+      "top1_misses": {
+       "候補に入っていない": 90,
+       "LLMで減らせる可能性がある": 60,
+       "同じ名義の別会社": 18,
+       "名義からは推測できない": 12
+      },
+      "llm_headroom": 0.07,
+      "headroom_causes": {
+       "latin": 25,
+       "abbrev": 12,
+       "notation": 4,
+       "reading": 10,
+       "truncate": 7,
+       "tradename_in_master": 1,
+       "branch": 1
+      },
+      "by_cause": {
+       "abbrev": {
+        "n": 110,
+        "top1": 0.8727,
+        "coverage": 0.9818,
+        "proposed_correct": 0.7182
+       },
+       "branch": {
+        "n": 142,
+        "top1": 0.993,
+        "coverage": 1.0,
+        "proposed_correct": 0.7676
+       },
+       "exact": {
+        "n": 214,
+        "top1": 0.9112,
+        "coverage": 0.9953,
+        "proposed_correct": 0.8598
+       },
+       "latin": {
+        "n": 61,
+        "top1": 0.2459,
+        "coverage": 0.6557,
+        "proposed_correct": 0.0
+       },
+       "notation": {
+        "n": 72,
+        "top1": 0.9444,
+        "coverage": 1.0,
+        "proposed_correct": 0.9167
+       },
+       "reading": {
+        "n": 68,
+        "top1": 0.8235,
+        "coverage": 0.9706,
+        "proposed_correct": 0.6324
+       },
+       "representative": {
+        "n": 82,
+        "top1": 0.3659,
+        "coverage": 0.4756,
+        "proposed_correct": 0.1341
+       },
+       "tradename_in_master": {
+        "n": 9,
+        "top1": 0.8889,
+        "coverage": 1.0,
+        "proposed_correct": 0.8889
+       },
+       "tradename_unknown": {
+        "n": 51,
+        "top1": 0.5294,
+        "coverage": 0.5882,
+        "proposed_correct": 0.0
+       },
+       "truncate": {
+        "n": 48,
+        "top1": 0.8542,
+        "coverage": 1.0,
+        "proposed_correct": 0.625
+       }
+      }
+     },
+     "withheld_correct": {
+      "total": 147,
+      "name_based": 90,
+      "name_based_rate": 0.0881,
+      "causes": {
+       "branch": 32,
+       "tradename_unknown": 27,
+       "representative": 19,
+       "abbrev": 17,
+       "latin": 15,
+       "reading": 13,
+       "truncate": 11,
+       "exact": 11,
+       "notation": 2
+      }
+     }
+    },
+    "v3": {
+     "payments": 5609,
+     "auto": 3275,
+     "auto_rate": 0.5839,
+     "auto_wrong": 0,
+     "auto_wrong_upper95": 0.00091,
+     "auto_wrong_causes": {},
+     "confirm": 1312,
+     "confirm_wrong_party": 90,
+     "suspense": 1022,
+     "suspense_causes": {
+      "exact": 214,
+      "branch": 142,
+      "abbrev": 110,
+      "none_company": 87,
+      "representative": 82,
+      "notation": 72,
+      "reading": 68,
+      "none_person": 62,
+      "latin": 61,
+      "tradename_unknown": 51,
+      "truncate": 48,
+      "none_other": 16,
+      "tradename_in_master": 9
+     },
+     "b2": {
+      "answerable": 857,
+      "none": 165,
+      "top1": 0.79,
+      "top1_ci95": [
+       0.755,
+       0.8254
+      ],
+      "coverage": 0.895,
+      "coverage_ci95": [
+       0.8676,
+       0.9197
+      ],
+      "proposals": 586,
+      "proposal_precision": 0.9556,
+      "investigation_free": 0.5479,
+      "abstain_on_none": 0.9455,
+      "top1_misses": {
+       "候補に入っていない": 90,
+       "LLMで減らせる可能性がある": 60,
+       "同じ名義の別会社": 18,
+       "名義からは推測できない": 12
+      },
+      "llm_headroom": 0.07,
+      "headroom_causes": {
+       "latin": 25,
+       "abbrev": 12,
+       "notation": 4,
+       "reading": 10,
+       "truncate": 7,
+       "tradename_in_master": 1,
+       "branch": 1
+      },
+      "by_cause": {
+       "abbrev": {
+        "n": 110,
+        "top1": 0.8727,
+        "coverage": 0.9818,
+        "proposed_correct": 0.7182
+       },
+       "branch": {
+        "n": 142,
+        "top1": 0.993,
+        "coverage": 1.0,
+        "proposed_correct": 0.9789
+       },
+       "exact": {
+        "n": 214,
+        "top1": 0.9112,
+        "coverage": 0.9953,
+        "proposed_correct": 0.8598
+       },
+       "latin": {
+        "n": 61,
+        "top1": 0.2459,
+        "coverage": 0.6557,
+        "proposed_correct": 0.0
+       },
+       "notation": {
+        "n": 72,
+        "top1": 0.9444,
+        "coverage": 1.0,
+        "proposed_correct": 0.9167
+       },
+       "reading": {
+        "n": 68,
+        "top1": 0.8235,
+        "coverage": 0.9706,
+        "proposed_correct": 0.6324
+       },
+       "representative": {
+        "n": 82,
+        "top1": 0.3659,
+        "coverage": 0.4756,
+        "proposed_correct": 0.1341
+       },
+       "tradename_in_master": {
+        "n": 9,
+        "top1": 0.8889,
+        "coverage": 1.0,
+        "proposed_correct": 0.8889
+       },
+       "tradename_unknown": {
+        "n": 51,
+        "top1": 0.5294,
+        "coverage": 0.5882,
+        "proposed_correct": 0.0
+       },
+       "truncate": {
+        "n": 48,
+        "top1": 0.8542,
+        "coverage": 1.0,
+        "proposed_correct": 0.625
+       }
+      }
+     },
+     "vs_v1": {
+      "investigation_free_diff": 0.0294,
+      "ci95": [
+       0.0185,
+       0.0401
+      ],
+      "gained": 30,
+      "lost": 0
+     },
+     "withheld_correct": {
+      "total": 117,
+      "name_based": 60,
+      "name_based_rate": 0.0587,
+      "causes": {
+       "tradename_unknown": 27,
+       "representative": 19,
+       "abbrev": 17,
+       "latin": 15,
+       "reading": 13,
+       "truncate": 11,
+       "exact": 11,
+       "branch": 2,
+       "notation": 2
+      }
+     }
+    }
+   }
+  }
+ }
+]
