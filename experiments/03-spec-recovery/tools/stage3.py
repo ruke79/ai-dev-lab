@@ -53,6 +53,8 @@ def collect(run: str, work: Path) -> None:
         sys.exit("⛔ テストがない")
     for f in tests:
         shutil.copy(f, dest / f.name)
+    for f in sorted((work / "out").glob("_*.py")):      # テストが使う補助モジュール(モデルが書いたもの)
+        shutil.copy(f, dest / f.name)
     if (work / "out" / "notes.jsonl").exists():
         shutil.copy(work / "out" / "notes.jsonl", dest / "notes.jsonl")
     # こちらの環境で実行する: 土台はリポジトリのもの、対象のソースはリポジトリの domain-rag。

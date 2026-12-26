@@ -91,8 +91,15 @@ def review(env):
 @pytest.fixture()
 def service_conn(env):
     """player サービスの DB アカウント(player_service)としての接続 — 権限の規則を確かめるため。自動コミットではない。"""
-    subprocess.run(["psql", URL, "-q", "-v", f"service_password={SERVICE_PASSWORD}", "-f", str(SQL / "player_service_role.sql")],
-                   check=True, capture_output=True)
+    # ロールはクラスター全体で 1 つ。別のデータベースで同じスクリプトが同時に走ると「tuple concurrently updated」で落ちることがあるので、やり直す。
+    for attempt in range(6):
+        p = subprocess.run(["psql", URL, "-q", "-v", f"service_password={SERVICE_PASSWORD}", "-f", str(SQL / "player_service_role.sql")],
+                           capture_output=True, text=True)
+        if p.returncode == 0:
+            break
+        __import__("time").sleep(0.3 * (attempt + 1))
+    else:
+        raise RuntimeError(p.stderr)
     info = psycopg.conninfo.conninfo_to_dict(URL)
     conn = psycopg.connect(host=info.get("host"), port=info.get("port"), dbname=info.get("dbname"),
                            user="player_service", password=SERVICE_PASSWORD)
