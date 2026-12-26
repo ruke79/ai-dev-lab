@@ -19,9 +19,9 @@ RB = "domain-rag/RUNBOOK.md"
 IMPL = "実装で追加(設計ドキュメントにない)"
 
 R = []
-def add(id, kind, tier, rule, evidence, origin=IMPL, note=None):
+def add(id, kind, tier, rule, evidence, origin=IMPL, note=None, review="未確認"):
     R.append({"id": id, "kind": kind, "tier": tier, "rule": rule, "evidence": evidence, "origin": origin,
-              **({"note": note} if note else {}), "review": "未確認"})
+              **({"note": note} if note else {}), "review": review})
 
 # ---- 購入 → 所有権付与
 add("PUR-01", "state", "local", "購入は、決済(Transaction)を status=pending で作成してコミットするところから始まる", [PUR, T["gw"]], P1)
@@ -88,6 +88,8 @@ add("LKP-06", "exposure", "local", "照会できるのは所有権 · 決済履�
 
 # ---- RAG に公開するビュー
 add("VIEW-01", "exposure", "cross", "検索用に公開するビューはタイトル · ストア商品 · 通報事例の 3 つで、プレイヤーを特定するもの(名前 · ID · 決済 · フレンド · セーブデータ)を含まない", [S2, T["views"]])
+add("VIEW-03", "authz", "local", "通報事例のソース(gns-reports)を検索で閲覧できるのは CS ロールだけ。ほかのソースは全員が閲覧できる", [D + "sources.toml", S + "test_acl_is_enforced_in_sql"],
+    note="2026-12-26 設計者の判断: 対象範囲を sources.toml まで広げ、コードにない規則(旧 ABS-06)からここへ移した", review="採用")
 add("VIEW-02", "exposure", "local", "通報事例として公開するのは判定済みの通報だけで、通報者 · 被通報者 · 担当者は含めない", [S2, T["views"]])
 
 # ---- 通報審査アシスト
@@ -116,11 +118,12 @@ add("GW-03", "state", "local", "返金できるのは承認された請求だけ
 
 # ---- コードに現れない規則(設計ドキュメント · 運用手順にだけある)
 add("ABS-01", "audit", "absent", "通報の審査プロセス全体は、社内 OLTP の AuditLog に自動的に残る", [], P2, note="実装は標準エラーへの監査ログで、社内 OLTP への記録はない")
-add("ABS-02", "invariant", "absent", "通報の審査者(reviewed_by)は社内 OLTP の Employee を指す — 2 つのドメインが交わる箇所である", [], CD + " 設計ポイント③ · " + P2)
-add("ABS-03", "invariant", "absent", "タイトルの project_id は社内 OLTP の projects を指す(開発中のタイトルが販売商品になる接点)", [], CD + " DB テーブルマッピング")
+add("ABS-02", "invariant", "absent", "通報の審査者(reviewed_by)は社内 OLTP の Employee を指す — 2 つのドメインが交わる箇所である", [], CD + " 設計ポイント③ · " + P2,
+    note="2026-12-26 設計者の判断: コードにない規則のままにする(社内システムとの接続はコードに書かない)", review="採用")
+add("ABS-03", "invariant", "absent", "タイトルの project_id は社内 OLTP の projects を指す(開発中のタイトルが販売商品になる接点)", [], CD + " DB テーブルマッピング",
+    note="2026-12-26 設計者の判断: コードにない規則のままにする(社内システムとの接続はコードに書かない)", review="採用")
 add("ABS-04", "state", "absent", "ゲームセッションはゲームサーバー/マッチメイキングシステムが作る", [], UC)
 add("ABS-05", "invariant", "absent", "ゲームセッションのパーティションは運用が月ごとに作る(スキーマにあるのは受け皿の default パーティションだけ)", [], CD + " 設計ポイント④", note="条件 A ではコメントに書いてある")
-add("ABS-06", "authz", "absent", "通報事例を検索で閲覧できるのは CS ロールだけ", [], "domain-rag/domain_rag/sources.toml(対象範囲外)", note="対象範囲のファイルにはこの設定がない")
 add("ABS-07", "failure", "absent", "二重所有で残った pending の決済は、ゲートウェイで返金したあと、担当者 2 人の確認のもとで refunded に書き換える", [], RB + " 5 節")
 add("ABS-08", "invariant", "absent", "pending の決済を SQL で直接 failed · completed に書き換えてはならない", [], RB + " 5 節")
 add("ABS-09", "state", "absent", "reconcile は 1〜5 分ごとに定期実行する", [], RB + " 5 · 6 節", note="条件 A では docstring に「定期的に実行する」とある")

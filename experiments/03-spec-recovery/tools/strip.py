@@ -19,7 +19,8 @@ SRC = ROOT / "domain-rag" / "domain_rag"
 # 対象範囲: プレイヤー/サービスドメインの業務規則を持つファイル。検索 · インデックス(RAG の配管)は範囲外。
 TARGETS = ["purchase.py", "player.py", "player_app.py", "lookups.py", "review.py", "review_app.py", "payment_sandbox.py",
            "sql/player/001_player_domain.sql", "sql/player/002_rag_views.sql", "sql/player/003_purchase.sql",
-           "sql/review/001_review.sql", "sql/player_service_role.sql"]
+           "sql/review/001_review.sql", "sql/player_service_role.sql",
+           "sources.toml"]      # どのソースを誰が閲覧できるか(通報事例は CS だけ)— 権限の規則がここにしかない
 
 
 def strip_python(text: str) -> str:
@@ -48,6 +49,10 @@ def strip_sql(text: str) -> str:
     return "\n".join(out).strip("\n") + "\n"
 
 
+def strip_toml(text: str) -> str:
+    return strip_sql(text.replace("#", "--"))        # 行の # コメントを SQL の -- と同じ手順で落とす(sources.toml の値に # · -- はない)
+
+
 def main(argv: list[str]) -> int:
     if not argv:
         sys.exit(__doc__)
@@ -55,7 +60,7 @@ def main(argv: list[str]) -> int:
     before = after = 0
     for rel in TARGETS:
         text = (SRC / rel).read_text(encoding="utf-8")
-        new = text if keep else (strip_python(text) if rel.endswith(".py") else strip_sql(text))
+        new = text if keep else (strip_python(text) if rel.endswith(".py") else strip_toml(text) if rel.endswith(".toml") else strip_sql(text))
         (out / rel).parent.mkdir(parents=True, exist_ok=True)
         (out / rel).write_text(new, encoding="utf-8")
         before, after = before + len(text), after + len(new)

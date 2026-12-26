@@ -86,11 +86,12 @@
 | LKP-05 | cross | invariant | タイトルでの絞り込みは部分一致で、% などの LIKE の特殊文字は文字として扱う<br>※ 特殊文字の扱いは対象範囲外の terms.py にある | player_app.py<br>lookups.py<br>test_player_service_lookups | 実装で追加(設計ドキュメントにない) | 未確認 |
 | LKP-06 | local | exposure | 照会できるのは所有権 · 決済履歴 · サブスクリプション · 受けた通報 · 獲得トロフィーの 5 種類だけ(フレンド · セーブデータ · 自分がした通報は照会できない) | lookups.py | 実装で追加(設計ドキュメントにない) | 未確認 |
 
-## RAG に公開するビュー(2 件)
+## RAG に公開するビュー(3 件)
 
 | id | tier | kind | 規則 | 根拠 | 出どころ | 確認 |
 |---|---|---|---|---|---|---|
 | VIEW-01 | cross | exposure | 検索用に公開するビューはタイトル · ストア商品 · 通報事例の 3 つで、プレイヤーを特定するもの(名前 · ID · 決済 · フレンド · セーブデータ)を含まない | sql/player/002_rag_views.sql<br>test_views_expose_no_player_identity | 実装で追加(設計ドキュメントにない) | 未確認 |
+| VIEW-03 | local | authz | 通報事例のソース(gns-reports)を検索で閲覧できるのは CS ロールだけ。ほかのソースは全員が閲覧できる<br>※ 2026-12-26 設計者の判断: 対象範囲を sources.toml まで広げ、コードにない規則(旧 ABS-06)からここへ移した | sources.toml<br>test_acl_is_enforced_in_sql | 実装で追加(設計ドキュメントにない) | 採用 |
 | VIEW-02 | local | exposure | 通報事例として公開するのは判定済みの通報だけで、通報者 · 被通報者 · 担当者は含めない | sql/player/002_rag_views.sql<br>test_views_expose_no_player_identity | 実装で追加(設計ドキュメントにない) | 未確認 |
 
 ## 通報審査アシスト(17 件)
@@ -123,16 +124,15 @@
 | GW-02 | local | state | ゲートウェイが知らない請求番号を照会すると 404 | payment_sandbox.py<br>test_purchase_gateway_down_then_reconciled | 実装で追加(設計ドキュメントにない) | 未確認 |
 | GW-03 | local | state | 返金できるのは承認された請求だけ(それ以外は 409)。同じ請求の返金を繰り返しても結果は refunded のまま | payment_sandbox.py | 実装で追加(設計ドキュメントにない) | 未確認 |
 
-## コードに現れない規則(設計ドキュメント · 運用手順にだけある)(9 件)
+## コードに現れない規則(設計ドキュメント · 運用手順にだけある)(8 件)
 
 | id | tier | kind | 規則 | 根拠 | 出どころ | 確認 |
 |---|---|---|---|---|---|---|
 | ABS-01 | absent | audit | 通報の審査プロセス全体は、社内 OLTP の AuditLog に自動的に残る<br>※ 実装は標準エラーへの監査ログで、社内 OLTP への記録はない | — | domain-analysis: processes.md P2 | 未確認 |
-| ABS-02 | absent | invariant | 通報の審査者(reviewed_by)は社内 OLTP の Employee を指す — 2 つのドメインが交わる箇所である | — | domain-analysis: class-diagram.md 設計ポイント③ · domain-analysis: processes.md P2 | 未確認 |
-| ABS-03 | absent | invariant | タイトルの project_id は社内 OLTP の projects を指す(開発中のタイトルが販売商品になる接点) | — | domain-analysis: class-diagram.md DB テーブルマッピング | 未確認 |
+| ABS-02 | absent | invariant | 通報の審査者(reviewed_by)は社内 OLTP の Employee を指す — 2 つのドメインが交わる箇所である<br>※ 2026-12-26 設計者の判断: コードにない規則のままにする(社内システムとの接続はコードに書かない) | — | domain-analysis: class-diagram.md 設計ポイント③ · domain-analysis: processes.md P2 | 採用 |
+| ABS-03 | absent | invariant | タイトルの project_id は社内 OLTP の projects を指す(開発中のタイトルが販売商品になる接点)<br>※ 2026-12-26 設計者の判断: コードにない規則のままにする(社内システムとの接続はコードに書かない) | — | domain-analysis: class-diagram.md DB テーブルマッピング | 採用 |
 | ABS-04 | absent | state | ゲームセッションはゲームサーバー/マッチメイキングシステムが作る | — | domain-analysis: usecases.md | 未確認 |
 | ABS-05 | absent | invariant | ゲームセッションのパーティションは運用が月ごとに作る(スキーマにあるのは受け皿の default パーティションだけ)<br>※ 条件 A ではコメントに書いてある | — | domain-analysis: class-diagram.md 設計ポイント④ | 未確認 |
-| ABS-06 | absent | authz | 通報事例を検索で閲覧できるのは CS ロールだけ<br>※ 対象範囲のファイルにはこの設定がない | — | domain-rag/domain_rag/sources.toml(対象範囲外) | 未確認 |
 | ABS-07 | absent | failure | 二重所有で残った pending の決済は、ゲートウェイで返金したあと、担当者 2 人の確認のもとで refunded に書き換える | — | domain-rag/RUNBOOK.md 5 節 | 未確認 |
 | ABS-08 | absent | invariant | pending の決済を SQL で直接 failed · completed に書き換えてはならない | — | domain-rag/RUNBOOK.md 5 節 | 未確認 |
 | ABS-09 | absent | state | reconcile は 1〜5 分ごとに定期実行する<br>※ 条件 A では docstring に「定期的に実行する」とある | — | domain-rag/RUNBOOK.md 5 · 6 節 | 未確認 |
