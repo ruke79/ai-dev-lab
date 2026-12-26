@@ -621,6 +621,34 @@ def test_decision_stands_when_the_suggestion_record_cannot_be_updated(review):
         "decision": "dismissed", "resolution": None, "note": "二重の判定を試みるテストです。"}).status_code == 409
 
 
+def test_username_must_match_the_whole_pattern(env):
+    """ユーザー名の形式は全体で一致しなければならない — 形式に合う 3 文字を含むだけの値を通さない(experiments/03-spec-recovery · LKP-02)。
+
+    以前は正規表現に ^ $ がなく、"abc' OR '1'='1" や 40 文字の名前が検証を通って監査ログにそのまま出ていた
+    (SQL はバインド変数なので注入はできなかったが、検査として効いていなかった)。"""
+    cs = {"User-Role": "CS", "User-Id": "agent-7"}
+    for bad in ("abc' OR '1'='1", "sample_player_01; DROP TABLE x", "!!sample_player_01!!", "a" * 33, "a" * 40, "sample player", "ab", ""):
+        r = env.player_client.post("/api/player/lookups/entitlements", json={"username": bad}, headers=cs)
+        assert r.status_code == 422, (bad, r.status_code)
+    for ok in ("abc", "sample_player_01", "A-b_9", "a" * 32):
+        assert env.player_client.post("/api/player/lookups/entitlements", json={"username": ok}, headers=cs).status_code == 200, ok
+
+
+def test_actioned_needs_a_real_resolution(review):
+    """措置ありの判定には、一覧にある措置が必要 — 空文字は措置ではない(experiments/03-spec-recovery · RPT-03)。
+
+    以前は resolution="" が検査を素通りして 200 になり、措置が空のまま判定事例になっていた。"""
+    env = review
+    for client, url in ((env.player_client, "/api/player/reports/4/decision"), (env.review, "/api/review/reports/4/decision")):
+        for resolution in ("", " ", "none"):
+            r = client.post(url, headers=STAFF, json={"decision": "actioned", "resolution": resolution, "note": "空の措置を送る確認のテストです。"})
+            assert r.status_code == 422, (url, resolution, r.status_code)
+        # 却下に空文字の措置を付けるのも、措置を付けたことになる。
+        r = client.post(url, headers=STAFF, json={"decision": "dismissed", "resolution": "", "note": "空の措置を送る確認のテストです。"})
+        assert r.status_code == 422, (url, r.status_code)
+    assert report4(env) == ("open", None, None, None, False)          # 何も書き込まれていない
+
+
 def test_review_upstreams_down_then_back(review):
     env = review
     def suggest():

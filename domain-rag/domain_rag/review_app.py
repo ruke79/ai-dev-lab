@@ -79,7 +79,7 @@ def create_app(settings: Settings | None = None, *, reviewer: Reviewer | None = 
         roles = staff(user_role)
         if not (user_id or "").strip().isdigit():
             raise HTTPException(status_code=400, detail="User-Id must be an employee id")
-        if (req.decision == "actioned") != (req.resolution is not None) or (req.resolution and req.resolution not in RESOLUTIONS):
+        if (req.decision == "actioned") != (req.resolution is not None) or (req.resolution is not None and req.resolution not in RESOLUTIONS):
             raise HTTPException(status_code=422, detail="resolution does not match decision")
         return state["reviewer"].decide(report_id, req.decision, req.resolution, req.note, roles, user_id.strip())
 
