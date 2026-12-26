@@ -32,6 +32,11 @@ P_NONE = 0.035          # 請求先マスタに該当がない入金の割合(�
 P_FIXED_AMOUNT = 0.12   # 毎月同じ定額の請求先(同額の請求が多数できる)
 P_TWIN = 0.015          # 既存の請求先と同じ商号を持つ別会社の割合
 PAY_KINDS = {"full": 0.84, "fee": 0.08, "current_only": 0.03, "partial": 0.03, "over": 0.02}
+# 条件。basic は上の値のまま。hard は金額が手がかりになりにくい場合(定額の請求と、金額の合わない入金を増やす)
+SCENARIOS = {
+    "basic": {"fixed": P_FIXED_AMOUNT, "pay": PAY_KINDS},
+    "hard": {"fixed": 0.40, "pay": {"full": 0.60, "fee": 0.10, "current_only": 0.05, "partial": 0.20, "over": 0.05}},
+}
 FEES = [110, 145, 165, 220, 330, 440, 550, 660, 770, 880]
 FIXED = [33000, 55000, 88000, 110000, 165000, 220000]
 
@@ -127,7 +132,7 @@ def vocab(split: str):
     return [p for p in pairs if ((p[1][1] + p[2][1]) in dev) == (split == "dev")]
 
 
-def make_parties(rng, split, n):
+def make_parties(rng, split, n, p_fixed):
     pool = vocab(split)
     alt = [p for p in pool if p[0] == "ja" and p[1][2]]
     en = [p for p in pool if p[0] == "en"]
@@ -159,7 +164,7 @@ def make_parties(rng, split, n):
         p = {"code": f"B{i + 1:05d}", "name": f"{corp}{label}" if front else f"{label}{corp}", "name_kana": kana,
              "corp": corp, "front": front, "store_names": [], "aliases": [],
              "due_day": rng.choice([10, 20, 31, 31]), "_v": (kind, stem, suf), "_cause": cause,
-             "_fixed": rng.choice(FIXED) if rng.random() < P_FIXED_AMOUNT else None,
+             "_fixed": rng.choice(FIXED) if rng.random() < p_fixed else None,
              "_scale": rng.choice([30_000, 120_000, 500_000, 2_000_000])}
         p["_trade"] = rng.choice(TRADE1) + rng.choice(TRADE2)
         p["_rep"] = (rng.choice(SURNAMES), rng.choice(GIVEN))
@@ -240,10 +245,10 @@ def none_payment(rng, split_pool, open_amounts):
     return name, amount, cause
 
 
-def generate(split: str) -> dict:
-    cfg = SPLITS[split]
+def generate(split: str, scenario: str = "basic") -> dict:
+    cfg, cond = SPLITS[split], SCENARIOS[scenario]
     rng = random.Random(cfg["seed"])
-    parties = make_parties(rng, split, cfg["parties"])
+    parties = make_parties(rng, split, cfg["parties"], cond["fixed"])
     names = {(p["_v"][1][0], p["_v"][2][0]) for p in parties}
     outside = [v for v in vocab(split) if (v[1][0], v[2][0]) not in names]
     # マスタにある商号と同じ名前の「未登録の別会社」も少し混ぜる
@@ -263,7 +268,7 @@ def generate(split: str) -> dict:
                 continue
             items = ledger[p["code"]]
             total = sum(x["remaining"] for x in items)
-            kind = pick(rng, PAY_KINDS)
+            kind = pick(rng, cond["pay"])
             if kind == "current_only" and len(items) < 2:
                 kind = "full"
             if kind == "fee" and total < 10_000:
