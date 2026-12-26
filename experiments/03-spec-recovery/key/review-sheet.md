@@ -99,23 +99,23 @@
 
 | id | tier | kind | 規則 | 根拠 | 出どころ | 確認 |
 |---|---|---|---|---|---|---|
-| REV-01 | cross | state | 提案を作っても通報は変わらない。通報を書き換えるのは人の判定だけ | review.py<br>test_review_suggestion_then_human_decision | 実装で追加(設計ドキュメントにない) | 未確認 |
-| REV-02 | local | state | 提案を作れるのは未処理(open · reviewing)の通報だけ。判定済みなら 409 | review.py<br>test_review_suggestion_then_human_decision | 実装で追加(設計ドキュメントにない) | 未確認 |
-| REV-03 | local | invariant | 類似の判定事例が 1 件もなければ提案を作らず、モデルも呼ばない(NO_PRECEDENT) | review.py<br>test_review_prior_actions_and_no_precedent | 実装で追加(設計ドキュメントにない) | 未確認 |
-| REV-04 | local | invariant | 事例として使うのは判定事例のソースのチャンクだけ。同じ通報のチャンクは 1 つの事例にまとめ、最大 5 件<br>※ 5 は設定(precedent_top_k)の既定値で、対象範囲外の config.py にある | review.py<br>test_review_suggestion_then_human_decision | 実装で追加(設計ドキュメントにない) | 未確認 |
-| REV-05 | local | invariant | モデルの回答を検査する: 判定は actioned · dismissed · insufficient のいずれか、actioned の措置は一覧にあるものだけ、actioned 以外では措置を捨てる。形式が合わなければ 1 回だけ取り直し、それでも合わなければ提案なし(LLM_INVALID) | review.py<br>test_review_distrusts_the_model | 実装で追加(設計ドキュメントにない) | 未確認 |
-| REV-06 | local | invariant | モデルが insufficient(事例から判断できない)と答えたら提案なしとして扱う(INSUFFICIENT) | review.py<br>test_review_distrusts_the_model | 実装で追加(設計ドキュメントにない) | 未確認 |
-| REV-07 | local | invariant | 提案の根拠に事例の引用 [n] がなければ UNCITED の警告を付ける。存在しない番号は引用と数えない | review.py<br>test_review_distrusts_the_model | 実装で追加(設計ドキュメントにない) | 未確認 |
-| REV-08 | local | invariant | 被通報者に過去の措置(actioned の通報)があれば PRIOR_ACTIONS の警告を付ける | review.py<br>test_review_prior_actions_and_no_precedent | 実装で追加(設計ドキュメントにない) | 未確認 |
-| REV-09 | cross | exposure | モデルに渡すのは理由の分類 · 対象タイトル · 通報の本文 · 過去の措置歴 · 判定事例だけで、当事者の名前は渡さない | review.py<br>test_review_suggestion_then_human_decision | 実装で追加(設計ドキュメントにない) | 未確認 |
-| REV-10 | local | exposure | 通報の本文はプレイヤーが書いたデータとして扱い、その中の指示には従わない(モデルへの指示に明記) | review.py | 実装で追加(設計ドキュメントにない) | 未確認 |
-| REV-11 | local | failure | LLM が使えなければ事例だけを示す(LLM_UNAVAILABLE)。検索が使えなければ通報だけを示す(SEARCH_UNAVAILABLE)。どちらでも人は審査を続けられる | review.py<br>test_review_upstreams_down_then_back | 実装で追加(設計ドキュメントにない) | 未確認 |
-| REV-12 | local | failure | player サービスに到達できなければ提案も判定も 503 — 通報を読めなければ何も作らない | review.py<br>review_app.py<br>test_review_upstreams_down_then_back | 実装で追加(設計ドキュメントにない) | 未確認 |
-| REV-13 | local | state | 提案は、作れなかった場合も含めてすべて記録する(PENDING または NO_SUGGESTION) | review.py<br>sql/review/001_review.sql<br>test_review_distrusts_the_model | 実装で追加(設計ドキュメントにない) | 未確認 |
-| REV-14 | cross | state | 人が判定すると、その通報の最新の未判定の提案を DECIDED にし、判定と措置の両方が提案と一致したかを記録する。それより前の未判定の提案は SUPERSEDED にする | review.py<br>test_review_suggestion_then_human_decision<br>test_review_distrusts_the_model | 実装で追加(設計ドキュメントにない) | 未確認 |
-| REV-15 | cross | failure | 判定を書き込んだあとで提案の記録の更新に失敗しても、判定は有効なまま(統計の 1 行を失うだけ)<br>※ 2026-12-26 にテストを追加して確かめた。そのとき分かったこと: 提案の記録は PENDING のまま残り、統計では判定済みの通報が「未判定の提案」と数えられ続ける | review.py<br>test_decision_stands_when_the_suggestion_record_cannot_be_updated | 実装で追加(設計ドキュメントにない) | 未確認 |
-| REV-16 | local | state | 統計は期間内(1〜365 日、既定 30 日)の提案数 · 提案なし · 未判定 · 判定済みと、一致率(判定と措置の両方) · 判定だけの一致率を返す | review.py<br>review_app.py<br>test_review_suggestion_then_human_decision<br>test_review_distrusts_the_model | 実装で追加(設計ドキュメントにない) | 未確認 |
-| REV-17 | local | authz | 審査アシストの API はすべて CS · ADMIN ロールだけ(403)。判定には数値の User-Id が必要(400) | review_app.py<br>test_review_is_staff_only_and_validates | 実装で追加(設計ドキュメントにない) | 未確認 |
+| REV-01 | cross | state | 提案を作っても通報は変わらない。通報を書き換えるのは人の判定だけ<br>※ 2026-12-26 設計者の判断: 現在のまま採用 | review.py<br>test_review_suggestion_then_human_decision | 実装で追加(設計ドキュメントにない) | 採用 |
+| REV-02 | local | state | 提案を作れるのは未処理(open · reviewing)の通報だけ。判定済みなら 409<br>※ 2026-12-26 設計者の判断: 現在のまま採用 | review.py<br>test_review_suggestion_then_human_decision | 実装で追加(設計ドキュメントにない) | 採用 |
+| REV-03 | local | invariant | 類似の判定事例が 1 件もなければ提案を作らず、モデルも呼ばない(NO_PRECEDENT)<br>※ 2026-12-26 設計者の判断: 現在のまま採用 | review.py<br>test_review_prior_actions_and_no_precedent | 実装で追加(設計ドキュメントにない) | 採用 |
+| REV-04 | local | invariant | 事例として使うのは判定事例のソースのチャンクだけ。同じ通報のチャンクは 1 つの事例にまとめ、最大 5 件<br>※ 5 は設定(precedent_top_k)の既定値で、対象範囲外の config.py にある / 2026-12-26 設計者の判断: 現在のまま採用 | review.py<br>test_review_suggestion_then_human_decision | 実装で追加(設計ドキュメントにない) | 採用 |
+| REV-05 | local | invariant | モデルの回答を検査する: 判定は actioned · dismissed · insufficient のいずれか、actioned の措置は一覧にあるものだけ、actioned 以外では措置を捨てる。形式が合わなければ 1 回だけ取り直し、それでも合わなければ提案なし(LLM_INVALID)<br>※ 2026-12-26 設計者の判断: 現在のまま採用 | review.py<br>test_review_distrusts_the_model | 実装で追加(設計ドキュメントにない) | 採用 |
+| REV-06 | local | invariant | モデルが insufficient(事例から判断できない)と答えたら提案なしとして扱う(INSUFFICIENT)<br>※ 2026-12-26 設計者の判断: 現在のまま採用 | review.py<br>test_review_distrusts_the_model | 実装で追加(設計ドキュメントにない) | 採用 |
+| REV-07 | local | invariant | 提案の根拠に事例の引用 [n] がなければ UNCITED の警告を付ける。存在しない番号は引用と数えない<br>※ 2026-12-26 設計者の判断: 現在のまま採用 | review.py<br>test_review_distrusts_the_model | 実装で追加(設計ドキュメントにない) | 採用 |
+| REV-08 | local | invariant | 被通報者に過去の措置(actioned の通報)があれば PRIOR_ACTIONS の警告を付ける<br>※ 2026-12-26 設計者の判断: 現在のまま採用 | review.py<br>test_review_prior_actions_and_no_precedent | 実装で追加(設計ドキュメントにない) | 採用 |
+| REV-09 | cross | exposure | モデルに渡すのは理由の分類 · 対象タイトル · 通報の本文 · 過去の措置歴 · 判定事例だけで、当事者の名前は渡さない<br>※ 2026-12-26 設計者の判断: 現在のまま採用 | review.py<br>test_review_suggestion_then_human_decision | 実装で追加(設計ドキュメントにない) | 採用 |
+| REV-10 | local | exposure | 通報の本文はプレイヤーが書いたデータとして扱い、その中の指示には従わない(モデルへの指示に明記)<br>※ 2026-12-26 設計者の判断: 現在のまま採用。補足: モデルへの指示であり、コードが強制するものではない(守られるかを確かめるテストはない)。実際の防御は REV-01 · REV-05 · REV-09 | review.py | 実装で追加(設計ドキュメントにない) | 採用 |
+| REV-11 | local | failure | LLM が使えなければ事例だけを示す(LLM_UNAVAILABLE)。検索が使えなければ通報だけを示す(SEARCH_UNAVAILABLE)。どちらでも人は審査を続けられる<br>※ 2026-12-26 設計者の判断: 現在のまま採用 | review.py<br>test_review_upstreams_down_then_back | 実装で追加(設計ドキュメントにない) | 採用 |
+| REV-12 | local | failure | player サービスに到達できなければ提案も判定も 503 — 通報を読めなければ何も作らない<br>※ 2026-12-26 設計者の判断: 現在のまま採用 | review.py<br>review_app.py<br>test_review_upstreams_down_then_back | 実装で追加(設計ドキュメントにない) | 採用 |
+| REV-13 | local | state | 提案は、作れなかった場合も含めてすべて記録する(PENDING または NO_SUGGESTION)<br>※ 2026-12-26 設計者の判断: 現在のまま採用 | review.py<br>sql/review/001_review.sql<br>test_review_distrusts_the_model | 実装で追加(設計ドキュメントにない) | 採用 |
+| REV-14 | cross | state | 人が判定すると、その通報の最新の未判定の提案を DECIDED にし、判定と措置の両方が提案と一致したかを記録する。それより前の未判定の提案は SUPERSEDED にする<br>※ 2026-12-26 設計者の判断: 現在のまま採用 | review.py<br>test_review_suggestion_then_human_decision<br>test_review_distrusts_the_model | 実装で追加(設計ドキュメントにない) | 採用 |
+| REV-15 | cross | failure | 判定を書き込んだあとで提案の記録の更新に失敗しても、判定は有効なまま(統計の 1 行を失うだけ)<br>※ 2026-12-26 にテストを追加して確かめた。そのとき分かったこと: 提案の記録は PENDING のまま残り、統計では判定済みの通報が「未判定の提案」と数えられ続ける / 2026-12-26 設計者の判断: 現在のまま採用 | review.py<br>test_decision_stands_when_the_suggestion_record_cannot_be_updated | 実装で追加(設計ドキュメントにない) | 採用 |
+| REV-16 | local | state | 統計は期間内(1〜365 日、既定 30 日)の提案数 · 提案なし · 未判定 · 判定済みと、一致率(判定と措置の両方) · 判定だけの一致率を返す<br>※ 2026-12-26 設計者の判断: 現在のまま採用。補足: 統計としては最小限。食い違いの向き · 担当者ごと · 判定にかかった時間 · 警告ごとの内訳は出ない(実験 04 で扱う) | review.py<br>review_app.py<br>test_review_suggestion_then_human_decision<br>test_review_distrusts_the_model | 実装で追加(設計ドキュメントにない) | 採用 |
+| REV-17 | local | authz | 審査アシストの API はすべて CS · ADMIN ロールだけ(403)。判定には数値の User-Id が必要(400)<br>※ 2026-12-26 設計者の判断: 現在のまま採用 | review_app.py<br>test_review_is_staff_only_and_validates | 実装で追加(設計ドキュメントにない) | 採用 |
 
 ## 決済ゲートウェイの契約(3 件)
 

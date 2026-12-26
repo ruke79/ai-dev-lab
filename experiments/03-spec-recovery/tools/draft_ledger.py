@@ -217,6 +217,15 @@ for r in R:
         r["note"] = (r["note"] + " / " + memo) if r.get("note") else memo
         r["review"] = "採用"
 
+# ---- 2026-12-26 設計者の判断: 通報審査アシスト 17 件は現在のまま採用する。
+REV_EXTRA = {"REV-10": "補足: モデルへの指示であり、コードが強制するものではない(守られるかを確かめるテストはない)。実際の防御は REV-01 · REV-05 · REV-09",
+             "REV-16": "補足: 統計としては最小限。食い違いの向き · 担当者ごと · 判定にかかった時間 · 警告ごとの内訳は出ない(実験 04 で扱う)"}
+for r in R:
+    if r["id"].startswith("REV-"):
+        memo = "2026-12-26 設計者の判断: 現在のまま採用" + (f"。{REV_EXTRA[r['id']]}" if r["id"] in REV_EXTRA else "")
+        r["note"] = (r["note"] + " / " + memo) if r.get("note") else memo
+        r["review"] = "採用"
+
 out = Path(__file__).resolve().parents[1] / "key" / "rules.draft.jsonl"
 out.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in R), encoding="utf-8")
 print(f"{len(R)} 件 → {out}")
