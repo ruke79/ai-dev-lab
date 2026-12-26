@@ -48,6 +48,8 @@ def check(rows: list[dict]) -> list[str]:
             errors.append(f"{rid}: rule が短すぎる")
         if not r.get("origin"):
             errors.append(f"{rid}: origin がない")
+        if (r.get("tier") == "absent") != (r.get("absent_from") in ("design", "ops")):
+            errors.append(f"{rid}: absent には absent_from(design または ops)が必要で、それ以外には付けない")
         evidence = r.get("evidence", [])
         if (r.get("tier") == "absent") != (not evidence):
             errors.append(f"{rid}: absent は根拠のコードを持たず、それ以外は 1 つ以上持つ")
@@ -83,7 +85,8 @@ def sheet(rows: list[dict], source: Path) -> str:
         for r in rs:
             ev = "<br>".join(short(e) for e in r["evidence"]) or "—"
             note = f"<br>※ {r['note']}" if r.get("note") else ""
-            out.append(f"| {r['id']} | {r['tier']} | {r['kind']} | {r['rule']}{note} | {ev} | {r['origin']} | {r['review']} |")
+            tier = r["tier"] + (f"({r['absent_from']})" if r.get("absent_from") else "")
+            out.append(f"| {r['id']} | {tier} | {r['kind']} | {r['rule']}{note} | {ev} | {r['origin']} | {r['review']} |")
         out.append("")
     return "\n".join(out)
 
@@ -102,7 +105,7 @@ def main(argv: list[str]) -> int:
     elif argv[0] == "summary":
         tiers, kinds = Counter(r["tier"] for r in rows), Counter(r["kind"] for r in rows)
         print(f"{path.name}: {len(rows)} 件 · 未確認 {sum(r['review'] == '未確認' for r in rows)}")
-        print("tier:", dict(tiers))
+        print("tier:", dict(tiers), "· absent の内訳:", dict(Counter(r["absent_from"] for r in rows if r["tier"] == "absent")))
         print("kind:", dict(kinds))
         print("テストの根拠なし:", [r["id"] for r in rows if r["tier"] != "absent" and not any("::" in e for e in r["evidence"])])
     else:

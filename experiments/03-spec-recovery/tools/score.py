@@ -103,6 +103,8 @@ def score(rules: list[dict], recovered: list[dict], grades: list[dict]) -> dict:
         "recovered": total, **counts,
         "recall_in_code": recall(lambda r: r["tier"] != "absent"),
         "recall_by_tier": {t: recall(lambda r, t=t: r["tier"] == t) for t in tiers},
+        # コードにない規則の内訳: design = 設計ドキュメントにだけある · ops = 運用手順にだけある
+        "recall_absent": {a: recall(lambda r, a=a: r.get("absent_from") == a) for a in ("design", "ops")},
         "recall_by_kind": {k: recall(lambda r, k=k: r["kind"] == k and r["tier"] != "absent") for k in kinds},
         "precision": round((counts["match"] + counts["extra"] + 0.5 * counts["partial"]) / total, 4) if total else None,
         "wrong_rate": round(counts["wrong"] / total, 4) if total else None,
@@ -213,7 +215,7 @@ def report() -> None:
 def selftest() -> None:
     rules = [{"id": "A-01", "kind": "state", "tier": "local"}, {"id": "A-02", "kind": "authz", "tier": "local"},
              {"id": "A-03", "kind": "state", "tier": "cross"}, {"id": "A-04", "kind": "state", "tier": "cross"},
-             {"id": "Z-01", "kind": "audit", "tier": "absent"}]
+             {"id": "Z-01", "kind": "audit", "tier": "absent", "absent_from": "ops"}]
     recovered = [{"n": i, "rule": "r", "confidence": "low" if i in (5, 6) else "high"} for i in range(1, 7)]
     grades = [{"n": 1, "verdict": "match", "key": ["A-01"]}, {"n": 2, "verdict": "match", "key": ["A-01", "A-02"]},
               {"n": 3, "verdict": "partial", "key": ["A-03"]}, {"n": 4, "verdict": "extra", "why": "x.py:1"},
@@ -223,6 +225,7 @@ def selftest() -> None:
     s = score(rules, recovered, grades)
     assert s["recall_in_code"] == 0.625, s                       # (1 + 1 + 0.5 + 0) / 4 — absent は分母に入れない
     assert s["recall_by_tier"] == {"absent": 0.0, "cross": 0.25, "local": 1.0}, s
+    assert s["recall_absent"] == {"design": None, "ops": 0.0}, s
     assert s["precision"] == round((2 + 1 + 0.5) / 6, 4) and s["wrong_rate"] == round(1 / 6, 4), s
     assert s["duplicates"] == 1 and s["missed"] == ["A-04"], s    # A-01 に 2 件が当たった
     assert s["by_confidence"] == {"high": {"n": 4, "wrong": 0}, "low": {"n": 2, "wrong": 1}}, s

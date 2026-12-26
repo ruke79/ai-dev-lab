@@ -128,11 +128,11 @@
 
 | id | tier | kind | 規則 | 根拠 | 出どころ | 確認 |
 |---|---|---|---|---|---|---|
-| ABS-01 | absent | audit | 通報の審査プロセス全体は、社内 OLTP の AuditLog に自動的に残る<br>※ 実装は標準エラーへの監査ログで、社内 OLTP への記録はない | — | domain-analysis: processes.md P2 | 未確認 |
-| ABS-02 | absent | invariant | 通報の審査者(reviewed_by)は社内 OLTP の Employee を指す — 2 つのドメインが交わる箇所である<br>※ 2026-12-26 設計者の判断: コードにない規則のままにする(社内システムとの接続はコードに書かない) | — | domain-analysis: class-diagram.md 設計ポイント③ · domain-analysis: processes.md P2 | 採用 |
-| ABS-03 | absent | invariant | タイトルの project_id は社内 OLTP の projects を指す(開発中のタイトルが販売商品になる接点)<br>※ 2026-12-26 設計者の判断: コードにない規則のままにする(社内システムとの接続はコードに書かない) | — | domain-analysis: class-diagram.md DB テーブルマッピング | 採用 |
-| ABS-04 | absent | state | ゲームセッションはゲームサーバー/マッチメイキングシステムが作る | — | domain-analysis: usecases.md | 未確認 |
-| ABS-05 | absent | invariant | ゲームセッションのパーティションは運用が月ごとに作る(スキーマにあるのは受け皿の default パーティションだけ)<br>※ 条件 A ではコメントに書いてある | — | domain-analysis: class-diagram.md 設計ポイント④ | 未確認 |
-| ABS-07 | absent | failure | 二重所有で残った pending の決済は、ゲートウェイで返金したあと、担当者 2 人の確認のもとで refunded に書き換える | — | domain-rag/RUNBOOK.md 5 節 | 未確認 |
-| ABS-08 | absent | invariant | pending の決済を SQL で直接 failed · completed に書き換えてはならない | — | domain-rag/RUNBOOK.md 5 節 | 未確認 |
-| ABS-09 | absent | state | reconcile は 1〜5 分ごとに定期実行する<br>※ 条件 A では docstring に「定期的に実行する」とある | — | domain-rag/RUNBOOK.md 5 · 6 節 | 未確認 |
+| ABS-01 | absent(design) | audit | 通報の審査プロセス全体は、社内 OLTP の AuditLog に自動的に残る<br>※ 実装は標準エラーへの監査ログで、社内 OLTP への記録はない | — | domain-analysis: processes.md P2 | 未確認 |
+| ABS-02 | absent(design) | invariant | 通報の審査者(reviewed_by)は社内 OLTP の Employee を指す — 2 つのドメインが交わる箇所である<br>※ 2026-12-26 設計者の判断: コードにない規則のままにする(社内システムとの接続はコードに書かない) | — | domain-analysis: class-diagram.md 設計ポイント③ · domain-analysis: processes.md P2 | 採用 |
+| ABS-03 | absent(design) | invariant | タイトルの project_id は社内 OLTP の projects を指す(開発中のタイトルが販売商品になる接点)<br>※ 2026-12-26 設計者の判断: コードにない規則のままにする(社内システムとの接続はコードに書かない) | — | domain-analysis: class-diagram.md DB テーブルマッピング | 採用 |
+| ABS-04 | absent(design) | state | ゲームセッションはゲームサーバー/マッチメイキングシステムが作る | — | domain-analysis: usecases.md | 未確認 |
+| ABS-05 | absent(design) | invariant | ゲームセッションのパーティションは運用が月ごとに作る(スキーマにあるのは受け皿の default パーティションだけ)<br>※ 条件 A ではコメントに書いてある | — | domain-analysis: class-diagram.md 設計ポイント④ | 未確認 |
+| ABS-07 | absent(ops) | failure | 二重所有で残った pending の決済は、ゲートウェイで返金したあと、担当者 2 人の確認のもとで refunded に書き換える<br>※ 2026-12-26 設計者の判断: 運用規則として残す | — | domain-rag/RUNBOOK.md 5 節 | 採用 |
+| ABS-08 | absent(ops) | invariant | pending の決済を SQL で直接 failed · completed に書き換えてはならない<br>※ 2026-12-26 設計者の判断: 運用規則として残す | — | domain-rag/RUNBOOK.md 5 節 | 採用 |
+| ABS-09 | absent(ops) | state | reconcile は 1〜5 分ごとに定期実行する<br>※ 2026-12-26 設計者の判断: 運用規則として残す。条件 A では docstring に「定期的に実行する」とある | — | domain-rag/RUNBOOK.md 5 · 6 節 | 採用 |
