@@ -183,6 +183,15 @@ for r in R:
         r["note"] = (r["note"] + " / " + memo) if r.get("note") else memo
         r["review"] = "採用"
 
+# ---- 2026-12-26 設計者の判断: スキーマの制約 7 件は現在のまま採用する。採点の助けになる補足だけを note に足す(規則の文は変えない)。
+EXTRA = {"SCH-02": "補足: 制約が止めるのは値の種類だけ。状態の移り変わりの順序(failed → completed など)は DB では止まらず、コードが守る",
+         "SCH-05": "補足: 逆向きの行(A→B があるときの B→A)は DB では止まらない"}
+for r in R:
+    if r["id"].startswith("SCH-"):
+        memo = "2026-12-26 設計者の判断: 現在のまま採用" + (f"。{EXTRA[r['id']]}" if r["id"] in EXTRA else "")
+        r["note"] = (r["note"] + " / " + memo) if r.get("note") else memo
+        r["review"] = "採用"
+
 out = Path(__file__).resolve().parents[1] / "key" / "rules.draft.jsonl"
 out.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in R), encoding="utf-8")
 print(f"{len(R)} 件 → {out}")

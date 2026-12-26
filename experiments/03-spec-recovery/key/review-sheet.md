@@ -47,13 +47,13 @@
 
 | id | tier | kind | 規則 | 根拠 | 出どころ | 確認 |
 |---|---|---|---|---|---|---|
-| SCH-01 | local | invariant | 購入による所有権には必ず決済がある。サブスクリプション · 無料配布による所有権は決済なし(transaction_id が NULL)でもよい | sql/player/001_player_domain.sql | domain-analysis: class-diagram.md 設計ポイント① | 未確認 |
-| SCH-02 | local | invariant | 決済の状態は pending · completed · failed · refunded のいずれか<br>※ refunded は設計ドキュメントにない | sql/player/001_player_domain.sql | domain-analysis: processes.md P1 | 未確認 |
-| SCH-03 | local | invariant | 自分自身を通報することはできない | sql/player/001_player_domain.sql | 実装で追加(設計ドキュメントにない) | 未確認 |
-| SCH-04 | local | invariant | 通報が判定済み(actioned · dismissed)であることと、審査日時(reviewed_at)があることは常に一致する | sql/player/001_player_domain.sql | 実装で追加(設計ドキュメントにない) | 未確認 |
-| SCH-05 | local | invariant | フレンド関係は(申請者, 相手)の方向を持つ 1 行で表し、状態は pending · accepted · blocked。自分自身とのフレンド関係は作れない | sql/player/001_player_domain.sql | domain-analysis: class-diagram.md 設計ポイント② | 未確認 |
-| SCH-06 | local | invariant | ゲームセッションは開始日時で範囲パーティションされる | sql/player/001_player_domain.sql | domain-analysis: class-diagram.md 設計ポイント④ | 未確認 |
-| SCH-07 | cross | invariant | 通報の審査者(reviewed_by)とタイトルの project_id は値だけを持ち、外部キーを張らない(参照先がこの DB にない) | sql/player/001_player_domain.sql | domain-analysis: class-diagram.md 設計ポイント③ | 未確認 |
+| SCH-01 | local | invariant | 購入による所有権には必ず決済がある。サブスクリプション · 無料配布による所有権は決済なし(transaction_id が NULL)でもよい<br>※ 2026-12-26 設計者の判断: 現在のまま採用 | sql/player/001_player_domain.sql | domain-analysis: class-diagram.md 設計ポイント① | 採用 |
+| SCH-02 | local | invariant | 決済の状態は pending · completed · failed · refunded のいずれか<br>※ refunded は設計ドキュメントにない / 2026-12-26 設計者の判断: 現在のまま採用。補足: 制約が止めるのは値の種類だけ。状態の移り変わりの順序(failed → completed など)は DB では止まらず、コードが守る | sql/player/001_player_domain.sql | domain-analysis: processes.md P1 | 採用 |
+| SCH-03 | local | invariant | 自分自身を通報することはできない<br>※ 2026-12-26 設計者の判断: 現在のまま採用 | sql/player/001_player_domain.sql | 実装で追加(設計ドキュメントにない) | 採用 |
+| SCH-04 | local | invariant | 通報が判定済み(actioned · dismissed)であることと、審査日時(reviewed_at)があることは常に一致する<br>※ 2026-12-26 設計者の判断: 現在のまま採用 | sql/player/001_player_domain.sql | 実装で追加(設計ドキュメントにない) | 採用 |
+| SCH-05 | local | invariant | フレンド関係は(申請者, 相手)の方向を持つ 1 行で表し、状態は pending · accepted · blocked。自分自身とのフレンド関係は作れない<br>※ 2026-12-26 設計者の判断: 現在のまま採用。補足: 逆向きの行(A→B があるときの B→A)は DB では止まらない | sql/player/001_player_domain.sql | domain-analysis: class-diagram.md 設計ポイント② | 採用 |
+| SCH-06 | local | invariant | ゲームセッションは開始日時で範囲パーティションされる<br>※ 2026-12-26 設計者の判断: 現在のまま採用 | sql/player/001_player_domain.sql | domain-analysis: class-diagram.md 設計ポイント④ | 採用 |
+| SCH-07 | cross | invariant | 通報の審査者(reviewed_by)とタイトルの project_id は値だけを持ち、外部キーを張らない(参照先がこの DB にない)<br>※ 2026-12-26 設計者の判断: 現在のまま採用 | sql/player/001_player_domain.sql | domain-analysis: class-diagram.md 設計ポイント③ | 採用 |
 
 ## DB アカウントの権限(3 件)
 
