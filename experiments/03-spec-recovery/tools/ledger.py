@@ -69,11 +69,14 @@ def short(e: str) -> str:
 
 
 def sheet(rows: list[dict], source: Path) -> str:
-    out = [f"# 規則の台帳 — 確認用シート({source.name}、{len(rows)} 件)", "",
-           "下書きは AI がコード · テスト · 設計ドキュメントから作ったもので、**まだ正解ではありません**。",
-           "1 件ずつ読み、`rules.draft.jsonl` の `review` を `採用` · `修正`(rule を直す) · `削除` のどれかに書き換えてください。",
-           "見るところ: ① 設計者の意図と合っているか ② 1 件が大きすぎないか(2 つの規則が混ざっていないか) ③ 抜けている規則はないか。",
-           "全件が `未確認` でなくなったら `rules.jsonl` として保存し、コミットして固定します。", ""]
+    if all(r["review"] == "採用" for r in rows):
+        out = [f"# 規則の台帳({source.name}、{len(rows)} 件 — 確定)", "",
+               "設計者が 1 件ずつ確認して確定した台帳を、読みやすい表にしたものです(`tools/ledger.py sheet` が生成)。",
+               "判断の日付と理由は各規則の ※ にあります。測定が始まったら、規則を足したり消したりしません。", ""]
+    else:
+        out = [f"# 規則の台帳 — 確認用シート({source.name}、{len(rows)} 件)", "",
+               "下書きは AI がコード · テスト · 設計ドキュメントから作ったもので、**まだ正解ではありません**。",
+               "1 件ずつ読み、`review` を `採用` · `修正`(rule を直す) · `削除` のどれかに書き換えてください。", ""]
     groups: dict[str, list[dict]] = {}
     for r in rows:
         groups.setdefault(r["id"].split("-")[0], []).append(r)

@@ -5,7 +5,8 @@
     GET  /api/review/reports[?status=open]            審査する通報
     POST /api/review/reports/{id}/suggestion          判定事例 · 履歴を集めて提案を作る(何も判定しない)
     POST /api/review/reports/{id}/decision            人の判定 {decision, resolution, note}
-    GET  /api/review/stats[?days=30]                  提案と人の判定がどれだけ一致したか
+    GET  /api/review/stats[?days=30]                  提案と人の判定の突き合わせ(一致率 · 食い違いの向き · 判定までの時間 · 警告ごと。
+                                                      担当者ごとの内訳は ADMIN のみ)
 
 すべての API は CS · ADMIN ロールのみ(User-Role)。判定には社員番号(User-Id、数値)が必要である。画面は /。
 """
@@ -84,8 +85,9 @@ def create_app(settings: Settings | None = None, *, reviewer: Reviewer | None = 
 
     @app.get("/api/review/stats")
     def stats(days: int = Query(30, ge=1, le=365), user_role: Annotated[str | None, Header()] = None):
-        staff(user_role)
-        return state["reviewer"].stats(days)
+        roles = staff(user_role)
+        # 担当者ごとの内訳は個人の評価につながる — 管理者にだけ出す。
+        return state["reviewer"].stats(days, by_reviewer="ADMIN" in roles)
 
     @app.get("/health")
     def health():

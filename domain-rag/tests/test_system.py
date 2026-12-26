@@ -557,6 +557,46 @@ def test_review_prior_actions_and_no_precedent(review):
     assert (s["status"], s["precedents"], s["warnings"]) == ("NO_SUGGESTION", [], ["NO_PRECEDENT"]) and env.llm.calls == before
 
 
+def test_review_stats_show_direction_speed_and_warnings(review):
+    """一致率だけでは足りない — 食い違いの向き · 判定までの時間 · 警告ごと · 担当者ごと(ADMIN のみ)。"""
+    env = review
+    admin = {"User-Role": "ADMIN", "User-Id": "9001"}
+    empty = env.review.get("/api/review/stats", headers=STAFF).json()
+    assert (empty["suggestionRate"], empty["medianDecisionSeconds"], empty["byWarning"]) == (None, None, {})
+
+    # 通報 4: 提案は warning、人は 7 日停止 — 人のほうが重い。
+    assert env.review.post("/api/review/reports/4/suggestion", headers=STAFF).json()["resolution"] == "warning"
+    env.review.post("/api/review/reports/4/decision", headers=STAFF, json={
+        "decision": "actioned", "resolution": "7day_suspension", "note": "マッチ記録で5試合連続の妨害行為を確認した。"})
+    # 措置歴のあるプレイヤーへの新しい通報: 提案は warning、別の担当者が却下 — 提案のほうが重い。警告 PRIOR_ACTIONS が付く。
+    with env.pool.connection() as c:
+        rid = c.execute("INSERT INTO player.reports (reporter_id, reported_id, title_id, reason, detail, status)"
+                        " VALUES (1, 3, 2, 'harassment', '対戦後のメッセージでまた暴言を送られた。', 'open') RETURNING id").fetchone()[0]
+        c.commit()
+    assert env.review.post(f"/api/review/reports/{rid}/suggestion", headers=STAFF).json()["warnings"] == ["PRIOR_ACTIONS"]
+    other = {"User-Role": "CS", "User-Id": "9004"}
+    env.review.post(f"/api/review/reports/{rid}/decision", headers=other, json={
+        "decision": "dismissed", "resolution": None, "note": "メッセージ履歴に該当する発言は確認できなかった。"})
+    # 提案を作れなかった通報も 1 件(事例から判断できない)。
+    with env.pool.connection() as c:
+        rid2 = c.execute("INSERT INTO player.reports (reporter_id, reported_id, title_id, reason, detail, status)"
+                         " VALUES (2, 4, 2, 'other', '詳細は不明。', 'open') RETURNING id").fetchone()[0]
+        c.commit()
+    env.llm.review = {"decision": "insufficient", "resolution": "none", "note": "事例からは判断できない。", "checks": []}
+    assert env.review.post(f"/api/review/reports/{rid2}/suggestion", headers=STAFF).json()["status"] == "NO_SUGGESTION"
+
+    st = env.review.get("/api/review/stats", headers=STAFF).json()
+    assert (st["suggestions"], st["noSuggestion"], st["decided"], st["agreementRate"]) == (3, 1, 2, 0.0)
+    assert st["suggestionRate"] == round(2 / 3, 4)
+    assert (st["aiStricter"], st["humanStricter"]) == (1, 1)
+    assert st["medianDecisionSeconds"] is not None and st["medianDecisionSeconds"] >= 0
+    assert set(st["byWarning"]) == {"(なし)", "PRIOR_ACTIONS"}
+    assert st["byWarning"]["PRIOR_ACTIONS"]["decided"] == 1 and st["byWarning"]["PRIOR_ACTIONS"]["agreementRate"] == 0.0
+    assert "byReviewer" not in st                                   # 担当者ごとの内訳は CS には出さない
+    by = env.review.get("/api/review/stats", headers=admin).json()["byReviewer"]
+    assert set(by) == {"9003", "9004"} and by["9003"]["decided"] == 1 and by["9004"]["agreementRate"] == 0.0
+
+
 def test_decision_stands_when_the_suggestion_record_cannot_be_updated(review):
     """判定は player 側に書き込まれた時点で有効である。その後、提案の記録(review.suggestion)を更新できなくても取り消されない —
     失うのは一致率の統計の 1 行だけ(experiments/03-spec-recovery の規則 REV-15)。"""

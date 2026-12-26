@@ -1,9 +1,7 @@
-# 規則の台帳 — 確認用シート(rules.draft.jsonl、83 件)
+# 規則の台帳(rules.jsonl、84 件 — 確定)
 
-下書きは AI がコード · テスト · 設計ドキュメントから作ったもので、**まだ正解ではありません**。
-1 件ずつ読み、`rules.draft.jsonl` の `review` を `採用` · `修正`(rule を直す) · `削除` のどれかに書き換えてください。
-見るところ: ① 設計者の意図と合っているか ② 1 件が大きすぎないか(2 つの規則が混ざっていないか) ③ 抜けている規則はないか。
-全件が `未確認` でなくなったら `rules.jsonl` として保存し、コミットして固定します。
+設計者が 1 件ずつ確認して確定した台帳を、読みやすい表にしたものです(`tools/ledger.py sheet` が生成)。
+判断の日付と理由は各規則の ※ にあります。測定が始まったら、規則を足したり消したりしません。
 
 ## 購入 → 所有権付与(22 件)
 
@@ -95,7 +93,7 @@
 | VIEW-03 | local | authz | 通報事例のソース(gns-reports)を検索で閲覧できるのは CS ロールだけ。ほかのソースは全員が閲覧できる<br>※ 2026-12-26 設計者の判断: 対象範囲を sources.toml まで広げ、コードにない規則(旧 ABS-06)からここへ移した | sources.toml<br>test_acl_is_enforced_in_sql | 実装で追加(設計ドキュメントにない) | 採用 |
 | VIEW-02 | local | exposure | 通報事例として公開するのは判定済みの通報だけで、通報者 · 被通報者 · 担当者は含めない<br>※ 2026-12-26 設計者の判断: 現在のまま採用 | sql/player/002_rag_views.sql<br>test_views_expose_no_player_identity | 実装で追加(設計ドキュメントにない) | 採用 |
 
-## 通報審査アシスト(17 件)
+## 通報審査アシスト(18 件)
 
 | id | tier | kind | 規則 | 根拠 | 出どころ | 確認 |
 |---|---|---|---|---|---|---|
@@ -114,7 +112,8 @@
 | REV-13 | local | state | 提案は、作れなかった場合も含めてすべて記録する(PENDING または NO_SUGGESTION)<br>※ 2026-12-26 設計者の判断: 現在のまま採用 | review.py<br>sql/review/001_review.sql<br>test_review_distrusts_the_model | 実装で追加(設計ドキュメントにない) | 採用 |
 | REV-14 | cross | state | 人が判定すると、その通報の最新の未判定の提案を DECIDED にし、判定と措置の両方が提案と一致したかを記録する。それより前の未判定の提案は SUPERSEDED にする<br>※ 2026-12-26 設計者の判断: 現在のまま採用 | review.py<br>test_review_suggestion_then_human_decision<br>test_review_distrusts_the_model | 実装で追加(設計ドキュメントにない) | 採用 |
 | REV-15 | cross | failure | 判定を書き込んだあとで提案の記録の更新に失敗しても、判定は有効なまま(統計の 1 行を失うだけ)<br>※ 2026-12-26 にテストを追加して確かめた。そのとき分かったこと: 提案の記録は PENDING のまま残り、統計では判定済みの通報が「未判定の提案」と数えられ続ける / 2026-12-26 設計者の判断: 現在のまま採用 | review.py<br>test_decision_stands_when_the_suggestion_record_cannot_be_updated | 実装で追加(設計ドキュメントにない) | 採用 |
-| REV-16 | local | state | 統計は期間内(1〜365 日、既定 30 日)の提案数 · 提案なし · 未判定 · 判定済みと、一致率(判定と措置の両方) · 判定だけの一致率を返す<br>※ 2026-12-26 設計者の判断: 現在のまま採用。補足: 統計としては最小限。食い違いの向き · 担当者ごと · 判定にかかった時間 · 警告ごとの内訳は出ない(実験 04 で扱う) | review.py<br>review_app.py<br>test_review_suggestion_then_human_decision<br>test_review_distrusts_the_model | 実装で追加(設計ドキュメントにない) | 採用 |
+| REV-16 | local | state | 統計は期間内(1〜365 日、既定 30 日)の提案数 · 提案なし · 未判定 · 判定済み、一致率(判定と措置の両方 · 判定だけ)、提案を出せた割合、食い違いの向き(提案のほうが重い件数 · 人の判定のほうが重い件数)、判定までの時間の中央値、警告ごとの内訳を返す<br>※ 2026-12-26 設計者の判断: 現在のまま採用。設計者の指示で統計を足した(食い違いの向き · 判定までの時間 · 警告ごと · 提案を出せた割合)。通報の種類ごと · 異議による取り消しは出ない | review.py<br>review_app.py<br>test_review_suggestion_then_human_decision<br>test_review_distrusts_the_model<br>test_review_stats_show_direction_speed_and_warnings | 実装で追加(設計ドキュメントにない) | 採用 |
+| REV-18 | cross | authz | 統計のうち担当者ごとの内訳(件数 · 一致率 · 判定までの時間)は ADMIN ロールにだけ返す。CS には返さない<br>※ 2026-12-26 REV-16 の統計を足したときに加えた規則(個人の評価につながる数値を広く見せない) / 2026-12-26 設計者の判断: 現在のまま採用 | review.py<br>review_app.py<br>test_review_stats_show_direction_speed_and_warnings | 実装で追加(設計ドキュメントにない) | 採用 |
 | REV-17 | local | authz | 審査アシストの API はすべて CS · ADMIN ロールだけ(403)。判定には数値の User-Id が必要(400)<br>※ 2026-12-26 設計者の判断: 現在のまま採用 | review_app.py<br>test_review_is_staff_only_and_validates | 実装で追加(設計ドキュメントにない) | 採用 |
 
 ## 決済ゲートウェイの契約(3 件)
@@ -129,11 +128,11 @@
 
 | id | tier | kind | 規則 | 根拠 | 出どころ | 確認 |
 |---|---|---|---|---|---|---|
-| ABS-01 | absent(design) | audit | 通報の審査プロセス全体は、社内 OLTP の AuditLog に自動的に残る<br>※ 実装は標準エラーへの監査ログで、社内 OLTP への記録はない | — | domain-analysis: processes.md P2 | 未確認 |
+| ABS-01 | absent(design) | audit | 通報の審査プロセス全体は、社内 OLTP の AuditLog に自動的に残る<br>※ 実装は標準エラーへの監査ログで、社内 OLTP への記録はない / 2026-12-26 設計者の判断: 現在のまま採用 | — | domain-analysis: processes.md P2 | 採用 |
 | ABS-02 | absent(design) | invariant | 通報の審査者(reviewed_by)は社内 OLTP の Employee を指す — 2 つのドメインが交わる箇所である<br>※ 2026-12-26 設計者の判断: コードにない規則のままにする(社内システムとの接続はコードに書かない) | — | domain-analysis: class-diagram.md 設計ポイント③ · domain-analysis: processes.md P2 | 採用 |
 | ABS-03 | absent(design) | invariant | タイトルの project_id は社内 OLTP の projects を指す(開発中のタイトルが販売商品になる接点)<br>※ 2026-12-26 設計者の判断: コードにない規則のままにする(社内システムとの接続はコードに書かない) | — | domain-analysis: class-diagram.md DB テーブルマッピング | 採用 |
-| ABS-04 | absent(design) | state | ゲームセッションはゲームサーバー/マッチメイキングシステムが作る | — | domain-analysis: usecases.md | 未確認 |
-| ABS-05 | absent(design) | invariant | ゲームセッションのパーティションは運用が月ごとに作る(スキーマにあるのは受け皿の default パーティションだけ)<br>※ 条件 A ではコメントに書いてある | — | domain-analysis: class-diagram.md 設計ポイント④ | 未確認 |
+| ABS-04 | absent(design) | state | ゲームセッションはゲームサーバー/マッチメイキングシステムが作る<br>※ 2026-12-26 設計者の判断: 現在のまま採用 | — | domain-analysis: usecases.md | 採用 |
+| ABS-05 | absent(design) | invariant | ゲームセッションのパーティションは運用が月ごとに作る(スキーマにあるのは受け皿の default パーティションだけ)<br>※ 条件 A ではコメントに書いてある / 2026-12-26 設計者の判断: 現在のまま採用 | — | domain-analysis: class-diagram.md 設計ポイント④ | 採用 |
 | ABS-07 | absent(ops) | failure | 二重所有で残った pending の決済は、ゲートウェイで返金したあと、担当者 2 人の確認のもとで refunded に書き換える<br>※ 2026-12-26 設計者の判断: 運用規則として残す | — | domain-rag/RUNBOOK.md 5 節 | 採用 |
 | ABS-08 | absent(ops) | invariant | pending の決済を SQL で直接 failed · completed に書き換えてはならない<br>※ 2026-12-26 設計者の判断: 運用規則として残す | — | domain-rag/RUNBOOK.md 5 節 | 採用 |
 | ABS-09 | absent(ops) | state | reconcile は 1〜5 分ごとに定期実行する<br>※ 2026-12-26 設計者の判断: 運用規則として残す。条件 A では docstring に「定期的に実行する」とある | — | domain-rag/RUNBOOK.md 5 · 6 節 | 採用 |
