@@ -199,15 +199,62 @@ class Reviewer:
             log.error("判定は書き込んだが、提案の記録を更新できなかった report=%s: %r", report_id, e)
         return {"reportId": report_id, "status": decision, "resolution": resolution, "agreedWithSuggestion": agreed}
 
-    def stats(self, days: int) -> dict:
+    def stats(self, days: int, by_reviewer: bool = False) -> dict:
+        """提案と人の判定の突き合わせ。一致率だけでは「提案を使い続けてよいか」は分からないので、食い違いの向き · 判定までの時間 ·
+        警告ごとの内訳も出す。担当者ごとの内訳は個人の評価につながるので、呼び出し側が許したとき(ADMIN)だけ出す。"""
         with self._pool.connection() as conn:
             r = conn.execute(
                 "SELECT count(*), count(*) FILTER (WHERE status = 'NO_SUGGESTION'), count(*) FILTER (WHERE status = 'PENDING'),"
                 " count(*) FILTER (WHERE status = 'DECIDED'), count(*) FILTER (WHERE agreed),"
                 " count(*) FILTER (WHERE status = 'DECIDED' AND final_decision = suggested_decision)"
                 " FROM review.suggestion WHERE created_at >= now() - make_interval(days => %s)", (days,)).fetchone()
+            rows = conn.execute(
+                "SELECT decided_by, agreed, suggested_decision, suggested_resolution, final_decision, final_resolution,"
+                " extract(epoch FROM decided_at - created_at), warnings FROM review.suggestion"
+                " WHERE status = 'DECIDED' AND created_at >= now() - make_interval(days => %s)", (days,)).fetchall()
             conn.rollback()
-        decided = r[3]
-        return {"days": days, "suggestions": r[0], "noSuggestion": r[1], "pending": r[2], "decided": decided,
-                "agreementRate": round(r[4] / decided, 4) if decided else None,            # 判定 · 措置の両方が一致
-                "decisionAgreementRate": round(r[5] / decided, 4) if decided else None}    # 措置/却下だけが一致
+        total, decided = r[0], r[3]
+        seconds = sorted(float(x[6]) for x in rows if x[6] is not None)
+        stricter = {"ai": 0, "human": 0}
+        for x in rows:
+            ai, human = _severity(x[2], x[3]), _severity(x[4], x[5])
+            if ai != human:
+                stricter["ai" if ai > human else "human"] += 1
+        out = {"days": days, "suggestions": total, "noSuggestion": r[1], "pending": r[2], "decided": decided,
+               "agreementRate": round(r[4] / decided, 4) if decided else None,            # 判定 · 措置の両方が一致
+               "decisionAgreementRate": round(r[5] / decided, 4) if decided else None,    # 措置/却下だけが一致
+               # 提案を出せた割合 — 低ければ、道具が役に立っていない。
+               "suggestionRate": round((total - r[1]) / total, 4) if total else None,
+               # 食い違いの向き: 提案のほうが重かった件数 · 人の判定のほうが重かった件数(却下 < 警告 < 7 日 < 30 日 < 永久)。
+               "aiStricter": stricter["ai"], "humanStricter": stricter["human"],
+               # 提案を作ってから判定するまでの時間。短すぎれば、読まずに押している疑いがある。
+               "medianDecisionSeconds": _median(seconds),
+               "byWarning": _groups(rows, lambda x: x[7] or ["(なし)"])}
+        if by_reviewer:
+            out["byReviewer"] = _groups(rows, lambda x: [x[0] or "-"])
+        return out
+
+
+SEVERITY = {None: 0, "warning": 1, "7day_suspension": 2, "30day_suspension": 3, "permanent_ban": 4}
+
+
+def _severity(decision: str | None, resolution: str | None) -> int:
+    return SEVERITY.get(resolution, 0) if decision == "actioned" else 0
+
+
+def _median(values: list[float]) -> float | None:
+    if not values:
+        return None
+    mid = len(values) // 2
+    return round(values[mid] if len(values) % 2 else (values[mid - 1] + values[mid]) / 2, 1)
+
+
+def _groups(rows: list, keys) -> dict[str, dict]:
+    """判定済みの提案をキーごとに — 件数 · 一致率 · 判定までの時間の中央値。1 行が複数のキーに入ることがある(警告)。"""
+    acc: dict[str, list] = {}
+    for x in rows:
+        for k in keys(x):
+            acc.setdefault(k, []).append(x)
+    return {k: {"decided": len(v), "agreementRate": round(sum(1 for x in v if x[1]) / len(v), 4),
+                "medianDecisionSeconds": _median(sorted(float(x[6]) for x in v if x[6] is not None))}
+            for k, v in sorted(acc.items())}

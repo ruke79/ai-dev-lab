@@ -1,0 +1,21 @@
+{
+  "golden": "golden-gns-ja.jsonl",
+  "k": 10,
+  "metrics": {
+    "hit@10": 1.0,
+    "mrr@10": 0.9375,
+    "ndcg@10": 0.9539,
+    "recall@10": 1.0
+  },
+  "questions": 9,
+  "ranks": {
+    "gns-01": 1,
+    "gns-02": 2,
+    "gns-03": 1,
+    "gns-04": 1,
+    "gns-05": 1,
+    "gns-06": 1,
+    "gns-07": 1,
+    "gns-08": 1
+  }
+}

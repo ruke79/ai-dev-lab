@@ -130,6 +130,43 @@ def test_acl_is_enforced_in_sql(env):
     assert not [h for h in env.retriever.retrieve("ウォレットチャージ 有効期限", 10, Scope()).hits if h.source == "gns-store"]
 
 
+def test_vector_search_is_not_starved_by_the_acl_filter(env):
+    """見えない文書が質問に近い場所を埋めていても、見える文書は返る(experiments/01-acl-filter)。
+
+    HNSW は近い順に ef_search 件(既定 40)を取り出してから WHERE を当てる。質問の近くが権限のないチャンクで埋まっていると、
+    見えるチャンクが DB にあっても 0 件になる — 件数が足りないときは正確な検索でやり直すこと。
+    """
+    question = "zzqx 対象外の語だけ"                          # キーワード検索では何も当たらない — ベクトル検索だけを見る
+    q = env.ms._vec(question)
+    rng = __import__("random").Random(1)
+
+    def near(spread):
+        return db.vector_literal([x + rng.gauss(0, spread) for x in q])
+
+    with env.pool.connection() as c:
+        big = c.execute("INSERT INTO drag.document (source, path, title, content_hash, embed_model, allowed_roles)"
+                        " VALUES ('big', 'hidden.md', 'hidden', 'h', 'fake', '{HR}') RETURNING id").fetchone()[0]
+        small = c.execute("INSERT INTO drag.document (source, path, title, content_hash, embed_model, allowed_roles)"
+                          " VALUES ('small', 'visible.md', 'visible', 'h', 'fake', '{CS}') RETURNING id").fetchone()[0]
+        with c.cursor() as cur:
+            cur.executemany("INSERT INTO drag.chunk (document_id, ordinal, content, embedding) VALUES (%s, %s, 'x', %s::public.vector)",
+                            [(big, i, near(0.01)) for i in range(3000)] + [(small, i, near(0.3)) for i in range(5)])
+        c.execute("ANALYZE drag.document")
+        c.execute("ANALYZE drag.chunk")
+        c.commit()
+
+    by_role = env.retriever.retrieve(question, 10, Scope(roles=("CS",)))               # ロールで絞られる
+    assert by_role.keyword_hits == 0 and by_role.degraded == []
+    assert [h.path for h in by_role.hits] == ["visible.md"] * 5
+
+    by_source = env.retriever.retrieve(question, 10, Scope(roles=("CS", "HR"), sources=("small",)))   # ソースで絞られる
+    assert [h.path for h in by_source.hits] == ["visible.md"] * 5
+
+    both = env.retriever.retrieve(question, 10, Scope(roles=("CS", "HR")))              # 絞られない — 近い順(hidden が先)
+    assert both.vector_hits == 10 and {h.path for h in both.hits} == {"hidden.md"}
+    assert env.retriever.retrieve(question, 10, Scope()).hits == []                      # ロールなし — どちらも見えない
+
+
 def test_search_finds_design_and_domain_data(env):
     env.ingestor.run()
     r = env.retriever.retrieve("返金されたときEntitlementは削除しますか", 3, Scope())
@@ -518,6 +555,70 @@ def test_review_prior_actions_and_no_precedent(review):
     before = env.llm.calls
     s = env.review.post("/api/review/reports/4/suggestion", headers=STAFF).json()
     assert (s["status"], s["precedents"], s["warnings"]) == ("NO_SUGGESTION", [], ["NO_PRECEDENT"]) and env.llm.calls == before
+
+
+def test_review_stats_show_direction_speed_and_warnings(review):
+    """一致率だけでは足りない — 食い違いの向き · 判定までの時間 · 警告ごと · 担当者ごと(ADMIN のみ)。"""
+    env = review
+    admin = {"User-Role": "ADMIN", "User-Id": "9001"}
+    empty = env.review.get("/api/review/stats", headers=STAFF).json()
+    assert (empty["suggestionRate"], empty["medianDecisionSeconds"], empty["byWarning"]) == (None, None, {})
+
+    # 通報 4: 提案は warning、人は 7 日停止 — 人のほうが重い。
+    assert env.review.post("/api/review/reports/4/suggestion", headers=STAFF).json()["resolution"] == "warning"
+    env.review.post("/api/review/reports/4/decision", headers=STAFF, json={
+        "decision": "actioned", "resolution": "7day_suspension", "note": "マッチ記録で5試合連続の妨害行為を確認した。"})
+    # 措置歴のあるプレイヤーへの新しい通報: 提案は warning、別の担当者が却下 — 提案のほうが重い。警告 PRIOR_ACTIONS が付く。
+    with env.pool.connection() as c:
+        rid = c.execute("INSERT INTO player.reports (reporter_id, reported_id, title_id, reason, detail, status)"
+                        " VALUES (1, 3, 2, 'harassment', '対戦後のメッセージでまた暴言を送られた。', 'open') RETURNING id").fetchone()[0]
+        c.commit()
+    assert env.review.post(f"/api/review/reports/{rid}/suggestion", headers=STAFF).json()["warnings"] == ["PRIOR_ACTIONS"]
+    other = {"User-Role": "CS", "User-Id": "9004"}
+    env.review.post(f"/api/review/reports/{rid}/decision", headers=other, json={
+        "decision": "dismissed", "resolution": None, "note": "メッセージ履歴に該当する発言は確認できなかった。"})
+    # 提案を作れなかった通報も 1 件(事例から判断できない)。
+    with env.pool.connection() as c:
+        rid2 = c.execute("INSERT INTO player.reports (reporter_id, reported_id, title_id, reason, detail, status)"
+                         " VALUES (2, 4, 2, 'other', '詳細は不明。', 'open') RETURNING id").fetchone()[0]
+        c.commit()
+    env.llm.review = {"decision": "insufficient", "resolution": "none", "note": "事例からは判断できない。", "checks": []}
+    assert env.review.post(f"/api/review/reports/{rid2}/suggestion", headers=STAFF).json()["status"] == "NO_SUGGESTION"
+
+    st = env.review.get("/api/review/stats", headers=STAFF).json()
+    assert (st["suggestions"], st["noSuggestion"], st["decided"], st["agreementRate"]) == (3, 1, 2, 0.0)
+    assert st["suggestionRate"] == round(2 / 3, 4)
+    assert (st["aiStricter"], st["humanStricter"]) == (1, 1)
+    assert st["medianDecisionSeconds"] is not None and st["medianDecisionSeconds"] >= 0
+    assert set(st["byWarning"]) == {"(なし)", "PRIOR_ACTIONS"}
+    assert st["byWarning"]["PRIOR_ACTIONS"]["decided"] == 1 and st["byWarning"]["PRIOR_ACTIONS"]["agreementRate"] == 0.0
+    assert "byReviewer" not in st                                   # 担当者ごとの内訳は CS には出さない
+    by = env.review.get("/api/review/stats", headers=admin).json()["byReviewer"]
+    assert set(by) == {"9003", "9004"} and by["9003"]["decided"] == 1 and by["9004"]["agreementRate"] == 0.0
+
+
+def test_decision_stands_when_the_suggestion_record_cannot_be_updated(review):
+    """判定は player 側に書き込まれた時点で有効である。その後、提案の記録(review.suggestion)を更新できなくても取り消されない —
+    失うのは一致率の統計の 1 行だけ(experiments/03-spec-recovery の規則 REV-15)。"""
+    env = review
+    assert env.review.post("/api/review/reports/4/suggestion", headers=STAFF).json()["status"] == "PENDING"
+    with env.pool.connection() as c:
+        c.execute("ALTER TABLE review.suggestion RENAME TO suggestion_gone")       # 提案の記録を更新できない状態にする
+        c.commit()
+    r = env.review.post("/api/review/reports/4/decision", headers=STAFF, json={
+        "decision": "dismissed", "resolution": None, "note": "マッチ記録に妨害行為は確認できなかった。"})
+    assert r.status_code == 200
+    assert r.json() == {"reportId": 4, "status": "dismissed", "resolution": None, "agreedWithSuggestion": None}   # 一致したかは分からない
+    assert report4(env)[0] == "dismissed" and report4(env)[3] == 9003                # 判定は書き込まれている
+    with env.pool.connection() as c:
+        c.execute("ALTER TABLE review.suggestion_gone RENAME TO suggestion")
+        c.commit()
+    # 記録は PENDING のまま残る — 統計では「未判定の提案」と数えられる(判定済みの通報なのに)。
+    st = env.review.get("/api/review/stats", headers=STAFF).json()
+    assert (st["suggestions"], st["pending"], st["decided"], st["agreementRate"]) == (1, 1, 0, None)
+    # 同じ通報をもう一度判定することはできない。
+    assert env.review.post("/api/review/reports/4/decision", headers=STAFF, json={
+        "decision": "dismissed", "resolution": None, "note": "二重の判定を試みるテストです。"}).status_code == 409
 
 
 def test_review_upstreams_down_then_back(review):

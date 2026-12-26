@@ -1,0 +1,86 @@
+# テストと検索評価のゲート。GPU · 実際のモデルは使わない(テスト用バックエンドだけ)。
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_DB: rag_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres # CI の使い捨てコンテナ用 — 秘密ではない
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres -d rag_test" --health-interval 5s --health-timeout 3s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: "**/requirements*.txt"
+      - run: pip install -r domain-rag/requirements-dev.txt -r model-serving/requirements-dev.txt
+      - name: model-serving
+        working-directory: model-serving
+        run: python -m pytest -q
+      - name: domain-rag (単体 + PostgreSQL)
+        working-directory: domain-rag
+        env:
+          DR_TEST_DB_URL: postgresql://postgres:postgres@127.0.0.1:5432/rag_test
+        run: python -m pytest -q
+      - name: rag-eval (指標の計算 · 質問ファイルの形式)
+        run: |
+          python -I ops/tools/rag-eval.py selftest
+          for f in ops/rag-eval/golden-*.jsonl; do python -I ops/tools/rag-eval.py validate "$f"; done
+      - name: 実験 03 の道具(台帳の検査 · 採点の計算)
+        run: |
+          python -I experiments/03-spec-recovery/tools/ledger.py check
+          python -I experiments/03-spec-recovery/tools/score.py selftest
+
+  eval-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_DB: rag_smoke
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres # CI の使い捨てコンテナ用 — 秘密ではない
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres -d rag_smoke" --health-interval 5s --health-timeout 3s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: "**/requirements*.txt"
+      - run: pip install -r domain-rag/requirements.txt -r model-serving/requirements.txt
+      - name: 検索評価 — 基準値と比べる
+        env:
+          DR_DB_URL: postgresql://postgres:postgres@127.0.0.1:5432/rag_smoke
+        run: ops/ci/eval-smoke.sh
+      - name: 実行結果 · ログを残す
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rag-eval-${{ github.sha }}
+          path: build/rag-eval/
+          retention-days: 14
