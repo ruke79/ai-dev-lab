@@ -379,7 +379,7 @@ uvicorn app.main:app --port 8000
 `MS_EMBED_BACKEND` · `MS_RERANK_BACKEND` は付けません(`export` してある場合は `unset` します)。初回はリランクのモデル(約 2 GB)を Hugging Face から取得するので時間がかかります。
 取得したあとは `HF_HUB_OFFLINE=1` を先頭に付ければ、外部に接続せずに起動できます。GPU によっては、先に対応する PyTorch を入れる必要があります(`requirements-gpu.txt` のコメント)。
 
-GPU のメモリを LLM と分け合って足りないときは、`MS_RERANK_DEVICE=cpu` を先頭に付けます。まず埋め込みだけを替えるなら、`requirements-gpu.txt` なしで次のように起動できます:
+GPU のメモリを LLM と分け合って足りないとき(Ollama が LLM と bge-m3 をリクエストごとに入れ替え、検索が数秒遅くなる)は、`MS_EMBED_DEVICE=cpu`(埋め込みを CPU に)と `MS_RERANK_MAX_LENGTH=256` を先頭に付けます。`MS_RERANK_DEVICE=cpu` は検索 1 回が約 19 秒かかるので勧めません(測定はルートの README「検証環境」)。まず埋め込みだけを替えるなら、`requirements-gpu.txt` なしで次のように起動できます:
 
 ```bash
 MS_RERANK_BACKEND=lexical uvicorn app.main:app --port 8000
@@ -450,8 +450,9 @@ uvicorn app.main:app --port 8000
 |---|---|
 | `MS_RERANK_BACKEND` | `cross-encoder`(デフォルト) · `lexical`(テスト用、単語の重なり) · `none`(リランクしない) |
 | `MS_RERANK_MODEL` | Hugging Face のモデル名。デフォルトは `BAAI/bge-reranker-v2-m3`。別のモデルにする場合は、日本語に対応したものを選ぶ |
-| `MS_RERANK_DEVICE` | `auto`(デフォルト、あれば GPU) · `cpu` · `cuda`。GPU のメモリを LLM と分け合って足りないときは `cpu` |
-| `MS_RERANK_MAX_LENGTH` | リランクに渡す長さの上限(トークン、デフォルト 512)。長いチャンクは後ろが切られる |
+| `MS_RERANK_DEVICE` | `auto`(デフォルト、あれば GPU) · `cpu` · `cuda`。`cpu` は検索 1 回が約 19 秒かかる(12 コアで測定) — メモリが足りないときは先に下の 2 つを使う |
+| `MS_RERANK_MAX_LENGTH` | リランクに渡す長さの上限(トークン、デフォルト 512)。長いチャンクは後ろが切られる。評価セット 22 問では 256 でも品質は同じで、検索が約 0.7 秒 → 約 0.4 秒、VRAM が 3.5GB → 2.8GB。128 は recall が落ちる |
+| `MS_EMBED_DEVICE` | `auto`(デフォルト、Ollama に任せる) · `cpu`(Ollama に `num_gpu=0` を渡す)。LLM と bge-m3 が VRAM に一緒に載らないときは `cpu` — 質問 1 件の埋め込みは CPU でも約 0.02 秒の差 |
 
 **4. 切り替わったことを確認する**
 
