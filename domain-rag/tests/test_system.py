@@ -807,6 +807,38 @@ def test_purchase_declined_and_validation(env):
     assert buy(env, item, key="key-00000013", headers={"User-Role": "PLAYER", "User-Id": "777"}).status_code == 403
 
 
+def test_purchase_undecided_charge_stays_pending(env):
+    """初回の請求でゲートウェイが承認でも拒否でもない状態を返したら、failed にしない(あとで成立すると、代金だけ取って所有権がなくなる)。"""
+    from domain_rag import purchase
+    item = rows(env, "SELECT id FROM player.store_items WHERE item_type = 'game' AND id NOT IN"
+                     " (SELECT store_item_id FROM player.entitlements WHERE player_id = 4) ORDER BY id LIMIT 1")[0][0]
+    env.gateway.charge = lambda reference, *a: env.gateway.charges.setdefault(reference, "in_review")
+    r = buy(env, item)
+    tx = r.json()["transactionId"]
+    assert r.status_code == 202 and r.json()["status"] == "pending"
+    assert purchase.reconcile(env.pool, env.gateway, older_than_s=0) == {"checked": 1, "completed": 0, "failed": 0, "pending": 1}
+    env.gateway.charges[f"tx-{tx}"] = "approved"        # 審査が通った
+    assert purchase.reconcile(env.pool, env.gateway, older_than_s=0) == {"checked": 1, "completed": 1, "failed": 0, "pending": 0}
+    assert rows(env, "SELECT count(*) FROM player.entitlements WHERE transaction_id = %s AND revoked_at IS NULL", tx) == [(1,)]
+
+
+def test_reconcile_reaches_past_stuck_pending(env):
+    """決着しない pending が limit 件より多くても、その後ろの pending まで整理する。ゲートウェイが落ちていれば 3 件でやめる。"""
+    from domain_rag import purchase
+    items = [i for (i,) in rows(env, "SELECT id FROM player.store_items WHERE item_type IN ('game', 'dlc') AND id NOT IN"
+                                     " (SELECT store_item_id FROM player.entitlements WHERE player_id = 4) ORDER BY id LIMIT 4")]
+    assert len(items) == 4
+    env.gateway.lose_response = True
+    txs = [buy(env, item, key=f"key-0000010{n}").json()["transactionId"] for n, item in enumerate(items)]
+    env.gateway.lose_response = False
+    for tx in txs[:3]:
+        env.gateway.charges[f"tx-{tx}"] = "in_review"
+    assert purchase.reconcile(env.pool, env.gateway, older_than_s=0, limit=2) == {"checked": 4, "completed": 1, "failed": 0, "pending": 3}
+    assert rows(env, "SELECT status FROM player.transactions WHERE id = %s", txs[3]) == [("completed",)]
+    env.gateway.down = True
+    assert purchase.reconcile(env.pool, env.gateway, older_than_s=0, limit=2) == {"checked": 3, "completed": 0, "failed": 0, "pending": 3}
+
+
 def test_purchase_gateway_down_then_reconciled(env):
     from domain_rag import purchase
     item = rows(env, "SELECT id FROM player.store_items WHERE item_type = 'game' AND id NOT IN"
