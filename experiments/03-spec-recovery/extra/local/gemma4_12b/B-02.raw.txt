@@ -1,0 +1,65 @@
+```json
+{"n": 1, "kind": "invariant", "rule": "USERNAMEは'[A-Za-z0-9_-]{3,32}'のパターンに一致しなければならない", "where": ["lookups.py:4", "player_app.py:19"], "confidence": "high"}
+{"n": 2, "kind": "invariant", "rule": "RESOLUTIONSは('warning', '7day_suspension', '30day_suspension', 'permanent_ban')のいずれかである必要がある", "where": ["lookups.py:6"], "confidence": "high"}
+{"n": 3, "kind": "authz", "rule": "ROLESは('CS', 'ADMIN')のいずれかである必要がある", "where": ["lookups.py:7"], "confidence": "high"}
+{"n": 4, "kind": "state", "rule": "payment_sandbox.pyのchargeにおいて、methodが'declined_card'のときはstatusを'declined'とし、それ以外は'approved'とする", "where": ["payment_sandbox.py:14"], "confidence": "high"}
+{"n": 5, "kind": "state", "rule": "payment_sandbox.pyのrefundにおいて、既存のstatusが'approved'または'refunded'でない場合はエラーにする", "where": ["payment_sandbox.py:25"], "confidence": "high"}
+{"n": 6, "kind": "invariant", "rule": "LookupRequestのtitleは1文字以上100文字以下である必要がある", "where": ["player_app.py:20"], "confidence": "high"}
+{"n": 7, "kind": "invariant", "rule": "PurchaseRequestのstoreItemIdは1以上である必要がある", "where": ["player_app.py:23"], "confidence": "high"}
+{"n": 8, "kind": "invariant", "rule": "PurchaseRequestのpaymentMethodは'^[a-z_]{3,32}$'のパターンに一致しなければならない", "where": ["player_app.py:24"], "confidence": "high"}
+{"n": 9, "kind": "invariant", "rule": "RefundRequestのreasonは10文字以上500文字以下である必要がある", "where": ["player_app.py:26"], "confidence": "high"}
+{"n": 10, "kind": "invariant", "rule": "DecisionRequestのdecisionは'actioned'または'dismissed'である必要がある", "where": ["player_app.py:32"], "confidence": "high"}
+{"n": 11, "kind": "invariant", "rule": "DecisionRequestのnoteは10文字以上2000文字以下である必要がある", "where": ["player_app.py:34"], "confidence": "high"}
+{"n": 12, "kind": "authz", "rule": "lookupエンドポイントは、リクエストのuser_roleとLookup定義のrolesの共通集合が存在する場合のみ許可する", "where": ["player_app.py:64"], "confidence": "high"}
+{"n": 13, "kind": "invariant", "rule": "reportsエンドポイントのstatusは('open', 'reviewing', 'actioned', 'dismissed')のいずれかである必要がある", "where": ["player_app.py:87"], "confidence": "high"}
+{"n": 14, "kind": "invariant", "rule": "reportsエンドポイントのlimitは1以上200以下の範囲に制限される", "where": ["player_app.py:91"], "confidence": "high"}
+{"n": 15, "kind": "invariant", "rule": "decideエンドポイントは、user_idが数値である必要がある", "where": ["player_app.py:113"], "confidence": "high"}
+{"n": 16, "kind": "state", "rule": "decideエンドポイントにおいて、decisionが'actioned'のときはresolutionがNoneではなく、かつRESOLUTIONSのいずれかである必要がある", "where": ["player_app.py:115"], "confidence": "high"}
+{"n": 17, "kind": "state", "rule": "decideエンドポイントは、statusが'open'または'reviewing'のときのみ更新を許可する", "where": ["player_app.py:118"], "confidence": "high"}
+{"n": 18, "kind": "idempotency", "rule": "buyエンドポイントは、idempotency_keyがKEYのパターンに一致することを確認する", "where": ["player_app.py:139"], "confidence": "high"}
+{"n": 19, "kind": "authz", "rule": "purchase_statusエンドポイントは、txのplayer_idとユーザーのplayer_idが一致することを確認する", "where": ["player_app.py:149"], "confidence": "high"}
+{"n": 20, "kind": "invariant", "rule": "refundエンドポイントは、user_idが数値である必要がある", "where": ["player_app.py:166"], "confidence": "high"}
+{"n": 21, "kind": "state", "rule": "refundエンドポイントは、txのstatusが'completed'である必要がある", "where": ["player_app.py:168"], "confidence": "high"}
+{"n": 22, "kind": "invariant", "rule": "SELLABLEなアイテムは'game'または'dlc'である必要がある", "where": ["purchase.py:7"], "confidence": "high"}
+{"n": 23, "kind": "state", "rule": "beginにおいて、プレイヤーのstatusが'active'でない場合はエラーにする", "where": ["purchase.py:46"], "confidence": "high"}
+{"n": 24, "kind": "idempotency", "rule": "beginにおいて、同一のidempotency_keyで異なるstore_item_idが要求された場合はエラーにする", "where": ["purchase.py:50"], "confidence": "high"}
+{"n": 25, "kind": "invariant", "rule": "beginにおいて、要求されたstore_item_idが存在しない場合はエラーにする", "where": ["purchase.py:54"], "confidence": "high"}
+{"n": 26, "kind": "invariant", "rule": "beginにおいて、要求されたstore_item_idのitem_typeがSELLABLEに含まれない場合はエラーにする", "where": ["purchase.py:56"], "confidence": "high"}
+{"n": 27, "kind": "invariant", "rule": "beginにおいて、プレイヤーが既に当該アイテムを所有している（revoked_atがNULL）場合はエラーにする", "where": ["purchase.py:58"], "confidence": "high"}
+{"n": 28, "kind": "state", "rule": "beginによって作成されるトランザクションの初期statusは'pending'とする", "where": ["purchase.py:61"], "confidence": "high"}
+{"n": 29, "kind": "state", "rule": "settleにおいて、approvedがTrueのときはstatusを'completed'にし、entitlementsを挿入する", "where": ["purchase.py:72", "purchase.py:74"], "confidence": "high"}
+{"n": 30, "kind": "failure", "rule": "chargeにおいて、ゲートウェイの応答がない場合はstatusを'pending'のまま維持する", "where": ["purchase.py:87"], "confidence": "high"}
+{"n": 31, "kind": "state", "rule": "confirmにおいて、tx.statusが'pending'でない場合は何もしない", "where": ["purchase.py:92"], "confidence": "high"}
+{"n": 32, "kind": "failure", "rule": "confirmにおいて、ゲートウェイの応答がNoneのときはchargeを呼び出す", "where": ["purchase.py:99"], "confidence": "high"}
+{"n": 33, "kind": "failure", "rule": "confirmにおいて、ゲートウェイの応答が例外の場合はGatewayUnavailableを発生させる", "where": ["purchase.py:97"], "confidence": "high"}
+{"n": 34, "kind": "invariant", "rule": "reconcileはstatusが'pending'かつ作成からolder_than_s秒以上経過しているものを対象とする", "where": ["purchase.py:106"], "confidence": "high"}
+{"n": 35, "kind": "failure", "rule": "reconcileにおいて、ゲートウェイが利用不可の場合はstatusを'pending'のままにする", "where": ["purchase.py:113"], "confidence": "high"}
+{"n": 36, "kind": "state", "rule": "refundにおいて、transactionsのstatusが'completed'から'refunded'に更新される", "where": ["purchase.py:128"], "confidence": "high"}
+{"n": 37, "kind": "state", "rule": "refundにおいて、entitlementsのrevoked_atがNULLの場合、現在時刻に更新される", "where": ["purchase.py:129"], "confidence": "high"}
+{"n": 38, "kind": "state", "rule": "suggestにおいて、reportのstatusがOPEN（openまたはreviewing）でない場合はAlreadyDecidedを発生させる", "where": ["review.py:81", "review.py:82"], "confidence": "high"}
+{"n": 39, "kind": "invariant", "rule": "parseにおいて、decisionが'actioned'のときはresolutionがRESOLUTIONSのいずれかである必要がある", "where": ["review.py:50", "review.py:51"], "confidence": "high"}
+{"n": 40, "kind": "state", "rule": "parseにおいて、decisionが'actioned'でないときはresolutionをNoneにする", "where": ["review.py:53", "review.py:54"], "confidence": "high"}
+{"n": 41, "kind": "invariant", "rule": "parseにおいて、noteが空または空白のみの場合はNoneを返す", "where": ["review.py:47"], "confidence": "high"}
+{"n": 42, "kind": "state", "rule": "suggestにおいて、suggestionが存在し、かつdecisionが'insufficient'でない場合、statusは'PENDING'になる", "where": ["review.py:118"], "confidence": "high"}
+{"n": 43, "kind": "state", "rule": "suggestにおいて、suggestionが存在しない場合、statusは'NO_SUGGESTION'になる", "where": ["review.py:120"], "confidence": "high"}
+{"n": 44, "kind": "state", "rule": "decideにおいて、agreedはsuggested_decisionとdecisionが一致し、かつsuggested_resolutionとresolutionが一致する場合にTrueになる", "where": ["review.py:140"], "confidence": "high"}
+{"n": 45, "kind": "state", "rule": "decideにおいて、同じreport_idに対してstatusが'PENDING'の他のsuggestionをすべて'SUPERSEDED'にする", "where": ["review.py:141"], "confidence": "high"}
+{"n": 46, "kind": "invariant", "rule": "SEVERITYはwarning:1, 7day_suspension:2, 30day_suspension:3, permanent_ban:4として定義される", "where": ["review.py:164"], "confidence": "high"}
+{"n": 47, "kind": "invariant", "rule": "_severityは、decisionが'actioned'でない場合は0を返す", "where": ["review.py:167"], "confidence": "high"}
+{"n": 48, "kind": "invariant", "rule": "player.players.statusは('active', 'suspended', 'banned', 'closed')のいずれかである必要がある", "where": ["sql/player/001_player_domain.sql:6"], "confidence": "high"}
+{"n": 49, "kind": "invariant", "rule": "player.store_items.item_typeは('game', 'dlc', 'subscription', 'currency')のいずれかである必要がある", "where": ["sql/player/001_player_domain.sql:22"], "confidence": "high"}
+{"n": 50, "kind": "invariant", "rule": "player.store_items.priceは0以上である必要がある", "where": ["sql/player/001_player_domain.sql:23"], "confidence": "high"}
+{"n": 51, "kind": "invariant", "rule": "player.transactions.statusは('pending', 'completed', 'failed', 'refunded')のいずれかである必要がある", "where": ["sql/player/001_player_domain.sql:36"], "confidence": "high"}
+{"n": 52, "kind": "invariant", "rule": "player.entitlements.acquisition_typeは('purchase', 'subscription', 'giveaway')のいずれかである必要がある", "where": ["sql/player/001_player_domain.sql:45"], "confidence": "high"}
+{"n": 53, "kind": "invariant", "rule": "player.entitlementsにおいて、acquisition_typeが'purchase'でないか、transaction_idがNULLでないことの論理和が必要である", "where": ["sql/player/001_player_domain.sql:48"], "confidence": "high"}
+{"n": 54, "kind": "invariant", "rule": "player.subscriptions.statusは('active', 'cancelled', 'expired')のいずれかである必要がある", "where": ["sql/player/001_player_domain.sql:58"], "confidence": "high"}
+{"n": 55, "kind": "invariant", "rule": "player.trophies.rarityは('bronze', 'silver', 'gold', 'platinum')のいずれかである必要がある", "where": ["sql/player/001_player_domain.sql:65"], "confidence": "high"}
+{"n": 56, "kind": "invariant", "rule": "player.friendships.statusは('pending', 'accepted', 'blocked')のいずれかである必要がある", "where": ["sql/player/001_player_domain.sql:88"], "confidence": "high"}
+{"n": 57, "kind": "invariant", "rule": "player.friendshipsにおいて、requester_idとaddressee_idは異なる必要がある", "where": ["sql/player/001_player_domain.sql:91"], "confidence": "high"}
+{"n": 58, "kind": "invariant", "rule": "player.reports.statusは('open', 'reviewing', 'actioned', 'dismissed')のいずれかである必要がある", "where": ["sql/player/001_player_domain.sql:111"], "confidence": "high"}
+{"n": 59, "kind": "invariant", "rule": "player.reportsにおいて、reporter_idとreported_idは異なる必要がある", "where": ["sql/player/001_player_domain.sql:117"], "confidence": "high"}
+{"n": 60, "kind": "invariant", "rule": "player.reportsにおいて、(statusが'actioned'または'dismissed')と(reviewed_atがNULLでない)は同値である必要がある", "where": ["sql/player/001_player_domain.sql:118"], "confidence": "high"}
+{"n": 61, "kind": "idempotency", "rule": "player.transactionsにおいて、(player_id, idempotency_key)の組み合わせは、idempotency_keyがNULLでない場合にユニークである必要がある", "where": ["sql/player/003_purchase.sql:2"], "confidence": "high"}
+{"n": 62, "kind": "idempotency", "rule": "player.transactionsにおいて、(player_id, store_item_id)の組み合わせは、statusが'pending'の場合にユニークである必要がある", "where": ["sql/player/003_purchase.sql:4"], "confidence": "high"}
+{"n": 63, "kind": "invariant", "rule": "player.entitlementsにおいて、(player_id, store_item_id)の組み合わせは、revoked_atがNULLの場合にユニークである必要がある", "where": ["sql/player/003_purchase.sql:5"], "confidence": "high"}
+```
