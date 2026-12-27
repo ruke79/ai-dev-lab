@@ -1,0 +1,27 @@
+{"n": 1, "kind": "invariant", "rule": "usernameは一意でなければならない", "where": ["sql/player/001_player_domain.sql:3"], "confidence": "high"}
+{"n": 2, "kind": "invariant", "rule": "playerのstatusは 'active', 'suspended', 'banned', 'closed' のいずれかである必要がある", "where": ["sql/player/001_player_domain.sql:6"], "confidence": "high"}
+{"n": 3, "kind": "invariant", "rule": "store_itemsのitem_typeは 'game', 'dlc', 'subscription', 'currency' のいずれかである必要がある", "where": ["sql/player/001_player_domain.sql:22"], "confidence": "high"}
+{"n": 4, "kind": "invariant", "rule": "store_itemsのpriceは0以上でなければならない", "where": ["sql/player/001_player_domain.sql:23"], "confidence": "high"}
+{"n": 5, "kind": "invariant", "rule": "transactionsのstatusは 'pending', 'completed', 'failed', 'refunded' のいずれかである必要がある", "where": ["sql/player/001_player_domain.sql:36"], "confidence": "high"}
+{"n": 6, "kind": "invariant", "rule": "entitlementsのacquisition_typeは 'purchase', 'subscription', 'giveaway' のいずれかである必要がある", "where": ["sql/player/001_player_domain.sql:45"], "confidence": "high"}
+{"n": 7, "kind": "invariant", "rule": "acquisition_typeが'purchase'のとき、transaction_idはNULLであってはならない", "where": ["sql/player/001_player_domain.sql:48"], "confidence": "high"}
+{"n": 8, "kind": "invariant", "rule": "subscriptionsのstatusは 'active', 'cancelled', 'expired' のいずれかである必要がある", "where": ["sql/player/001_player_domain.sql:58"], "confidence": "high"}
+{"n": 9, "kind": "invariant", "rule": "trophiesのrarityは 'bronze', 'silver', 'gold', 'platinum' のいずれかである必要がある", "where": ["sql/player/001_player_domain.sql:65"], "confidence": "high"}
+{"n": 10, "kind": "invariant", "rule": "1人のplayerは特定のtrophyに対し1つのレコードしか持てない", "where": ["sql/player/001_player_domain.sql:73"], "confidence": "high"}
+{"n": 11, "kind": "invariant", "rule": "1人のplayerは特定のtitle_idとsave_slotの組み合わせに対し1つのレコードしか持てない", "where": ["sql/player/001_player_domain.sql:82"], "confidence": "high"}
+{"n": 12, "kind": "invariant", "rule": "requester_idとaddressee_idの組み合わせは一意でなければならない", "where": ["sql/player/001_player_domain.sql:90"], "confidence": "high"}
+{"n": 13, "kind": "invariant", "rule": "requester_idとaddressee_idは同一であってはならない", "where": ["sql/player/001_player_domain.sql:91"], "confidence": "high"}
+{"n": 14, "kind": "invariant", "rule": "game_sessionsはidとstarted_atの組み合わせで一意に識別される", "where": ["sql/player/001_player_domain.sql:100"], "confidence": "high"}
+{"n": 15, "kind": "invariant", "rule": "reportsのstatusは 'open', 'reviewing', 'actioned', 'dismissed' のいずれかである必要がある", "where": ["sql/player/001_player_domain.sql:111"], "confidence": "high"}
+{"n": 16, "kind": "invariant", "rule": "reporter_idとreported_idは同一であってはならない", "where": ["sql/player/001_player_domain.sql:117"], "confidence": "high"}
+{"n": 17, "kind": "invariant", "rule": "reportsのstatusが'actioned'または'dismissed'であることと、reviewed_atがNULLでないことは一致しなければならない", "where": ["sql/player/001_player_domain.sql:118"], "confidence": "high"}
+{"n": 18, "kind": "idempotency", "rule": "idempotency_keyが入力されている場合、同じplayer_idとidempotency_keyの組み合わせは一意でなければならない", "where": ["sql/player/003_purchase.sql:2"], "confidence": "high"}
+{"n": 19, "kind": "idempotency", "rule": "statusが'pending'のとき、player_idとstore_item_idの組み合わせは一意でなければならない", "where": ["sql/player/003_purchase.sql:4"], "confidence": "high"}
+{"n": 20, "kind": "idempotency", "rule": "revoked_atがNULLのとき、player_idとstore_item_idの組み合わせは一意でなければならない", "where": ["sql/player/003_purchase.sql:5"], "confidence": "high"}
+{"n": 21, "kind": "exposure", "rule": "player_libraryビューにはrevoked_atがNULLのentitlementのみが含まれる", "where": ["sql/player/003_purchase.sql:10"], "confidence": "high"}
+{"n": 22, "kind": "authz", "rule": "player_serviceはplayerスキーマへのアクセス権を持つ", "where": ["sql/player_service_role.sql:5"], "confidence": "high"}
+{"n": 23, "kind": "authz", "rule": "player_serviceはplayerスキーマの全テーブルに対する参照が可能である", "where": ["sql/player_service_role.sql:6"], "confidence": "high"}
+{"n": 24, "kind": "authz", "rule": "player_serviceはreportsのstatus, reviewed_by, reviewed_at, resolution, resolution_noteのみを更新できる", "where": ["sql/player_service_role.sql:7"], "confidence": "high"}
+{"n": 25, "kind": "authz", "rule": "player_serviceはtransactionsおよびentitlementsへの挿入が可能である", "where": ["sql/player_service_role.sql:8"], "confidence": "high"}
+{"n": 26, "kind": "authz", "rule": "player_serviceはtransactionsのstatusのみを更新できる", "where": ["sql/player_service_role.sql:9"], "confidence": "high"}
+{"n": 27, "kind": "authz", "rule": "player_serviceはentitlementsのrevoked_atのみを更新できる", "where": ["sql/player_service_role.sql:10"], "confidence": "high"}

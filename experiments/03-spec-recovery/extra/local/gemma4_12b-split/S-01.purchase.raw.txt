@@ -1,0 +1,44 @@
+{"n": 1, "kind": "invariant", "rule": "LookupRequest の username は指定されたパターンに従わなければならない", "where": ["player_app.py:19"], "confidence": "high"}
+{"n": 2, "kind": "invariant", "rule": "PurchaseRequest の storeItemId は 1 以上でなければならない", "where": ["player_app.py:23"], "confidence": "high"}
+{"n": 3, "kind": "invariant", "rule": "PurchaseRequest の paymentMethod は指定されたパターンに従わなければならない", "where": ["player_app.py:24"], "confidence": "high"}
+{"n": 4, "kind": "invariant", "rule": "RefundRequest の reason は 10 文字以上 500 文字以下でなければならない", "where": ["player_app.py:27"], "confidence": "high"}
+{"n": 5, "kind": "invariant", "rule": "DecisionRequest の decision は 'actioned' または 'dismissed' でなければならない", "where": ["player_app.py:32"], "confidence": "high"}
+{"n": 6, "kind": "invariant", "rule": "DecisionRequest の note は 10 文字以上 2000 文字以下でなければならない", "where": ["player_app.py:34"], "confidence": "high"}
+{"n": 7, "kind": "authz", "rule": "lookup エンドポイントは CATALOG に存在する仕様（spec）に対してのみ実行可能である", "where": ["player_app.py:62"], "confidence": "high"}
+{"n": 8, "kind": "authz", "rule": "lookup エンドポイントはユーザーのロールが仕様（spec）の許可されたロールに含まれている必要がある", "where": ["player_app.py:64"], "confidence": "high"}
+{"n": 9, "kind": "invariant", "rule": "lookup エンドポイントはユーザーが存在する場合のみ行を返す", "where": ["player_app.py:69"], "confidence": "high"}
+{"n": 10, "kind": "invariant", "rule": "reports エンドポイントの status は 'open', 'reviewing', 'actioned', 'dismissed' のいずれかである必要がある", "where": ["player_app.py:87"], "confidence": "high"}
+{"n": 11, "kind": "invariant", "rule": "reports エンドポイントの limit は 1 以上 200 以下でなければならない", "where": ["player_app.py:91"], "confidence": "high"}
+{"n": 12, "kind": "invariant", "rule": "decide エンドポイントは user_id が数字である必要がある", "where": ["player_app.py:113"], "confidence": "high"}
+{"n": 13, "kind": "invariant", "rule": "decide エンドポイントでは decision が 'actioned' のとき resolution は None でなく RESOLUTIONS に含まれていなければならない", "where": ["player_app.py:115"], "confidence": "high"}
+{"n": 14, "kind": "state", "rule": "decide エンドポイントは status が 'open' または 'reviewing' のレポートのみを更新する", "where": ["player_app.py:118"], "confidence": "high"}
+{"n": 15, "kind": "state", "rule": "decide エンドポイントにおいて、レポートが存在するが status が 'open' または 'reviewing' でない場合は 409 を返す", "where": ["player_app.py:122"], "confidence": "high"}
+{"n": 16, "kind": "invariant", "rule": "buy エンドポイントは正規表現に一致する idempotency_key ヘッダーを必須とする", "where": ["player_app.py:139"], "confidence": "high"}
+{"n": 17, "kind": "authz", "rule": "own 関数はトランザクションの player_id がユーザーの ID と一致することを確認する", "where": ["player_app.py:149"], "confidence": "high"}
+{"n": 18, "kind": "invariant", "rule": "refund エンドポイントは user_id が数字である必要がある", "where": ["player_app.py:166"], "confidence": "high"}
+{"n": 19, "kind": "state", "rule": "begin 関数はプレイヤーの status が 'active' であることを要求する", "where": ["purchase.py:46"], "confidence": "high"}
+{"n": 20, "kind": "state", "rule": "begin 関数では idempotency_key が再利用される場合、store_item_id が一致している必要がある", "where": ["purchase.py:50"], "confidence": "high"}
+{"n": 21, "kind": "invariant", "rule": "begin 関数はストアアイテムが存在することを確認する", "where": ["purchase.py:54"], "confidence": "high"}
+{"n": 22, "kind": "invariant", "rule": "begin 関数はアイテムのタイプが 'game' または 'dlc' であることを要求する", "where": ["purchase.py:56"], "confidence": "high"}
+{"n": 23, "kind": "invariant", "rule": "begin 関数はプレイヤーがすでにアイテムを所有していないことを確認する", "where": ["purchase.py:58"], "confidence": "high"}
+{"n": 24, "kind": "failure", "rule": "begin 関数でトランザクションの挿入時に UniqueViolation が発生した場合は 409 を返す", "where": ["purchase.py:62"], "confidence": "high"}
+{"n": 25, "kind": "state", "rule": "settle 関数は status が 'pending' のトランザクションのみを更新する", "where": ["purchase.py:72"], "confidence": "high"}
+{"n": 26, "kind": "state", "rule": "settle 関数は決済が承認された場合のみ所有権（entitlement）を挿入する", "where": ["purchase.py:74"], "confidence": "high"}
+{"n": 27, "kind": "failure", "rule": "settle 関数で UniqueViolation が発生した場合、二重所有としてエラーログを記録する", "where": ["purchase.py:76"], "confidence": "high"}
+{"n": 28, "kind": "failure", "rule": "charge 関数はゲートウェイの応答がない場合、status を 'pending' のまま維持する", "where": ["purchase.py:87"], "confidence": "high"}
+{"n": 29, "kind": "state", "rule": "confirm 関数はトランザクションの status が 'pending' でない場合は何もしない", "where": ["purchase.py:92"], "confidence": "high"}
+{"n": 30, "kind": "failure", "rule": "confirm 関数はゲートウェイの status が None の場合、charge 関数を呼び出す", "where": ["purchase.py:99"], "confidence": "high"}
+{"n": 31, "kind": "invariant", "rule": "refund 関数はトランザクションが存在することを確認する", "where": ["purchase.py:118"], "confidence": "high"}
+{"n": 32, "kind": "state", "rule": "refund 関数はトランザクションの status が 'completed' であることを要求する", "where": ["purchase.py:120"], "confidence": "high"}
+{"n": 33, "kind": "state", "rule": "refund 関数は成功した場合、status を 'refunded' に変更し、所有権を失効させる", "where": ["purchase.py:128", "purchase.py:129"], "confidence": "high"}
+{"n": 34, "kind": "invariant", "rule": "transactions テーブルは (player_id, idempotency_key) の一意性を保証する", "where": ["sql/player/003_purchase.sql:2"], "confidence": "high"}
+{"n": 35, "kind": "invariant", "rule": "transactions テーブルは status が 'pending' のとき (player_id, store_item_id) の一意性を保証する", "where": ["sql/player/003_purchase.sql:4"], "confidence": "high"}
+{"n": 36, "kind": "invariant", "rule": "entitlements テーブルは revoked_at が NULL のとき (player_id, store_item_id) の一意性を保証する", "where": ["sql/player/003_purchase.sql:5"], "confidence": "high"}
+{"n": 37, "kind": "audit", "rule": "lookup 操作の username, target, user_id, 行数を記録する", "where": ["player_app.py:73"], "confidence": "high"}
+{"n": 38, "kind": "audit", "rule": "report の取得時に report ID と user_id を記録する", "where": ["player_app.py:107"], "confidence": "high"}
+{"n": 39, "kind": "audit", "rule": "decision 操作の report ID, decision, resolution, user_id を記録する", "where": ["player_app.py:123"], "confidence": "high"}
+{"n": 40, "kind": "audit", "rule": "purchase 操作の tx ID, player ID, item ID, status を記録する", "where": ["player_app.py:144"], "confidence": "high"}
+{"n": 41, "kind": "audit", "rule": "confirm 操作の tx ID と status を記録する", "where": ["player_app.py:160"], "confidence": "high"}
+{"n": 42, "kind": "audit", "rule": "refund 操作の tx ID, user_id, reason を記録する", "where": ["player_app.py:169"], "confidence": "high"}
+{"n": 43, "kind": "authz", "rule": "player_of 関数はユーザーのロールに 'PLAYER' が含まれていることを確認する", "where": ["player_app.py:129"], "confidence": "high"}
+{"n": 44, "kind": "invariant", "rule": "player_of 関数は user_id が数字であることを確認する", "where": ["player_app.py:129"], "confidence": "high"}

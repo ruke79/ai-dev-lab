@@ -1,0 +1,34 @@
+```json
+{"n": 1, "kind": "invariant", "rule": "decision は 'actioned' または 'dismissed' のいずれかである必要がある", "where": ["review_app.py:16"], "confidence": "high"}
+{"n": 2, "kind": "invariant", "rule": "note は 10 文字以上 2000 文字以下の長さである必要がある", "where": ["review_app.py:18"], "confidence": "high"}
+{"n": 3, "kind": "invariant", "rule": "reports の status パラメータは 'open', 'reviewing', 'actioned', 'dismissed' のいずれかである必要がある", "where": ["review_app.py:45"], "confidence": "high"}
+{"n": 4, "kind": "invariant", "rule": "decision 操作の user_id は数値である必要がある", "where": ["review_app.py:55"], "confidence": "high"}
+{"n": 5, "kind": "invariant", "rule": "decision が 'actioned' のとき、resolution は null であってはならない", "where": ["review_app.py:57"], "confidence": "high"}
+{"n": 6, "kind": "invariant", "rule": "decision が 'dismissed' のとき、resolution は null である必要がある", "where": ["review_app.py:57"], "confidence": "high"}
+{"n": 7, "kind": "invariant", "rule": "resolution が提供される場合、それは RESOLUTIONS のいずれかである必要がある", "where": ["review_app.py:57"], "confidence": "high"}
+{"n": 8, "kind": "invariant", "rule": "suggestion の user_id は 64 文字で切り詰められる", "where": ["review_app.py:50"], "confidence": "high"}
+{"n": 9, "kind": "invariant", "rule": "stats の days は 1 以上 365 以下である必要がある", "where": ["review_app.py:62"], "confidence": "high"}
+{"n": 10, "kind": "authz", "rule": "提供された role は ROLES のいずれかである必要がある", "where": ["review_app.py:39"], "confidence": "high"}
+{"n": 11, "kind": "authz", "rule": "role が ROLES に一致しない場合、403 Forbidden が返される", "where": ["review_app.py:41"], "confidence": "high"}
+{"n": 12, "kind": "authz", "rule": "Lookup はユーザーの role がその Lookup の allowed roles と重なっている場合のみアクセス可能である", "where": ["lookups.py:20"], "confidence": "high"}
+{"n": 13, "kind": "state", "rule": "suggestion は report の status が 'open' または 'reviewing' のときのみ作成できる", "where": ["review.py:81"], "confidence": "high"}
+{"n": 14, "kind": "failure", "rule": "判定事例の検索に失敗した場合、SEARCH_UNAVAILABLE の警告が付与される", "where": ["review.py:94"], "confidence": "high"}
+{"n": 15, "kind": "failure", "rule": "LLM へのリクエストに失敗した場合、LLM_UNAVAILABLE の警告が付与される", "where": ["review.py:108"], "confidence": "high"}
+{"n": 16, "kind": "failure", "rule": "LLM のレスポンスが不適切な形式の場合、LLM_INVALID の警告が付与される", "where": ["review.py:106"], "confidence": "high"}
+{"n": 17, "kind": "invariant", "rule": "parse 関数において、decision が 'actioned' のとき resolution は RESOLUTIONS に含まれている必要がある", "where": ["review.py:51"], "confidence": "high"}
+{"n": 18, "kind": "invariant", "rule": "parse 関数において、decision が 'actioned' 以外のとき resolution は None である必要がある", "where": ["review.py:54"], "confidence": "high"}
+{"n": 19, "kind": "invariant", "rule": "parse 関数において、checks は最大 5 件まで許可される", "where": ["review.py:55"], "confidence": "high"}
+{"n": 20, "kind": "invariant", "rule": "parse 関数において、note は 2000 文字までに切り詰められる", "where": ["review.py:56"], "confidence": "high"}
+{"n": 21, "kind": "failure", "rule": "プレイヤーシステムが 404 を返した場合、NotFound 例外が発生する", "where": ["review.py:131"], "confidence": "high"}
+{"n": 22, "kind": "failure", "rule": "プレイヤーシステムが 409 を返した場合、AlreadyDecided 例外が発生する", "where": ["review.py:133"], "confidence": "high"}
+{"n": 23, "kind": "failure", "rule": "プレイヤーシステムが 200 以外を返した場合、Invalid 例外が発生する", "where": ["review.py:135"], "confidence": "high"}
+{"n": 24, "kind": "state", "rule": "判定が行われたとき、当該の suggestion の status は 'DECIDED' に更新される", "where": ["review.py:139"], "confidence": "high"}
+{"n": 25, "kind": "state", "rule": "判定が行われたとき、同じ report_id を持つ他の PENDING な suggestion は 'SUPERSEDED' に更新される", "where": ["review.py:141"], "confidence": "high"}
+{"n": 26, "kind": "invariant", "rule": "severity は decision が 'actioned' でない場合、常に 0 となる", "where": ["review.py:167"], "confidence": "high"}
+{"n": 27, "kind": "invariant", "rule": "severity は resolution の値に基づいて決定される", "where": ["review.py:167"], "confidence": "high"}
+{"n": 28, "kind": "audit", "rule": "過去の措置歴に 'actioned' が含まれる場合、PRIOR_ACTIONS の警告が付与される", "where": ["review.py:84"], "confidence": "high"}
+{"n": 29, "kind": "audit", "rule": "検索結果が degraded である場合、SEARCH_DEGRADED の警告が付与される", "where": ["review.py:90"], "confidence": "high"}
+{"n": 30, "kind": "audit", "rule": "判定事例が見つからない場合、NO_PRECEDENT の警告が付与される", "where": ["review.py:92"], "confidence": "high"}
+{"n": 31, "kind": "audit", "rule": "decision が 'insufficient' の場合、INSUFFICIENT の警告が付与される", "where": ["review.py:112"], "confidence": "high"}
+{"n": 32, "kind": "audit", "rule": "note 内に引用が含まれていない場合、UNCITED の警告が付与される", "where": ["review.py:116"], "confidence": "high"}
+```

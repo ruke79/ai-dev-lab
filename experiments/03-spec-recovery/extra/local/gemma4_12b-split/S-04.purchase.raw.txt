@@ -1,0 +1,32 @@
+```json
+{"n": 1, "kind": "authz", "rule": "カタログで定義されたロールのいずれかに一致しないユーザーは、そのカタログの情報を参照できない", "where": ["player_app.py:64"], "confidence": "high"}
+{"n": 2, "kind": "authz", "rule": "ROLESに定義されていないロールを持つユーザーは、レポート一覧を取得できない", "where": ["player_app.py:77"], "confidence": "high"}
+{"n": 3, "kind": "authz", "rule": "意思決定（decision）の操作には、数値の従業員IDが必要である", "where": ["player_app.py:113"], "confidence": "high"}
+{"n": 4, "kind": "authz", "rule": "購入、ステータス確認、確認操作には、数値の従業員IDが必要である", "where": ["player_app.py:129"], "confidence": "high"}
+{"n": 5, "kind": "authz", "rule": "返金操作には、ROLESに定義されているロールが必要である", "where": ["player_app.py:165"], "confidence": "high"}
+{"n": 6, "kind": "authz", "rule": "購入のステータス確認や確認操作は、その購入の所有者（player_idが一致するユーザー）のみ実行できる", "where": ["player_app.py:149"], "confidence": "high"}
+{"n": 7, "kind": "state", "rule": "レポートのステータスは 'open', 'reviewing', 'actioned', 'dismissed' のいずれかのみ許容される", "where": ["player_app.py:87"], "confidence": "high"}
+{"n": 8, "kind": "state", "rule": "decisionが 'actioned' の場合、resolutionは必須である", "where": ["player_app.py:115"], "confidence": "high"}
+{"n": 9, "kind": "state", "rule": "resolutionが提供される場合、それはRESOLUTIONSに定義された値のいずれかである必要がある", "where": ["player_app.py:115"], "confidence": "high"}
+{"n": 10, "kind": "state", "rule": "レポートのステータス更新は、現在のステータスが 'open' または 'reviewing' のときのみ可能である", "where": ["purchase.py:72"], "confidence": "high"}
+{"n": 11, "kind": "state", "rule": "購入操作は、プレイヤーのステータスが 'active' であるときのみ開始できる", "where": ["purchase.py:46"], "confidence": "high"}
+{"n": 12, "kind": "state", "rule": "購入可能なアイテムは、'game' または 'dlc' である必要がある", "where": ["purchase.py:56"], "confidence": "high"}
+{"n": 13, "kind": "state", "rule": "すでに所有権がある（entitlementsに有効なレコードがある）アイテムは購入できない", "where": ["purchase.py:58"], "confidence": "high"}
+{"n": 14, "kind": "state", "rule": "返金操作は、ステータスが 'completed' のトランザクションに対してのみ実行できる", "where": ["purchase.py:120"], "confidence": "high"}
+{"n": 15, "kind": "state", "rule": "返金操作が成功したとき、対応する権限（entitlement）の revoked_at が更新される", "where": ["purchase.py:129"], "confidence": "high"}
+{"n": 16, "kind": "idempotency", "rule": "購入操作には、特定のパターンに一致する idempotency_key が必須である", "where": ["player_app.py:139"], "confidence": "high"}
+{"n": 17, "kind": "idempotency", "rule": "同じ idempotency_key を異なる store_item_id に対して再利用することはできない", "where": ["purchase.py:50"], "confidence": "high"}
+{"n": 18, "kind": "idempotency", "rule": "同一のプレイヤーに対し、特定の store_item_id で 'pending' 状態のトランザクションは1つしか存在できない", "where": ["sql/player/003_purchase.sql:4"], "confidence": "high"}
+{"n": 19, "kind": "idempotency", "rule": "同一のプレイヤーに対し、同じ idempotency_key を持つトランザクションは1つしか存在できない", "where": ["sql/player/003_purchase.sql:2"], "confidence": "high"}
+{"n": 20, "kind": "failure", "rule": "決済ゲートウェイが応答しない場合、トランザクションのステータスは 'pending' のまま維持される", "where": ["purchase.py:87"], "confidence": "high"}
+{"n": 21, "kind": "failure", "rule": "確認または返金操作においてゲートウェイが応答しない場合、GatewayUnavailable エラーが発生する", "where": ["purchase.py:97", "purchase.py:125"], "confidence": "high"}
+{"n": 22, "kind": "audit", "rule": "ルックアップ操作は、名前、ユーザー名、ユーザーID、取得行数と共に記録される", "where": ["player_app.py:73"], "confidence": "high"}
+{"n": 23, "kind": "audit", "rule": "レポートの表示は、レポートIDとユーザーIDと共に記録される", "where": ["player_app.py:107"], "confidence": "high"}
+{"n": 24, "kind": "audit", "rule": "意思決定操作は、レポートID、ステータス、解決策、ユーザーIDと共に記録される", "where": ["player_app.py:123"], "confidence": "high"}
+{"n": 25, "kind": "audit", "rule": "新規購入は、トランザクションID、プレイヤーID、アイテムID、ステータスと共に記録される", "where": ["player_app.py:144"], "confidence": "high"}
+{"n": 26, "kind": "audit", "rule": "購入の確認操作は、トランザクションIDとステータスと共に記録される", "where": ["player_app.py:160"], "confidence": "high"}
+{"n": 27, "kind": "audit", "rule": "返金操作は、トランザクションID、ユーザーID、理由と共に記録される", "where": ["player_app.py:169"], "confidence": "high"}
+{"n": 28, "kind": "exposure", "rule": "Decimal型の値は、整数値の場合、小数点以下を削除した文字列として出力される", "where": ["player_app.py:38"], "confidence": "high"}
+{"n": 29, "kind": "exposure", "rule": "datetime型の値は、分単位のISO形式として出力される", "where": ["player_app.py:40"], "confidence": "high"}
+{"n": 30, "kind": "exposure", "rule": "監査ログに記録されるユーザーIDは、改行を除去し最大64文字に制限される", "where": ["player_app.py:73", "player_app.py:107", "player_app.py:169"], "confidence": "high"}
+```

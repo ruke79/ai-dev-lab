@@ -1,0 +1,152 @@
+{"n": 1, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 2, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 3, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 4, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 5, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 6, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 7, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 8, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 9, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 10, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 11, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 12, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 13, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 14, "outcome": "confirmed", "claimed": "pass", "note": "同時実行は、同じキーの INSERT を未コミットのまま保持した別接続を「先に届いた側」として再現した。"}
+{"n": 15, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 16, "outcome": "confirmed", "claimed": "pass", "note": "課金の瞬間の状態は、fakes.FakeGateway.charge をそのまま呼ぶ前に別接続で DB を読む(振る舞いは変えない)ことで確かめた。"}
+{"n": 17, "outcome": "confirmed", "claimed": "pass", "note": "同上(代役の charge を呼ぶ直前に、別接続から pending の行が見えること = コミット済み)。"}
+{"n": 18, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 19, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 20, "outcome": "confirmed", "claimed": "pass", "note": "approved · declined 以外の結果は、代役の charges に次の決済番号の結果を先に置いて返させた。"}
+{"n": 21, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 22, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 23, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 24, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 25, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 26, "outcome": "refuted", "claimed": "fail", "note": "PurchaseError / GatewayUnavailable 系のエラー(PLAYER_NOT_ACTIVE · ITEM_NOT_FOUND · ITEM_NOT_SELLABLE_HERE · ALREADY_OWNED · PURCHASE_IN_PROGRESS · IDEMPOTENCY_KEY_REUSED · TRANSACTION_NOT_FOUND · NOT_REFUNDABLE · GATEWAY_UNAVAILABLE)は本文が {\"code\": …} だけで、規則どおり。しかし購入系 API が返すその他のエラー — ロール不足の 403、Idempotency-Key 不備の 400、入力検証の 422、決済が無いときの 404、返金の社員番号不備の 400 — は FastAPI 既定の {\"detail\": …} を返し、code を持たない。規則の「購入系のエラーは code だけ」は広すぎる(正しくは「業務エラーとゲートウェイ障害は」)。"}
+{"n": 27, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 28, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 29, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 30, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 31, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 32, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 33, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 34, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 35, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 36, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 37, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 38, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 39, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 40, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 41, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 42, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 43, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 44, "outcome": "confirmed", "claimed": "pass", "note": "同時実行は、決済の行を別接続でロックして 2 件の返金を同時に流して再現した。"}
+{"n": 45, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 46, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 47, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 48, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 49, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 50, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 51, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 52, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 53, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 54, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 55, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 56, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 57, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 58, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 59, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 60, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 61, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 62, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 63, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 64, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 65, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 66, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 67, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 68, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 69, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 70, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 71, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 72, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 73, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 74, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 75, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 76, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 77, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 78, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 79, "outcome": "confirmed", "claimed": "pass", "note": "found=false · 0 行 · 監査ログの rows=0 までを確かめた。「本体の照会を実行しない」こと自体は外から観測できない(モックなしでは)。"}
+{"n": 80, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 81, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 82, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 83, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 84, "outcome": "confirmed", "claimed": "pass", "note": "User-Id の改行は HTTP ヘッダーとして送れないので、「-」と 64 文字への切り詰めだけを確かめた。"}
+{"n": 85, "outcome": "refuted", "claimed": "fail", "note": "定型照会 · 通報 API の日時は分単位(秒なし)で、定型照会の金額は小数部 0 なら \"8980\"(文字列)、小数部があれば \"1234.50\" で返る — ここまでは規則どおり(分単位は切り捨てであり四捨五入ではない。整数は JSON の数値ではなく整数表記の文字列)。しかし購入 · 照会 · 確定 · 返金 API の応答の amount は amount::text のままの \"2480.00\" で、整数になっていない。規則の「API が返す…金額は整数として返す」は _plain を通る定型照会 · 通報の応答にしか当てはまらない。"}
+{"n": 86, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 87, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 88, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 89, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 90, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 91, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 92, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 93, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 94, "outcome": "confirmed", "claimed": "pass", "note": "同上(改行は送れない)。"}
+{"n": 95, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 96, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 97, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 98, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 99, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 100, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 101, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 102, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 103, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 104, "outcome": "confirmed", "claimed": "pass", "note": "同時実行は、通報の行を別接続でロックして 2 件の判定を同時に流して再現した。"}
+{"n": 105, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 106, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 107, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 108, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 109, "outcome": "confirmed", "claimed": "pass", "note": "プレイヤーサービスの停止は、審査アシストが持つプレイヤーサービスへの HTTP クライアントを閉じて(呼び出しが例外になる)再現した。"}
+{"n": 110, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 111, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 112, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 113, "outcome": "confirmed", "claimed": "pass", "note": "検索に渡す質問文 · ソースは下流へのリクエストを httpx の event hook で見て確かめた。「他のソース · 本文が空のヒットを捨てる」は、検索側がすでにソースで絞るため、結果の判定事例がすべて判定事例ソースの文書で本文があることまでしか確かめられない。"}
+{"n": 114, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 115, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 116, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 117, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 118, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 119, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 120, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 121, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 122, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 123, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 124, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 125, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 126, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 127, "outcome": "confirmed", "claimed": "pass", "note": "ADMIN ロールだけ(CS なし)の要求者は判定事例のソースが見えず常に NO_PRECEDENT になる(規則 127 とは別の振る舞い)。ここでは CS を持つ要求者で確かめた。"}
+{"n": 128, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 129, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 130, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 131, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 132, "outcome": "confirmed", "claimed": "pass", "note": "404 · 409 は API で確かめた。「それ以外の 200 でない応答 → 422」は、審査アシストの入口が同じ検証を先に行うため HTTP では起こせない — Reviewer.decide を直接呼んで Invalid になること、Invalid が 422 のハンドラーに登録されていることで確かめた。"}
+{"n": 133, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 134, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 135, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 136, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 137, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 138, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 139, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 140, "outcome": "refuted", "claimed": "fail", "note": "NotFound · AlreadyDecided · Unavailable(404 · 409 · 503)の応答は本文が {\"status\": コード} だけで、規則どおり(Invalid → 422 も同じハンドラー)。しかし審査アシストが返すその他のエラー — ロール不足の 403、社員番号不備の 400、措置の不一致 · 入力検証の 422 — は {\"detail\": …} を返し(入力検証では入力値やパターンも含む)、status コードだけではない。規則の「エラー応答は status コードだけ」は広すぎる(正しくは「下流に由来するエラーは」)。"}
+{"n": 141, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 142, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 143, "outcome": "confirmed", "claimed": "pass", "note": "「判定だけが一致した件数」は「措置を見ずに判定(actioned / dismissed)が一致した件数」(判定 · 措置とも一致したものを含む)と読んだ。"}
+{"n": 144, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 145, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 146, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 147, "outcome": "refuted", "claimed": "fail", "note": "判定済み(DECIDED)の提案については規則どおり: 複数の警告はそれぞれに重ねて数え、警告なしは「(なし)」に入る。しかし byWarning が数えるのは DECIDED の提案だけで、まだ PENDING の提案や NO_SUGGESTION の記録(NO_PRECEDENT · LLM_UNAVAILABLE などの警告はほぼここに付く)· SUPERSEDED は、警告があっても無くても数えられない。規則の文は対象を「提案」としており DECIDED に限っていないので、食い違う。"}
+{"n": 148, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 149, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 150, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 151, "outcome": "confirmed", "claimed": "pass", "note": ""}
+{"n": 152, "outcome": "confirmed", "claimed": "pass", "note": ""}

@@ -70,8 +70,10 @@ def begin(pool: ConnectionPool, player_id: int, store_item_id: int, payment_meth
                 raise PurchaseError(403, "PLAYER_NOT_ACTIVE")          # 停止 · 退会済みのアカウントは購入できない
             old = conn.execute(SELECT + " WHERE t.player_id = %s AND t.idempotency_key = %s", (player_id, key)).fetchone()
             if old:
-                if old[2] != store_item_id:
-                    raise PurchaseError(422, "IDEMPOTENCY_KEY_REUSED")  # 同じキーで別のものを買おうとしている
+                # キーはリクエストの内容全体に結び付く。商品か支払い方法が違えば「同じリクエストの再送」ではない —
+                # 前の結果を黙って返すと、別のカードでやり直したつもりのクライアントに古い failed が返り続ける。
+                if old[2] != store_item_id or old[5] != payment_method:
+                    raise PurchaseError(422, "IDEMPOTENCY_KEY_REUSED")
                 return Tx(*old), False
             item = conn.execute("SELECT item_type, price::text, currency FROM player.store_items WHERE id = %s",
                                 (store_item_id,)).fetchone()
@@ -115,11 +117,15 @@ def settle(pool: ConnectionPool, tx_id: int, approved: bool) -> Tx:
 
 
 def charge(pool: ConnectionPool, gateway, tx: Tx) -> Tx:
-    """② + ③。ゲートウェイが応答しなければ pending のまま返す — 失敗とは記録しない(請求済みの可能性がある)。"""
+    """② + ③。ゲートウェイが応答しない、または承認 · 拒否のどちらでもない状態(審査中など)を返したら pending のまま返す —
+    失敗とは記録しない(請求済み、またはあとで成立する可能性がある)。"""
     try:
         outcome = gateway.charge(reference(tx.id), tx.amount, tx.currency, tx.payment_method)
     except Exception as e:  # noqa: BLE001
         log.warning("決済 %s: ゲートウェイの応答なし — pending のままにする: %r", tx.id, e)
+        return tx
+    if outcome not in ("approved", "declined"):
+        log.warning("決済 %s: ゲートウェイが未確定の状態を返した — pending のままにする: %r", tx.id, outcome)
         return tx
     return settle(pool, tx.id, outcome == "approved")
 
@@ -140,17 +146,29 @@ def confirm(pool: ConnectionPool, gateway, tx: Tx) -> Tx:
 
 
 def reconcile(pool: ConnectionPool, gateway, older_than_s: int = 120, limit: int = 100) -> dict:
-    """長時間 pending の決済をまとめて整理する(定期的に実行する — python -m domain_rag.player reconcile)。"""
-    with pool.connection() as conn:
-        rows = conn.execute(SELECT + " WHERE t.status = 'pending' AND t.created_at < now() - make_interval(secs => %s)"
-                            " ORDER BY t.id LIMIT %s", (older_than_s, limit)).fetchall()
-        conn.rollback()
-    out = {"checked": len(rows), "completed": 0, "failed": 0, "pending": 0}
-    for r in rows:
-        try:
-            out[confirm(pool, gateway, Tx(*r)).status] += 1
-        except GatewayUnavailable:
-            out["pending"] += 1
+    """長時間 pending の決済をまとめて整理する(定期的に実行する — python -m domain_rag.player reconcile)。
+    limit 件ずつ最後まで見る — 決着しない pending が古い側にたまっても、新しい pending が後回しにならない。
+    ゲートウェイが 3 件続けて応答しなければ、そこでやめる(次の実行でやり直す)。"""
+    out = {"checked": 0, "completed": 0, "failed": 0, "pending": 0}
+    after, down = 0, 0
+    while down < 3:
+        with pool.connection() as conn:
+            rows = conn.execute(SELECT + " WHERE t.status = 'pending' AND t.created_at < now() - make_interval(secs => %s) AND t.id > %s"
+                                " ORDER BY t.id LIMIT %s", (older_than_s, after, limit)).fetchall()
+            conn.rollback()
+        for r in rows:
+            after = r[0]
+            out["checked"] += 1
+            try:
+                out[confirm(pool, gateway, Tx(*r)).status] += 1
+                down = 0
+            except GatewayUnavailable:
+                out["pending"] += 1
+                down += 1
+                if down == 3:
+                    break
+        if len(rows) < limit:
+            break
     return out
 
 

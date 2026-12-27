@@ -24,8 +24,15 @@ AI を業務に組み込むための実験リポジトリです。
 |---|---|
 | `domain-rag/` | FastAPI サービス(インデックス作成・質問応答・player・通報審査)とテスト |
 | `model-serving/` | 埋め込み・リランクのサーバー(GPU なしで動くテスト用バックエンド付き) |
-| `ops/` | 検索評価ツール(`tools/rag-eval.py`)、評価セット、質問スクリプト |
+| `ops/` | 検索評価ツール(`tools/rag-eval.py`)、評価セット、CI のスモーク(`ci/eval-smoke.sh`)、質問スクリプト |
+| `experiments/` | 測って確かめた記録 — 1 つの問いにつき 1 フォルダー([一覧](experiments/README.md)) |
 | `docker-compose.yml` | ローカル開発用の PostgreSQL + pgvector |
+
+## CI
+
+プルリクエストごとに、テスト(model-serving · domain-rag · 評価ツール)と**検索評価のゲート**を実行します。
+ゲートは、テスト用バックエンドでサンプルデータをインデックスして評価し、基準値(`ops/rag-eval/baseline-ci-gns.json`)より下がれば失敗します
+([実験 00](experiments/00-ci-baseline/README.md))。実際のモデルの品質を測るものではありません。
 
 ## 注意
 

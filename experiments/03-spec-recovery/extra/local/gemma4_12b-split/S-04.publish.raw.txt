@@ -1,0 +1,16 @@
+{"n": 1, "kind": "state", "rule": "players.status は 'active', 'suspended', 'banned', 'closed' のいずれかである必要がある", "where": ["sql/player/001_player_domain.sql:6"], "confidence": "high"}
+{"n": 2, "kind": "invariant", "rule": "store_items.item_type は 'game', 'dlc', 'subscription', 'currency' のいずれかである必要がある", "where": ["sql/player/001_player_domain.sql:22"], "confidence": "high"}
+{"n": 3, "kind": "invariant", "rule": "store_items.price は 0 以上である必要がある", "where": ["sql/player/001_player_domain.sql:23"], "confidence": "high"}
+{"n": 4, "kind": "state", "rule": "transactions.status は 'pending', 'completed', 'failed', 'refunded' のいずれかである必要がある", "where": ["sql/player/001_player_domain.sql:36"], "confidence": "high"}
+{"n": 5, "kind": "invariant", "rule": "entitlements.acquisition_type は 'purchase', 'subscription', 'giveaway' のいずれかである必要がある", "where": ["sql/player/001_player_domain.sql:45"], "confidence": "high"}
+{"n": 6, "kind": "invariant", "rule": "entitlements.acquisition_type が 'purchase' の場合、transaction_id は NULL であってはならない", "where": ["sql/player/001_player_domain.sql:48"], "confidence": "high"}
+{"n": 7, "kind": "state", "rule": "subscriptions.status は 'active', 'cancelled', 'expired' のいずれかである必要がある", "where": ["sql/player/001_player_domain.sql:58"], "confidence": "high"}
+{"n": 8, "kind": "invariant", "rule": "trophies.rarity は 'bronze', 'silver', 'gold', 'platinum' のいずれかである必要がある", "where": ["sql/player/001_player_domain.sql:65"], "confidence": "high"}
+{"n": 9, "kind": "invariant", "rule": "player_trophies は (player_id, trophy_id) の組み合わせで一意である必要がある", "where": ["sql/player/001_player_domain.sql:73"], "confidence": "high"}
+{"n": 10, "kind": "invariant", "rule": "save_data は (player_id, title_id, save_slot) の組み合わせで一意である必要がある", "where": ["sql/player/001_player_domain.sql:82"], "confidence": "high"}
+{"n": 11, "kind": "invariant", "rule": "friendships は (requester_id, addressee_id) の組み合わせで一意である必要がある", "where": ["sql/player/001_player_domain.sql:90"], "confidence": "high"}
+{"n": 12, "kind": "invariant", "rule": "friendships において、requester_id と addressee_id は異なる必要がある", "where": ["sql/player/001_player_domain.sql:91"], "confidence": "high"}
+{"n": 13, "kind": "invariant", "rule": "reports において、reporter_id と reported_id は異なる必要がある", "where": ["sql/player/001_player_domain.sql:117"], "confidence": "high"}
+{"n": 14, "kind": "invariant", "rule": "reports の status が 'actioned' または 'dismissed' であることと、reviewed_at が NULL でないことは同値である必要がある", "where": ["sql/player/001_player_domain.sql:118"], "confidence": "high"}
+{"n": 15, "kind": "exposure", "rule": "rag_report_docs ビューは、status が 'actioned' または 'dismissed' の report のみを抽出する", "where": ["sql/player/002_rag_views.sql:49"], "confidence": "high"}
+{"n": 16, "kind": "authz", "rule": "gns-reports ソースへのアクセスは CS ロールのみに許可される", "where": ["sources.toml:17"], "confidence": "high"}

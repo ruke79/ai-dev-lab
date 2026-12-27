@@ -1,0 +1,56 @@
+{
+ "model": "gemma4:12b",
+ "num_ctx": 65536,
+ "num_predict": 32768,
+ "think": "モデルの既定",
+ "source_commit": "1c7b03b",
+ "prompt": "recover.md 版 1",
+ "input_chars": 53215,
+ "runs": [
+  {
+   "run": "B-01",
+   "rules": 71,
+   "prompt_tokens": 18854,
+   "output_tokens": 10713,
+   "thinking_chars": 19623,
+   "done_reason": "stop",
+   "seconds": 79
+  },
+  {
+   "run": "B-02",
+   "rules": 63,
+   "prompt_tokens": 18854,
+   "output_tokens": 8188,
+   "thinking_chars": 13555,
+   "done_reason": "stop",
+   "seconds": 61
+  },
+  {
+   "run": "B-03",
+   "rules": 49,
+   "prompt_tokens": 18854,
+   "output_tokens": 11024,
+   "thinking_chars": 22605,
+   "done_reason": "stop",
+   "seconds": 82
+  },
+  {
+   "run": "B-04",
+   "rules": 40,
+   "prompt_tokens": 18854,
+   "output_tokens": 6451,
+   "thinking_chars": 12561,
+   "done_reason": "stop",
+   "seconds": 48
+  },
+  {
+   "run": "B-05",
+   "rules": 46,
+   "prompt_tokens": 18854,
+   "output_tokens": 7272,
+   "thinking_chars": 13132,
+   "done_reason": "stop",
+   "seconds": 53
+  }
+ ]
+}

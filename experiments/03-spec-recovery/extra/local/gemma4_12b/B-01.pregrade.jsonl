@@ -1,0 +1,71 @@
+{"n": 1, "verdict": "partial", "key": ["LKP-02"], "why": "player_app.py:19 の Field(pattern) は ^…$ のない部分一致なので、全体が 3〜32 文字であることは強制されない。復元はパターンを示すだけで、どちらにも読める(基準 13)"}
+{"n": 2, "verdict": "match", "key": ["RPT-03"], "why": ""}
+{"n": 3, "verdict": "match", "key": ["LKP-01"], "why": "定数 ROLES の説明だが、照会に必要なロールとして読める"}
+{"n": 4, "verdict": "partial", "key": ["LKP-02"], "why": "player_app.py:19 の Field(pattern) は ^…$ のない部分一致なので、全体が 3〜32 文字であることは強制されない。復元はパターンを示すだけで、どちらにも読める(基準 13)"}
+{"n": 5, "verdict": "extra", "key": [], "why": "player_app.py:20 title は min_length=1, max_length=100(省略可)"}
+{"n": 6, "verdict": "extra", "key": [], "why": "player_app.py:23 Field(ge=1)"}
+{"n": 7, "verdict": "extra", "key": [], "why": "player_app.py:24 pattern='^[a-z_]{3,32}$'"}
+{"n": 8, "verdict": "match", "key": ["REF-02"], "why": ""}
+{"n": 9, "verdict": "match", "key": ["RPT-03"], "why": ""}
+{"n": 10, "verdict": "match", "key": ["RPT-04"], "why": ""}
+{"n": 11, "verdict": "match", "key": ["RPT-01", "REF-01"], "why": "cs() は通報の一覧・閲覧・判定と返金で使われる"}
+{"n": 12, "verdict": "extra", "key": [], "why": "player_app.py:87-88 一覧の status が 4 値以外なら 422"}
+{"n": 13, "verdict": "extra", "key": [], "why": "player_app.py:91 max(1, min(limit, 200))"}
+{"n": 14, "verdict": "match", "key": ["RPT-02"], "why": ""}
+{"n": 15, "verdict": "match", "key": ["RPT-05"], "why": ""}
+{"n": 16, "verdict": "match", "key": ["PUR-11"], "why": ""}
+{"n": 17, "verdict": "match", "key": ["PUR-05"], "why": ""}
+{"n": 18, "verdict": "match", "key": ["PUR-11"], "why": "本人の決済だけという点で一致。404 で答えること(PUR-21)は述べていない"}
+{"n": 19, "verdict": "partial", "key": ["REF-01"], "why": "player_app.py:165 の cs() は CS だけでなく ADMIN も許可する。ADMIN が欠けている(「CS の権限」を cs() の意味に読めば match とも取れる)"}
+{"n": 20, "verdict": "match", "key": ["REF-01"], "why": ""}
+{"n": 21, "verdict": "match", "key": ["PUR-13"], "why": ""}
+{"n": 22, "verdict": "match", "key": ["PUR-12"], "why": ""}
+{"n": 23, "verdict": "wrong", "key": [], "why": "purchase.py:48-52 同じキー・同じ商品の再送は拒否せず既存の決済を返す。拒否(422)するのは同じキーで別の商品のとき"}
+{"n": 24, "verdict": "match", "key": ["PUR-13"], "why": ""}
+{"n": 25, "verdict": "match", "key": ["PUR-08"], "why": ""}
+{"n": 26, "verdict": "match", "key": ["PUR-01"], "why": ""}
+{"n": 27, "verdict": "match", "key": ["PUR-02"], "why": ""}
+{"n": 28, "verdict": "match", "key": ["PUR-14"], "why": ""}
+{"n": 29, "verdict": "partial", "key": ["PUR-15"], "why": "pending だけを処理する条件は合うが、照会して確定するという結果がない。purchase.py:92-93 では pending 以外はエラーでなく現在の状態をそのまま返す"}
+{"n": 30, "verdict": "match", "key": ["PUR-15"], "why": "台帳の後半(ゲートウェイが知らない請求なら請求し直す)に当たる"}
+{"n": 31, "verdict": "match", "key": ["REF-03"], "why": ""}
+{"n": 32, "verdict": "match", "key": ["REF-04"], "why": ""}
+{"n": 33, "verdict": "match", "key": ["REV-05"], "why": ""}
+{"n": 34, "verdict": "extra", "key": [], "why": "review.py:46-48 note が文字列でないか空なら None(無効)"}
+{"n": 35, "verdict": "match", "key": ["REV-05"], "why": ""}
+{"n": 36, "verdict": "match", "key": ["REV-05"], "why": ""}
+{"n": 37, "verdict": "extra", "key": [], "why": "review.py:55 の [:5](超過分は切り捨て)。SCHEMA の maxItems も 5"}
+{"n": 38, "verdict": "match", "key": ["REV-02"], "why": ""}
+{"n": 39, "verdict": "vague", "key": [], "why": "review.py:131-136 に対応する処理はあるが、どのコードでどうなるかを述べておらず規則として確かめられない(実際には 422 に限らず 200 以外はすべて Invalid)"}
+{"n": 40, "verdict": "match", "key": ["REV-16"], "why": "期間の範囲だけを述べている"}
+{"n": 41, "verdict": "extra", "key": [], "why": "sql/player/001_player_domain.sql:6 の CHECK 制約"}
+{"n": 42, "verdict": "extra", "key": [], "why": "sql/player/001_player_domain.sql:22 の CHECK 制約"}
+{"n": 43, "verdict": "extra", "key": [], "why": "sql/player/001_player_domain.sql:23 の CHECK 制約"}
+{"n": 44, "verdict": "match", "key": ["SCH-02"], "why": ""}
+{"n": 45, "verdict": "extra", "key": [], "why": "sql/player/001_player_domain.sql:45 の CHECK 制約"}
+{"n": 46, "verdict": "match", "key": ["SCH-01"], "why": ""}
+{"n": 47, "verdict": "extra", "key": [], "why": "sql/player/001_player_domain.sql:58 の CHECK 制約"}
+{"n": 48, "verdict": "extra", "key": [], "why": "sql/player/001_player_domain.sql:65 の CHECK 制約"}
+{"n": 49, "verdict": "match", "key": ["SCH-05"], "why": ""}
+{"n": 50, "verdict": "match", "key": ["SCH-05"], "why": ""}
+{"n": 51, "verdict": "extra", "key": [], "why": "sql/player/001_player_domain.sql:111 の CHECK 制約(状態の一覧そのものは台帳にない)"}
+{"n": 52, "verdict": "match", "key": ["SCH-03"], "why": ""}
+{"n": 53, "verdict": "partial", "key": ["SCH-04"], "why": "台帳は双方向の一致。未判定なら reviewed_at が NULL でなければならないという逆向きが欠けている(001_player_domain.sql:118)"}
+{"n": 54, "verdict": "extra", "key": [], "why": "sql/player/003_purchase.sql:2 の部分一意インデックス(キーが NULL の行は対象外)。PUR-06 の土台だが、再送時の振る舞いは述べていない"}
+{"n": 55, "verdict": "match", "key": ["PUR-10"], "why": ""}
+{"n": 56, "verdict": "match", "key": ["PUR-09"], "why": ""}
+{"n": 57, "verdict": "match", "key": ["DBA-03"], "why": "更新できる 5 列をすべて挙げている。「だけ」とは明示していない"}
+{"n": 58, "verdict": "partial", "key": ["DBA-01", "DBA-02"], "why": "行の追加だけを述べ、更新できる列の制限がない(基準 15)"}
+{"n": 59, "verdict": "match", "key": ["DBA-01"], "why": "更新できる列(status)を述べている。「だけ」の明示と行の追加はない"}
+{"n": 60, "verdict": "match", "key": ["DBA-02"], "why": "更新できる列(revoked_at)を述べている。「だけ」の明示と行の追加・削除不可はない"}
+{"n": 61, "verdict": "match", "key": ["RPT-07"], "why": ""}
+{"n": 62, "verdict": "match", "key": ["RPT-07"], "why": ""}
+{"n": 63, "verdict": "match", "key": ["RPT-07"], "why": ""}
+{"n": 64, "verdict": "match", "key": ["RPT-07"], "why": "player_app.py:142-144 記録するのは新しい決済を作ったときだけで、同じキーの再送では記録しない。台帳もこの区別をしていない"}
+{"n": 65, "verdict": "match", "key": ["RPT-07"], "why": "player_app.py:160 confirm のログは tx と status だけで、誰がしたかは記録しない。台帳の「誰が」は confirm については誤り", "ledger_error": true}
+{"n": 66, "verdict": "match", "key": ["RPT-07"], "why": ""}
+{"n": 67, "verdict": "extra", "key": [], "why": "purchase.py:86-87 charge の例外時に log.warning。pending のままにすること(PUR-14)は述べていない"}
+{"n": 68, "verdict": "partial", "key": ["PUR-18"], "why": "エラーログは合うが、決済が pending のまま残ることが欠けている(purchase.py:76-78)"}
+{"n": 69, "verdict": "extra", "key": [], "why": "review.py:94-96 log.warning。通報だけを示して続けられること(REV-11)は述べていない"}
+{"n": 70, "verdict": "extra", "key": [], "why": "review.py:108-110 log.warning。事例だけを示すこと(REV-11)は述べていない"}
+{"n": 71, "verdict": "partial", "key": ["REV-15"], "why": "条件は合うが、判定が有効なまま残るという結果を明示せず、ログだけを述べている(review.py:144-146)"}

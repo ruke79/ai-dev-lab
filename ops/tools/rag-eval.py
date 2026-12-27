@@ -10,6 +10,9 @@
                                      ASK=1 なら /api/rag/ask も(LLM — 質問ごとに数秒〜数十秒)
   report    RUN.jsonl                指標 — 全体 · kind ごと
   compare   A.jsonl B.jsonl          2 つの実行を同じ質問どうしで — 指標の差と順位が変わった質問
+  baseline  RUN.jsonl BASELINE.json  実行結果から基準値ファイルを作る(検索を意図して変えたときに更新する)
+  gate      RUN.jsonl BASELINE.json  基準値と比べる — 指標が許容幅(TOLERANCE、既定 0.01)を超えて下がる、縮退がある、
+                                     呼び出しに失敗した質問がある、のいずれかで終了コード 1(CI のゲート)
   selftest                           指標の計算を固定の例で確認
 
 環境変数: BASE(http://localhost:8102) · OUT(build/rag-eval/run-<UTC>.jsonl) · K(10) · ASK(0) · TIMEOUT_S(60、ASK なら 300) · GAP_MS(0)
@@ -267,6 +270,74 @@ def compare(a_path, b_path):
             print(f"  {rid:<8} {ra} → {rb}  {q}")
 
 
+# ------------------------------------------------------------------ 基準値とゲート
+GATE_METRICS = ("hit", "recall", "mrr", "ndcg")
+
+
+def make_baseline(meta, results):
+    k = int(meta.get("k", 10))
+    s = summarize(results, k)
+    return {"golden": meta.get("golden"), "k": k, "questions": len(results),
+            "metrics": {f"{m}@{k}": s[f"{m}@{k}"] for m in GATE_METRICS},
+            "ranks": {r["id"]: r["metrics"]["rank"] for r in results if r.get("metrics")}}
+
+
+def gate_check(base, meta, results, tolerance):
+    """基準値との比較。戻り値は (失敗の理由のリスト, 知らせるだけの行のリスト)。"""
+    k = int(meta.get("k", 10))
+    fails, notes = [], []
+    if k != base["k"] or meta.get("golden") != base.get("golden"):
+        return [f"基準値と条件が違う: 基準値 {base.get('golden')} K={base['k']} · 実行 {meta.get('golden')} K={k}"], notes
+    errors = [r["id"] for r in results if r.get("error")]
+    if errors:
+        fails.append(f"呼び出しに失敗した質問: {errors}")
+    degraded = [r["id"] for r in results if r.get("degraded")]
+    if degraded:
+        fails.append(f"縮退して答えた質問(上流が落ちている): {degraded}")
+    if len(results) != base["questions"]:
+        fails.append(f"質問数が違う: 基準値 {base['questions']} · 実行 {len(results)}(質問を変えたら基準値を作り直す)")
+    s = summarize(results, k)
+    for name, want in base["metrics"].items():
+        got = s.get(name)
+        if got is None or got < want - tolerance:
+            fails.append(f"{name}: {got} < 基準値 {want}(許容幅 {tolerance})")
+        elif got > want + tolerance:
+            notes.append(f"{name}: {got} > 基準値 {want} — 良くなった。基準値を更新する")
+    inf = float("inf")
+    for r in results:
+        if not r.get("metrics") or r["id"] not in base["ranks"]:
+            continue
+        was, now = base["ranks"][r["id"]], r["metrics"]["rank"]
+        if was != now:
+            worse = (now or inf) > (was or inf)
+            notes.append(f"{r['id']}: 最初の正解の順位 {was} → {now}{'(悪化)' if worse else ''}  {r['q']}")
+    return fails, notes
+
+
+def baseline(run_path, out_path):
+    meta, results = read_run(run_path)
+    if any(r.get("error") for r in results):
+        die("呼び出しに失敗した質問がある実行からは基準値を作らない")
+    with open(out_path, "w", encoding="utf-8") as fh:
+        json.dump(make_baseline(meta, results), fh, ensure_ascii=False, indent=2, sort_keys=True)
+        fh.write("\n")
+    print(f"基準値を書いた → {out_path}")
+
+
+def gate(run_path, baseline_path):
+    meta, results = read_run(run_path)
+    if not os.path.isfile(baseline_path):
+        die(f"基準値ファイルがない: {baseline_path}(baseline コマンドで作る)")
+    with open(baseline_path, encoding="utf-8") as fh:
+        base = json.load(fh)
+    fails, notes = gate_check(base, meta, results, float(ENV.get("TOLERANCE", "0.01")))
+    for n in notes:
+        print(f"· {n}")
+    if fails:
+        die("ゲート失敗:\n  " + "\n  ".join(fails))
+    print("gate ok")
+
+
 # ------------------------------------------------------------------ セルフテスト
 def selftest():
     row = {"id": "t", "kind": "fact", "q": "q", "relevant": ["s:a"], "also": ["s:b"]}
@@ -289,6 +360,21 @@ def selftest():
                     "refused": True, "cited": []}], 10)
     assert s["hit@10"] == 1.0 and s["citation_precision"] == 0.5 and s["unanswerable_refused"] == 1.0, s
     assert s["answer_refusal_rate"] == 0.0 and s["search_p95_ms"] == 20, s
+    meta = {"k": 10, "golden": "g.jsonl"}
+    good = [{"id": "a", "q": "q", "kind": "fact", "relevant": ["s:a"], "metrics": metrics(["s:a"], row, 10)},
+            {"id": "b", "q": "q", "kind": "fact", "relevant": ["s:a"], "metrics": metrics(["s:c", "s:a"], row, 10)}]
+    base = make_baseline(meta, good)
+    assert base["ranks"] == {"a": 1, "b": 2} and base["metrics"]["mrr@10"] == 0.75, base
+    assert gate_check(base, meta, good, 0.01) == ([], [])
+    bad = [good[0], dict(good[1], metrics=metrics(["s:c"], row, 10))]
+    fails, notes = gate_check(base, meta, bad, 0.01)
+    assert len(fails) == 4 and any("b:" in n and "悪化" in n for n in notes), (fails, notes)
+    assert gate_check(base, meta, [good[0], dict(good[1], degraded=["embedding"])], 0.01)[0]
+    assert gate_check(base, meta, [good[0], dict(good[1], error="x")], 0.01)[0]
+    assert gate_check(base, {"k": 5, "golden": "g.jsonl"}, good, 0.01)[0]
+    better = [good[0], dict(good[1], metrics=metrics(["s:a"], row, 10))]
+    fails, notes = gate_check(base, meta, better, 0.01)
+    assert not fails and any("良くなった" in n for n in notes), (fails, notes)
     print("selftest ok")
 
 
@@ -307,6 +393,10 @@ def main(argv):
         report(args[0])
     elif cmd == "compare" and len(args) == 2:
         compare(args[0], args[1])
+    elif cmd == "baseline" and len(args) == 2:
+        baseline(args[0], args[1])
+    elif cmd == "gate" and len(args) == 2:
+        gate(args[0], args[1])
     elif cmd == "selftest":
         selftest()
     else:

@@ -1,0 +1,29 @@
+{"n": 1, "kind": "invariant", "rule": "LookupRequest.username は [A-Za-z0-9_-]{3,32} のパターンに一致しなければならない", "where": ["player_app.py:19"], "confidence": "high"}
+{"n": 2, "kind": "invariant", "rule": "LookupRequest.title の長さは 1 以上 100 以下でなければならない", "where": ["player_app.py:20"], "confidence": "high"}
+{"n": 3, "kind": "invariant", "rule": "PurchaseRequest.storeItemId は 1 以上でなければならない", "where": ["player_app.py:23"], "confidence": "high"}
+{"n": 4, "kind": "invariant", "rule": "PurchaseRequest.paymentMethod は ^[a-z_]{3,32}$ のパターンに一致しなければならない", "where": ["player_app.py:24"], "confidence": "high"}
+{"n": 5, "kind": "invariant", "rule": "RefundRequest.reason の長さは 10 以上 500 以下でなければならない", "where": ["player_app.py:27"], "confidence": "high"}
+{"n": 6, "kind": "invariant", "rule": "DecisionRequest.decision は 'actioned' または 'dismissed' でなければならない", "where": ["player_app.py:32"], "confidence": "high"}
+{"n": 7, "kind": "invariant", "rule": "DecisionRequest.note の長さは 10 以上 2000 以下でなければならない", "where": ["player_app.py:34"], "confidence": "high"}
+{"n": 8, "kind": "authz", "rule": "lookup API は、user_role が CATALOG[name] で定義された roles のいずれかを含んでいる必要がある", "where": ["player_app.py:64"], "confidence": "high"}
+{"n": 9, "kind": "authz", "rule": "reports API は、user_role が ROLES (CS, ADMIN) のいずれかを含んでいる必要がある", "where": ["player_app.py:77"], "confidence": "high"}
+{"n": 10, "kind": "authz", "rule": "report (単一取得) API は、user_role が ROLES (CS, ADMIN) のいずれかを含んでいる必要がある", "where": ["player_app.py:98"], "confidence": "high"}
+{"n": 11, "kind": "authz", "rule": "decide API は、user_role が ROLES (CS, ADMIN) のいずれかを含んでいる必要がある", "where": ["player_app.py:112"], "confidence": "high"}
+{"n": 12, "kind": "invariant", "rule": "decide API は、user_id が数値文字列であることを要求する", "where": ["player_app.py:113"], "confidence": "high"}
+{"n": 13, "kind": "state", "rule": "decide API では、decision が 'actioned' のときは resolution が非 null であり、'dismissed' のときは resolution が null でなければならない", "where": ["player_app.py:115"], "confidence": "high"}
+{"n": 14, "kind": "invariant", "rule": "decide API では、resolution が提供される場合、RESOLUTIONS のいずれかでなければならない", "where": ["player_app.py:115"], "confidence": "high"}
+{"n": 15, "kind": "state", "rule": "decide API は、現在の status が 'open' または 'reviewing' のときのみ更新を実行する", "where": ["player_app.py:118"], "confidence": "high"}
+{"n": 16, "kind": "idempotency", "rule": "decide API は、ステータス変更により更新に失敗した場合に 409 を返す", "where": ["player_app.py:122"], "confidence": "high"}
+{"n": 17, "kind": "state", "rule": "decide API は、report が存在しない場合に 404 を返す", "where": ["player_app.py:122"], "confidence": "high"}
+{"n": 18, "kind": "idempotency", "rule": "buy API は、idempotency_key ヘッダーの存在を要求する", "where": ["player_app.py:139"], "confidence": "high"}
+{"n": 19, "kind": "invariant", "rule": "buy API は、idempotency_key が [A-Za-z0-9_-]{8,64} のパターンに一致することを要求する", "where": ["player_app.py:139"], "confidence": "high"}
+{"n": 20, "kind": "authz", "rule": "buy API は、user_id が 'PLAYER' ロールを持っており、かつ数値であることを要求する", "where": ["player_app.py:129"], "confidence": "high"}
+{"n": 21, "kind": "authz", "rule": "purchase_status API は、ユーザーがその決済の所有者（player_id が一致する）であることを要求する", "where": ["player_app.py:149"], "confidence": "high"}
+{"n": 22, "kind": "authz", "rule": "purchase_confirm API は、ユーザーがその決済の所有者（player_id が一致する）であることを要求する", "where": ["player_app.py:149"], "confidence": "high"}
+{"n": 23, "kind": "invariant", "rule": "refund API は、user_id が数値文字列であることを要求する", "where": ["player_app.py:166"], "confidence": "high"}
+{"n": 24, "kind": "authz", "rule": "refund API は、user_role が ROLES (CS, ADMIN) のいずれかを含んでいる必要がある", "where": ["player_app.py:165"], "confidence": "high"}
+{"n": 25, "kind": "state", "rule": "reports API は、status が ('open', 'reviewing', 'actioned', 'dismissed') のいずれかである必要がある", "where": ["player_app.py:87"], "confidence": "high"}
+{"n": 26, "kind": "invariant", "rule": "reports API は、取得件数を 1 以上 200 以下に制限する", "where": ["player_app.py:91"], "confidence": "high"}
+{"n": 27, "kind": "invariant", "rule": "lookup API は、取得件数を MAX_ROWS (50) に制限する", "where": ["player_app.py:74", "lookups.py:5"], "confidence": "high"}
+{"n": 28, "kind": "state", "rule": "lookup API は、username が player.players に存在しない場合に found を false とする", "where": ["player_app.py:69"], "confidence": "high"}
+{"n": 29, "kind": "invariant", "rule": "report (単一取得) API は、prior データの取得件数を MAX_ROWS (50) に制限する", "where": ["player_app.py:102", "lookups.py:5"], "confidence": "high"}

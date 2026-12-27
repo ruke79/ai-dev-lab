@@ -1,0 +1,27 @@
+{"n": 1, "kind": "invariant", "rule": "status は 'PENDING', 'NO_SUGGESTION', 'DECIDED', 'SUPERSEDED' のいずれかでなければならない", "where": ["sql/review/001_review.sql:6"], "confidence": "high"}
+{"n": 2, "kind": "invariant", "rule": "suggested_decision は 'actioned' または 'dismissed' のいずれかでなければならない", "where": ["sql/review/001_review.sql:7"], "confidence": "high"}
+{"n": 3, "kind": "invariant", "rule": "decision は 'actioned' または 'dismissed' のいずれかでなければならない", "where": ["review_app.py:16"], "confidence": "high"}
+{"n": 4, "kind": "invariant", "rule": "note の長さは 10 文字以上 2000 文字以下でなければならない", "where": ["review_app.py:18"], "confidence": "high"}
+{"n": 5, "kind": "authz", "rule": "リクエストには ROLES (CS または ADMIN) に含まれる有効なロールが含まれていなければならない", "where": ["review_app.py:39-41"], "confidence": "high"}
+{"n": 6, "kind": "invariant", "rule": "decision を行う際の user_id は数値（従業員ID）でなければならない", "where": ["review_app.py:55"], "confidence": "high"}
+{"n": 7, "kind": "invariant", "rule": "decision が 'actioned' の場合、resolution は None であってはならない", "where": ["review_app.py:57"], "confidence": "high"}
+{"n": 8, "kind": "invariant", "rule": "decision が 'actioned' の場合、resolution は RESOLUTIONS に含まれていなければならない", "where": ["review_app.py:57"], "confidence": "high"}
+{"n": 9, "kind": "invariant", "rule": "stats の days パラメータは 1 以上 365 以下でなければならない", "where": ["review_app.py:62"], "confidence": "high"}
+{"n": 10, "kind": "state", "rule": "'open' または 'reviewing' の状態は OPEN とみなされる", "where": ["review.py:11"], "confidence": "high"}
+{"n": 11, "kind": "state", "rule": "報告の status が OPEN でない場合、提案（suggestion）を作成することはできない", "where": ["review.py:81"], "confidence": "high"}
+{"n": 12, "kind": "state", "rule": "提案が正常に生成された場合、その status は 'PENDING' となり、生成されなかった場合は 'NO_SUGGESTION' となる", "where": ["review.py:120"], "confidence": "high"}
+{"n": 13, "kind": "failure", "rule": "外部プレイヤーサービスが 404 を返した場合、NotFound エラーが発生する", "where": ["review.py:131"], "confidence": "high"}
+{"n": 14, "kind": "failure", "rule": "外部プレイヤーサービスが 409 を返した場合、AlreadyDecided エラーが発生する", "where": ["review.py:133"], "confidence": "high"}
+{"n": 15, "kind": "failure", "rule": "外部プレイヤーサービスが 200 以外を返した場合、Invalid エラーが発生する", "where": ["review.py:135"], "confidence": "high"}
+{"n": 16, "kind": "invariant", "rule": "決定（decide）された際、decision と resolution が提案と一致する場合のみ agreed が True になる", "where": ["review.py:139"], "confidence": "high"}
+{"n": 17, "kind": "state", "rule": "決定（decide）が行われた際、同じ report_id を持つ他の PENDING な提案は 'SUPERSEDED' に更新される", "where": ["review.py:141"], "confidence": "high"}
+{"n": 18, "kind": "invariant", "rule": "提案内の decision は 'actioned', 'dismissed', 'insufficient' のいずれかでなければならない", "where": ["review.py:44"], "confidence": "high"}
+{"n": 19, "kind": "invariant", "rule": "提案内の note は空文字でない文字列でなければならない", "where": ["review.py:47"], "confidence": "high"}
+{"n": 20, "kind": "invariant", "rule": "提案内の decision が 'actioned' の場合、resolution は RESOLUTIONS に含まれていなければならない", "where": ["review.py:50-52"], "confidence": "high"}
+{"n": 21, "kind": "invariant", "rule": "提案内の decision が 'actioned' 以外の場合、resolution は None でなければならない", "where": ["review.py:53-54"], "confidence": "high"}
+{"n": 22, "kind": "exposure", "rule": "提案内の note は最大 2000 文字に切り捨てられる", "where": ["review.py:56"], "confidence": "high"}
+{"n": 23, "kind": "exposure", "rule": "提案内の checks は最大 5 件までしか保持されない", "where": ["review.py:55"], "confidence": "high"}
+{"n": 24, "kind": "invariant", "rule": "過去の措置歴がない場合、prior は 'なし' となる", "where": ["review.py:28"], "confidence": "high"}
+{"n": 25, "kind": "failure", "rule": "プレイヤーサービスに接続できない場合、Unavailable エラーが発生する", "where": ["review.py:68", "review.py:77", "review.py:130"], "confidence": "high"}
+{"n": 26, "kind": "exposure", "rule": "提案リクエストの user_id は最大 64 文字に切り捨てられる", "where": ["review_app.py:50"], "confidence": "high"}
+{"n": 27, "kind": "invariant", "rule": "提案リクエストの user_id が指定されない場合、'unknown' が使用される", "where": ["review_app.py:50"], "confidence": "high"}

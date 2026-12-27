@@ -38,7 +38,7 @@ class Settings(BaseSettings):
     max_file_bytes: int = 5_000_000
     max_rows: int = 100_000                    # DB ソース1つあたりの行数上限 — 超えるとそのソースをスキップする
 
-    vector_candidates: int = 30
+    vector_candidates: int = 30                # HNSW の ef_search(既定 40)以下にする — 超えると毎回、正確な検索でやり直す
     keyword_candidates: int = 30
     rerank_candidates: int = 30
     top_k: int = 6
