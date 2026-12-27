@@ -34,9 +34,17 @@ pids=()
 cleanup() { for p in "${pids[@]:-}"; do kill "$p" 2>/dev/null || true; done; }
 trap cleanup EXIT
 wait_http() { # URL 名前 回数
-  for _ in $(seq 1 "${3:-120}"); do curl -fsS -o /dev/null "$1" 2>/dev/null && return 0; sleep 1; done
+  for _ in $(seq 1 "${3:-120}"); do
+    curl -fsS -o /dev/null "$1" 2>/dev/null && return 0
+    kill -0 "${pids[-1]}" 2>/dev/null || break          # 起動に失敗して終了していたら、待たずに止める
+    sleep 1
+  done
   echo "⛔ $2 が起動しない: $1" >&2; tail -n 30 "$OUT/$2.log" >&2 || true; exit 1
 }
+
+if [[ "$RERANK_BACKEND" == cross-encoder ]] && ! "$MS_PY" -c 'import importlib.util as u, sys; sys.exit(u.find_spec("sentence_transformers") is None)'; then
+  echo "⛔ $MS_PY に sentence-transformers がない(リランクに必要) — model-serving/requirements-gpu.txt の手順で入れる" >&2; exit 1
+fi
 
 # 毎回、空のデータベースから始める — 別の次元や別のモデルで作ったインデックスを混ぜないため。
 "$PY" - "$DB_ADMIN_URL" "$DB_NAME" <<'PYEOF'
