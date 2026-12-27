@@ -6,6 +6,8 @@
   python3 evaluate.py tune2   v2 のしきい値を dev + eval で決める → weights-v2.json
   python3 evaluate.py run2    2 回目の測定(v1 と v2 を eval2 で比べる) → results/run2.json, results/tables2.md
   python3 evaluate.py run3    3 回目の測定(v2 と v3 を eval3 で比べる) → results/run3.json, results/tables3.md
+  python3 evaluate.py tune4   v4t のしきい値を dev · eval · eval2 · eval3 で決める → weights-v4.json
+  python3 evaluate.py run4    4 回目の測定(v3 · v4 · v4t を eval4 で比べる) → results/run4.json, results/tables4.md
 """
 from __future__ import annotations
 
@@ -20,7 +22,7 @@ from itertools import product
 from pathlib import Path
 
 import gen
-from rules import FEE_TABLE, TOP_K, V1, Matcher, Policy, Weights, propose, rank_features
+from rules import FEE_TABLE, TOP_K, V1, Matcher, Policy, Weights, learn_lexicon, propose, rank_features
 
 HERE = Path(__file__).parent
 MIN_PRECISION = 0.90   # 提案の正答率の条件(設計書 5.3 の G3 と同じ値)
@@ -29,12 +31,16 @@ UNKNOWABLE = {"tradename_unknown", "representative"}
 LEARN = {"学習なし": None, "1回で有効": 1, "2回で有効": 2}
 V2 = Policy(fees=FEE_TABLE, guard="unique")   # 開発用データ(dev + eval)で選んだ
 V3 = Policy(fees=FEE_TABLE, guard="unique", prefix="extend")   # v2 + 支店名つきの名義。dev + eval + eval2 で選んだ
+# v3 + 英字の名義を辞書でカナに直す + 名義の規則を優先。dev · eval · eval2 · eval3 で選んだ
+V4 = Policy(fees=FEE_TABLE, guard="unique", prefix="extend", latin=True, rule_first=True)
+TUNE_SPLITS = ("dev", "eval", "eval2", "eval3")
 MIN_ABSTAIN = 0.95     # 該当なしでの棄権の条件(G4)
 
 
-def simulate(data: dict, level: str, weights: Weights, alias_after, *, keep_features=False, policy: Policy = V1) -> list[dict]:
+def simulate(data: dict, level: str, weights: Weights, alias_after, *, keep_features=False, policy: Policy = V1,
+             lexicon: dict | None = None) -> list[dict]:
     """入金を到着順に処理する。仮受金は人が正しく解決し、名義を登録するものとする。"""
-    m, rows = Matcher(data["parties"], level, weights, alias_after, policy), []
+    m, rows = Matcher(data["parties"], level, weights, alias_after, policy, lexicon), []
     homonym = {c for cs in m.exact.values() if len(cs) > 1 for c in cs}
     for month in data["months"]:
         for p in month["payments"]:
@@ -44,7 +50,7 @@ def simulate(data: dict, level: str, weights: Weights, alias_after, *, keep_feat
                    "homonym": t["code"] in homonym}
             if r.outcome == "suspense":
                 if keep_features:
-                    row["features"] = m.features(p, month["open"])
+                    row["features"], row["by_rule"] = m.features(p, month["open"]), r.by_rule
                 if t["code"]:
                     m.learn(p["payer"], t["code"])
             rows.append(row)
@@ -221,6 +227,44 @@ def tune2(scenario: str) -> dict:
     return asdict(choice[1])
 
 
+def tune4(scenario: str) -> dict:
+    """v4t のしきい値。見たことのある 4 つのデータすべてで、正答率 92% 以上・棄権 97% 以上になるもの。
+
+    3 回目の測定で、棄権の余裕 1 ポイントでは足りなかった(hard で 94.4%)ので、2 ポイントに広げる。
+    """
+    base = json.loads((HERE / "weights.json").read_text())[scenario]
+    w0 = Weights(base["total"], base["combo"], base["due"])
+    with ProcessPoolExecutor() as ex:
+        sets = list(ex.map(_tune_rows, [(s, scenario) for s in TUNE_SPLITS]))
+    choice = None
+    for tau, mg, ms in product([x / 20 for x in range(8, 44)], (0.0, 0.05, 0.1, 0.2), (0.0, 0.3, 0.4, 0.5, 0.6, 0.7)):
+        w = Weights(w0.total, w0.combo, w0.due, tau, mg, ms)
+        ok_all, feasible = 0, True
+        for rows in sets:
+            got = [(b or propose(r, w), t) for r, b, t in rows]
+            n, ok = sum(p is not None for p, _ in got), sum(p is not None and p == t for p, t in got)
+            none = [p for p, t in got if t is None]
+            if not n or ok / n < MIN_PRECISION + 0.02 or sum(p is None for p in none) / len(none) < MIN_ABSTAIN + 0.02:
+                feasible = False
+                break
+            ok_all += ok
+        if feasible and (choice is None or ok_all > choice[0]):
+            choice = (ok_all, w)
+    if choice is None:
+        sys.exit(f"[{scenario}] 条件を満たすしきい値がない")
+    print(f"[{scenario}] {' + '.join(TUNE_SPLITS)} で正しい提案 {choice[0]} 件: {choice[1]}")
+    return asdict(choice[1])
+
+
+def _tune_rows(job):
+    split, scenario = job
+    base = json.loads((HERE / "weights.json").read_text())[scenario]
+    w0 = Weights(base["total"], base["combo"], base["due"])
+    return [(rank_features(r["features"], w0), r["by_rule"], r["truth"])
+            for r in simulate(gen.generate(split, scenario), "B2", w0, 1, keep_features=True, policy=V4)
+            if r["outcome"] == "suspense"]
+
+
 def withheld(rows: list[dict], n: int) -> dict:
     """提案を控えたもののうち、1 位は正解だった入金。「提案してよいか」を別の手段で確かめられれば取り戻せる分。"""
     held = [r for r in rows if r["outcome"] == "suspense" and r["truth"] and not r["proposal"] and r["ranked"][:1] == [r["truth"]]]
@@ -252,6 +296,59 @@ def _one3(job: tuple[str, str]) -> dict:
     for v, rows in (("v2", old), ("v3", new)):
         out[v]["withheld_correct"] = withheld(rows, out[v]["suspense"])
     return out
+
+
+VARIANTS4 = {"v3": "3 回目のルール", "v4": "v3 + 辞書 + 名義の規則を優先(しきい値は v2 のまま)",
+             "v4 辞書半分": "v4 で、辞書の語を半分だけ使う", "v4t": "v4 + しきい値の決め直し"}
+
+
+def _one4(job: tuple[str, str]) -> dict:
+    scenario, learn = job
+    data = gen.generate("eval4", scenario)
+    w2 = Weights(**json.loads((HERE / "weights-v2.json").read_text())[scenario])
+    w4 = Weights(**json.loads((HERE / "weights-v4.json").read_text())[scenario])
+    lex = learn_lexicon(data["parties"])
+    half = dict(random.Random(1).sample(sorted(lex.items()), len(lex) // 2))
+    runs = {"v3": simulate(data, "B2", w2, LEARN[learn], policy=V3),
+            "v4": simulate(data, "B2", w2, LEARN[learn], policy=V4),
+            "v4 辞書半分": simulate(data, "B2", w2, LEARN[learn], policy=V4, lexicon=half),
+            "v4t": simulate(data, "B2", w4, LEARN[learn], policy=V4)}
+    out = {"parties": len(data["parties"]), "payments": len(runs["v3"]), "lexicon_words": len(lex)}
+    for v, rows in runs.items():
+        out[v] = summarize(rows, runs["v3"] if v != "v3" else None)
+        out[v]["withheld_correct"] = withheld(rows, out[v]["suspense"])
+    out["v4t"]["vs_v4"] = paired(runs["v4"], runs["v4t"])
+    return out
+
+
+def measure4() -> list[dict]:
+    return _measure(_one4, "eval4")
+
+
+def tables4(res: list[dict]) -> str:
+    L = ["`evaluate.py run4` が書き出したもの。手で直さない。", "", "どれも同じ入金(eval4)で測る。", ""]
+    L += [f"- {v}: {d}" for v, d in VARIANTS4.items()] + [""]
+    for r in res:
+        one = r["runs"]["1回で有効"]
+        L += [f"# 条件: {r['scenario']}", "",
+              f"入金 {one['payments']:,} 件(請求先 {one['parties']:,} 社、合成)。請求先マスタから作った辞書は {one['lexicon_words']} 語。", "",
+              "| 名義の学習 | ルール | 仮受金 | 提案の正答率 | 調査不要率 | 該当なしでの棄権 | 控えたが正しく、名義から確かめられる分 | 英字の名義を正しく提案 |",
+              "|---|---|---|---|---|---|---|---|"]
+        for ln, x in r["runs"].items():
+            for v in VARIANTS4:
+                s, b, h = x[v], x[v]["b2"], x[v]["withheld_correct"]
+                lat = b["by_cause"].get("latin", {"n": 0, "proposed_correct": float("nan")})
+                L.append(f"| {ln} | {v} | {s['suspense']:,} | {pct(b['proposal_precision'])} ({b['proposals']}件) | {pct(b['investigation_free'])} "
+                         f"| {pct(b['abstain_on_none'])} | {h['name_based']} 件 ({pct(h['name_based_rate'])}) | {pct(lat['proposed_correct'])} ({lat['n']}件中) |")
+        L += ["", "調査不要率の差(同じ入金どうし):", ""]
+        for ln, x in r["runs"].items():
+            for label, d in (("v4 − v3", x["v4"]["vs_v1"]), ("v4 辞書半分 − v3", x["v4 辞書半分"]["vs_v1"]), ("v4t − v4", x["v4t"]["vs_v4"])):
+                L.append(f"- {ln}、{label}: {d['investigation_free_diff'] * 100:+.1f}pt (95% 信頼区間 {d['ci95'][0] * 100:+.1f}〜{d['ci95'][1] * 100:+.1f}) — "
+                         f"正しい提案が増えた {d['gained']} 件 / 減った {d['lost']} 件")
+        L += ["", "v4t で残った「控えたが正しく、名義から確かめられる分」の原因(1回で有効): "
+              + "、".join(f"{k} {v} 件" for k, v in one["v4t"]["withheld_correct"]["causes"].items() if k not in UNKNOWABLE | {"exact"}), "",
+              "誤消込(1回で有効): " + "、".join(f"{v} {one[v]['auto_wrong']} 件 / {one[v]['auto']:,}" for v in VARIANTS4), ""]
+    return "\n".join(L) + "\n"
 
 
 def _measure(fn, split: str) -> list[dict]:
@@ -347,5 +444,11 @@ if __name__ == "__main__":
         (HERE / "results/run3.json").write_text(json.dumps(measure3(), ensure_ascii=False, indent=1) + "\n")
         (HERE / "results/tables3.md").write_text(tables2(json.loads((HERE / "results/run3.json").read_text()), HEAD3, "v2", "v3"))
         print((HERE / "results/tables3.md").read_text())
+    elif sys.argv[1:] == ["run4"]:
+        (HERE / "results/run4.json").write_text(json.dumps(measure4(), ensure_ascii=False, indent=1) + "\n")
+        (HERE / "results/tables4.md").write_text(tables4(json.loads((HERE / "results/run4.json").read_text())))
+        print((HERE / "results/tables4.md").read_text())
+    elif sys.argv[1:] == ["tune4"]:
+        (HERE / "weights-v4.json").write_text(json.dumps({s: tune4(s) for s in gen.SCENARIOS}, indent=2) + "\n")
     else:
-        sys.exit("使い方: evaluate.py tune|run|tune2|run2|run3")
+        sys.exit("使い方: evaluate.py tune|run|tune2|run2|run3|tune4|run4")

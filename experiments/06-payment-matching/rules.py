@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
+import re
 from itertools import combinations
 
 from normalize import fold_voiced, normalize
@@ -47,11 +48,59 @@ class Policy:
     # v3: 名義が「正式な商号 + 何か」(支店名など)で、そういう請求先が 1 社だけなら、金額が合わなくても提案する。
     # extend = 名義が商号より長い場合 / truncate = 名義が商号の途中で切れている場合
     prefix: str = "none"   # none / extend / both
+    # v4: 英字だけの名義を、辞書でカナに直してから商号と比べる。1 社だけに一致すれば提案する
+    latin: bool = False
+    # v4: 名義による規則(支店名・辞書)と点数による提案が食い違ったら、名義の規則を優先する
+    rule_first: bool = False
 
 
 V1 = Policy()
 GUARD_SIM = 0.5
 PREFIX_MIN = 4   # 接頭辞として認める最短の文字数(正規化後)
+
+
+_WORD = re.compile("[A-Z]+")
+
+
+def learn_lexicon(parties: list[dict]) -> dict[str, str]:
+    """請求先マスタの「英字の商号」と「カナ名」から、英単語 → カナの辞書を作る。
+
+    2 語の商号のカナ名をすべての位置で切ってみて、ほかの請求先からも支持される切り方を採る。
+    どちらの語もマスタに 1 回しか出てこない商号は、切る位置が決まらないので使わない。
+    """
+    rows = []
+    for p in parties:
+        words = _WORD.findall(normalize(p["name"].replace(p["corp"], " ").replace(" ", "\0")).replace("\0", " "))
+        if len(words) == 2 and not _WORD.search(normalize(p["name_kana"])):
+            rows.append((words[0], words[1], normalize(p["name_kana"])))
+    head, tail = defaultdict(Counter), defaultdict(Counter)
+    for a, b, k in set(rows):
+        for i in range(1, len(k)):
+            head[a][k[:i]] += 1
+            tail[b][k[i:]] += 1
+    votes = defaultdict(Counter)
+    for a, b, k in set(rows):
+        scored = sorted(((head[a][k[:i]] + tail[b][k[i:]], i) for i in range(1, len(k))), reverse=True)
+        if scored and scored[0][0] > 2 and (len(scored) == 1 or scored[0][0] > scored[1][0]):
+            i = scored[0][1]
+            votes[a][k[:i]] += 1
+            votes[b][k[i:]] += 1
+    return {w: c.most_common(1)[0][0] for w, c in sorted(votes.items())}
+
+
+def to_kana(name: str, lexicon: dict[str, str]) -> str | None:
+    """英字だけの名義を辞書の語に区切ってカナにする。区切れなければ None。"""
+    if not name or not _WORD.fullmatch(name):
+        return None
+    best: list = [None] * (len(name) + 1)
+    best[0] = ""
+    for i in range(len(name)):
+        if best[i] is None:
+            continue
+        for w, k in lexicon.items():
+            if name.startswith(w, i) and best[i + len(w)] is None:
+                best[i + len(w)] = best[i] + k
+    return best[-1]
 
 
 @dataclass
@@ -60,6 +109,7 @@ class Result:
     code: str | None = None
     ranked: list = field(default_factory=list)   # [(点数, 請求先, 名義の類似度)] 上位 TOP_K
     proposal: str | None = None
+    by_rule: str | None = None   # 点数によらない規則(支店名・辞書)による提案。しきい値を決め直すときに使う
 
 
 def amount_match(amount: int, opened: dict, fees: frozenset | None = None) -> str | None:
@@ -101,8 +151,9 @@ def _grams(s: str) -> set[str]:
 
 class Matcher:
     def __init__(self, parties: list[dict], level: str, weights: Weights = Weights(), alias_after: int | None = 1,
-                 policy: Policy = V1):
-        """alias_after: 人が確認した名義を何回目で有効にするか。None なら学習しない。"""
+                 policy: Policy = V1, lexicon: dict | None = None):
+        """alias_after: 人が確認した名義を何回目で有効にするか。None なら学習しない。
+        lexicon: 英単語 → カナ。省略すると請求先マスタから作る(policy.latin のときだけ使う)。"""
         assert level in ("B0", "B1", "B2")
         self.level, self.w, self.alias_after, self.policy = level, weights, alias_after, policy
         self.official = {p["code"]: [fold_voiced(normalize(n)) for n in (p["name_kana"], p["name"], *p["store_names"])]
@@ -113,6 +164,7 @@ class Matcher:
             for n in (p["name_kana"], p["name"], *p["store_names"]):
                 if len(k := normalize(n)) >= PREFIX_MIN:
                     self.names[k].add(p["code"])
+        self.lexicon = (learn_lexicon(parties) if lexicon is None else lexicon) if policy.latin else {}
         self.exact: dict[str, set] = defaultdict(set)
         self.normal: dict[str, set] = defaultdict(set)
         self.keys: dict[str, set] = defaultdict(set)     # 請求先 → 類似度の比較に使う名前
@@ -160,7 +212,9 @@ class Matcher:
         r = Result("suspense")
         if self.level == "B2":
             r.ranked = self.rank(payment, opened)
-            r.proposal = self.propose(r.ranked) or self.prefix_proposal(payment["payer"])
+            r.by_rule = self.prefix_proposal(payment["payer"]) or self.latin_proposal(payment["payer"])
+            by_score = self.propose(r.ranked)
+            r.proposal = (r.by_rule or by_score) if self.policy.rule_first else (by_score or r.by_rule)
         return r
 
     def _amount(self, payment: dict, opened: dict) -> str | None:
@@ -186,6 +240,11 @@ class Matcher:
             for k, cs in self.names.items():
                 if len(k) > len(n) and k.startswith(n):
                     codes |= cs
+        return next(iter(codes)) if len(codes) == 1 else None
+
+    def latin_proposal(self, payer: str) -> str | None:
+        kana = to_kana(normalize(payer), self.lexicon)
+        codes = self.names.get(kana, set()) if kana else set()
         return next(iter(codes)) if len(codes) == 1 else None
 
     def features(self, payment: dict, opened: dict) -> list[tuple]:

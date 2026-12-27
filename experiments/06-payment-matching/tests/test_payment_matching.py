@@ -11,7 +11,7 @@ sys.path.insert(0, str(ROOT))
 import evaluate  # noqa: E402
 import gen  # noqa: E402
 from normalize import normalize  # noqa: E402
-from rules import FEE_TABLE, Matcher, Policy, Weights, amount_match, propose, similarity  # noqa: E402
+from rules import FEE_TABLE, Matcher, Policy, Weights, amount_match, learn_lexicon, propose, similarity, to_kana  # noqa: E402
 
 
 def party(code, name, kana, corp="株式会社", front=True, **kw):
@@ -154,6 +154,34 @@ def test_prefix_rule_proposes_branch_names_only_when_unique():
     assert one.match(pay("ﾔﾏﾀﾞ", 12_345), o).proposal is None                          # 商号より短い名義には使わない
 
 
+def _en(code, name, kana):
+    return party(code, name, kana)
+
+
+def test_lexicon_is_learned_from_master_names():
+    ps = [_en("A", "株式会社NEXT STYLE", "ネクストスタイル"), _en("B", "NEXT FOODS株式会社", "ネクストフーズ"),
+          _en("C", "株式会社BLUE STYLE", "ブルースタイル"), _en("D", "株式会社BLUE FOODS", "ブルーフーズ"),
+          _en("E", "株式会社LONELY WORDS", "ロンリーワーズ")]
+    lex = learn_lexicon(ps)
+    # 長音は正規化で落ちる。1 回しか出てこない語(LONELY WORDS)は切る位置が決まらないので入らない
+    assert lex == {"NEXT": "ネクスト", "BLUE": "ブル", "STYLE": "スタイル", "FOODS": "フズ"}
+    assert to_kana("BLUESTYLE", lex) == "ブルスタイル"
+    assert to_kana("BLUEWORDS", lex) is None and to_kana("ヤマダ", lex) is None
+
+
+def test_latin_payer_is_proposed_through_lexicon():
+    ps = [_en("A", "株式会社NEXT STYLE", "ネクストスタイル"), _en("B", "NEXT FOODS株式会社", "ネクストフーズ"),
+          _en("C", "株式会社BLUE STYLE", "ブルースタイル"), _en("D", "株式会社ブルーフーズ", "ブルーフーズ")]
+    o = {c: opened(10_000 * i) for i, c in enumerate("ABCD", 1)}
+    w = Weights(tau=9)
+    on = Matcher(ps, "B2", w, policy=Policy(FEE_TABLE, "unique", "extend", latin=True, rule_first=True))
+    assert on.match(pay("BLUE FOODS", 999), o).proposal == "D"       # マスタにはカナの商号しかない
+    assert on.match(pay("ｶ)BLUEFOODS", 999), o).proposal == "D"
+    assert on.match(pay("BLUE STONE", 999), o).proposal is None        # 辞書にない語
+    off = Matcher(ps, "B2", w, policy=Policy(FEE_TABLE, "unique", "extend"))
+    assert off.match(pay("BLUE FOODS", 999), o).proposal is None
+
+
 def test_committed_results_are_reproducible():
     """results/run.json がいまのコードから出たものであること。"""
     saved = json.loads((ROOT / "results/run.json").read_text())
@@ -168,3 +196,8 @@ def test_committed_second_results_are_reproducible():
 def test_committed_third_results_are_reproducible():
     saved = json.loads((ROOT / "results/run3.json").read_text())
     assert saved == json.loads(json.dumps(evaluate.measure3()))
+
+
+def test_committed_fourth_results_are_reproducible():
+    saved = json.loads((ROOT / "results/run4.json").read_text())
+    assert saved == json.loads(json.dumps(evaluate.measure4()))
