@@ -23,7 +23,7 @@ from pydantic import BaseModel, Field
 from . import db
 from .config import Settings, roles_from_header
 from .lookups import RESOLUTIONS, ROLES
-from .review import AlreadyDecided, Invalid, NotFound, Reviewer, Unavailable
+from .review import AlreadyDecided, Forbidden, Invalid, NotFound, Reviewer, Unavailable
 from .upstream import CircuitBreaker, Ollama, PlayerData, RagSearch
 
 STATIC = Path(__file__).parent / "static"
@@ -54,7 +54,7 @@ def create_app(settings: Settings | None = None, *, reviewer: Reviewer | None = 
             pool.close()
 
     app = FastAPI(title="domain-rag review", lifespan=lifespan)
-    for exc, code in ((NotFound, 404), (AlreadyDecided, 409), (Invalid, 422), (Unavailable, 503)):
+    for exc, code in ((NotFound, 404), (AlreadyDecided, 409), (Invalid, 422), (Unavailable, 503), (Forbidden, 403)):
         app.add_exception_handler(exc, lambda _, __, code=code: JSONResponse({"status": code}, status_code=code))
 
     def staff(role: str | None) -> list[str]:

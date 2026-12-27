@@ -649,6 +649,36 @@ def test_actioned_needs_a_real_resolution(review):
     assert report4(env) == ("open", None, None, None, False)          # 何も書き込まれていない
 
 
+def test_player_refusal_is_not_reported_as_an_outage(review):
+    """player サービスがロール不足で断った(403)とき、審査アシストは「落ちている」(503)ではなく 403 を返す
+    (experiments/03-spec-recovery の段階 3 で見つかった振る舞い)。"""
+    from domain_rag.review import Forbidden
+    env = review
+    # 審査アシストの入口は CS · ADMIN だけを通すので、普通は起こらない。player 側だけが断る状況を、ロールを落として渡すことで作る。
+    for call in (lambda: env.reviewer.queue("open", ["USER"], "9003"),
+                 lambda: env.reviewer.suggest(4, ["USER"], "9003"),
+                 lambda: env.reviewer.decide(4, "dismissed", None, "根拠となる記録は確認できなかった。", ["USER"], "9003")):
+        with pytest.raises(Forbidden):
+            call()
+    assert report4(env)[0] == "open"
+
+    class DropsRole:                       # player サービスへ行くリクエストからロールを落とす
+        def __init__(self, http):
+            self._http = http
+
+        def get(self, url, **kw):
+            return self._http.get(url, **{**kw, "headers": {}})
+
+        def post(self, url, **kw):
+            return self._http.post(url, **{**kw, "headers": {}})
+
+    env.reviewer._player = PlayerData(http=DropsRole(env.player_client))
+    assert env.review.get("/api/review/reports", headers=STAFF).status_code == 403
+    assert env.review.post("/api/review/reports/4/suggestion", headers=STAFF).status_code == 403
+    assert env.review.post("/api/review/reports/4/decision", headers=STAFF, json={
+        "decision": "dismissed", "resolution": None, "note": "根拠となる記録は確認できなかった。"}).status_code == 403
+
+
 def test_review_upstreams_down_then_back(review):
     env = review
     def suggest():
@@ -732,6 +762,24 @@ def test_purchase_grants_entitlement(env):
     own = env.player_client.post("/api/player/lookups/entitlements", json={"username": "sample_player_04"},
                                  headers={"User-Role": "CS"}).json()["rows"]
     assert own[0][2] == "purchase" and own[0][5] == "completed"
+
+
+def test_idempotency_key_is_bound_to_the_whole_request(env):
+    """同じ Idempotency-Key で内容の違うリクエストは「同じリクエストの再送」ではない — 支払い方法が違っても 422
+    (experiments/03-spec-recovery で復元が見つけた振る舞い。以前は違いを無視して前の決済を返していた)。"""
+    item = rows(env, "SELECT id FROM player.store_items WHERE item_type = 'game' AND id NOT IN"
+                     " (SELECT store_item_id FROM player.entitlements WHERE player_id = 4) ORDER BY id LIMIT 1")[0][0]
+    declined = buy(env, item, method="declined_card")
+    assert declined.status_code == 402
+    # 拒否されたあと、同じキーのまま別の支払い方法で送る — 前の failed を黙って返さず、キーの使い回しだと知らせる。
+    r = buy(env, item, method="credit_card")
+    assert (r.status_code, r.json()) == (422, {"code": "IDEMPOTENCY_KEY_REUSED"})
+    assert [c[0] for c in env.gateway.calls] == ["charge"]                       # 請求は最初の 1 回だけ
+    # 同じキー · 同じ内容の再送は、今までどおり前の結果を返す。
+    again = buy(env, item, method="declined_card")
+    assert again.status_code == 402 and again.json() == declined.json() and len(env.gateway.calls) == 1
+    # 新しいキーなら買い直せる。
+    assert buy(env, item, key="key-00000002", method="credit_card").status_code == 201
 
 
 def test_purchase_declined_and_validation(env):

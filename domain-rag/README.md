@@ -129,6 +129,7 @@ uvicorn domain_rag.review_app:app --port 8104
 
 - **金額はリクエストから受け取りません。** 商品の価格で請求します。
 - **同じリクエストが 2 回来ても請求は 1 回だけです**(`Idempotency-Key`、ゲートウェイには請求番号 `tx-<id>`)。
+  キーはリクエストの内容全体に結び付きます — 同じキーで商品か支払い方法が違えば 422 `IDEMPOTENCY_KEY_REUSED`(拒否されたあと別のカードでやり直すときは、新しいキーを使います)。
 - **同時に 2 回押しても成立するのは 1 つだけです** — 処理中の決済 · 有効な所有権は商品ごとに 1 つ(部分ユニークインデックス)。
 - **成否がわからない決済を失敗として記録しません。** pending のままにし、`confirm` · `python -m domain_rag.player reconcile` がゲートウェイに問い合わせて整理します。
 - ゲートウェイの呼び出しは DB トランザクションの外で、完了の記録と所有権付与は 1 つのトランザクションで行います。
@@ -200,7 +201,7 @@ DR_TEST_DB_URL=postgresql://postgres:postgres@localhost:5432/rag_test python -m 
 
 ## 検証状況 (2026-12-24)
 
-- pytest 42 件が成功(単体 12 + 実際の PostgreSQL 16 · pgvector 30)。
+- pytest 44 件が成功(単体 12 + 実際の PostgreSQL 16 · pgvector 32)。
 - 実際の domain-analysis(コミット `2c49cae`)で起動して確認したもの: ドキュメント 23 件(チャンク 180) + ビュー 15 行のインデックス作成、読み取り専用アカウント、CS ロールでのみ通報事例が見えること、
   定型照会(CS のみ · ロールなしでは 403)、プロセスを実際に落として起動し直した復旧(model-serving · LLM · DB · player_app)、
   通報審査画面での提案 → 判定 → その判定が事例としてインデックスされること(Chromium)、

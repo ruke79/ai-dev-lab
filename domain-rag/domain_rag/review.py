@@ -14,7 +14,7 @@ from psycopg_pool import ConnectionPool
 from .answer import citations
 from .config import Settings
 from .lookups import RESOLUTIONS
-from .upstream import CircuitBreaker, Ollama, PlayerData, RagSearch
+from .upstream import CircuitBreaker, Ollama, PlayerData, PlayerRefused, RagSearch
 
 log = logging.getLogger(__name__)
 OPEN = ("open", "reviewing")
@@ -51,6 +51,10 @@ class Invalid(RuntimeError):
 
 class Unavailable(RuntimeError):
     pass
+
+
+class Forbidden(RuntimeError):
+    """player サービスがロール不足で断った — 障害(Unavailable)とは分ける。"""
 
 
 def build_user(report: dict, precedents: list[dict]) -> str:
@@ -100,6 +104,8 @@ class Reviewer:
     def _report(self, report_id: int, roles, user_id) -> dict:
         try:
             report = self._player.report(report_id, roles, user_id)
+        except PlayerRefused as e:
+            raise Forbidden() from e
         except Exception as e:  # noqa: BLE001
             raise Unavailable("player") from e
         if report is None:
@@ -109,6 +115,8 @@ class Reviewer:
     def queue(self, status: str, roles, user_id) -> list[dict]:
         try:
             return self._player.reports(status, roles, user_id)
+        except PlayerRefused as e:
+            raise Forbidden() from e
         except Exception as e:  # noqa: BLE001
             raise Unavailable("player") from e
 
@@ -175,6 +183,8 @@ class Reviewer:
         """人の判定 — player サービスが書き込む(正はそちら)。その後、最後の提案と一致したかを記録する。"""
         try:
             code = self._player.decide(report_id, decision, resolution, note, roles, user_id)
+        except PlayerRefused as e:
+            raise Forbidden() from e
         except Exception as e:  # noqa: BLE001
             raise Unavailable("player") from e
         if code == 404:

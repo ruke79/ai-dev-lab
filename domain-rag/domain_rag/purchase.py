@@ -70,8 +70,10 @@ def begin(pool: ConnectionPool, player_id: int, store_item_id: int, payment_meth
                 raise PurchaseError(403, "PLAYER_NOT_ACTIVE")          # 停止 · 退会済みのアカウントは購入できない
             old = conn.execute(SELECT + " WHERE t.player_id = %s AND t.idempotency_key = %s", (player_id, key)).fetchone()
             if old:
-                if old[2] != store_item_id:
-                    raise PurchaseError(422, "IDEMPOTENCY_KEY_REUSED")  # 同じキーで別のものを買おうとしている
+                # キーはリクエストの内容全体に結び付く。商品か支払い方法が違えば「同じリクエストの再送」ではない —
+                # 前の結果を黙って返すと、別のカードでやり直したつもりのクライアントに古い failed が返り続ける。
+                if old[2] != store_item_id or old[5] != payment_method:
+                    raise PurchaseError(422, "IDEMPOTENCY_KEY_REUSED")
                 return Tx(*old), False
             item = conn.execute("SELECT item_type, price::text, currency FROM player.store_items WHERE id = %s",
                                 (store_item_id,)).fetchone()
