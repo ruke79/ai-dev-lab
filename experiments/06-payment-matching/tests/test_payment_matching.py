@@ -170,16 +170,17 @@ def test_lexicon_is_learned_from_master_names():
 
 
 def test_latin_payer_is_proposed_through_lexicon():
-    ps = [_en("A", "株式会社NEXT STYLE", "ネクストスタイル"), _en("B", "NEXT FOODS株式会社", "ネクストフーズ"),
-          _en("C", "株式会社BLUE STYLE", "ブルースタイル"), _en("D", "株式会社ブルーフーズ", "ブルーフーズ")]
-    o = {c: opened(10_000 * i) for i, c in enumerate("ABCD", 1)}
+    ps = [_en("A", "株式会社NEXT STYLE", "ネクストスタイル"), _en("B", "株式会社NEXT HOUSE", "ネクストハウス"),
+          _en("C", "株式会社ROYAL STYLE", "ロイヤルスタイル"), _en("E", "株式会社ROYAL FOODS", "ロイヤルフーズ"),
+          _en("F", "株式会社GREEN FOODS", "グリーンフーズ"), _en("D", "株式会社ネクストフーズ", "ネクストフーズ")]
+    o = {c: opened(10_000 * i) for i, c in enumerate("ABCDEF", 1)}
     w = Weights(tau=9)
     on = Matcher(ps, "B2", w, policy=Policy(FEE_TABLE, "unique", "extend", latin=True, rule_first=True))
-    assert on.match(pay("BLUE FOODS", 999), o).proposal == "D"       # マスタにはカナの商号しかない
-    assert on.match(pay("ｶ)BLUEFOODS", 999), o).proposal == "D"
-    assert on.match(pay("BLUE STONE", 999), o).proposal is None        # 辞書にない語
+    assert on.match(pay("NEXT FOODS", 999), o).proposal == "D"        # マスタにはカナの商号しかない
+    assert on.match(pay("ｶ)NEXTFOODS", 999), o).proposal == "D"
+    assert on.match(pay("NEXT STONE", 999), o).proposal is None        # 辞書にない語
     off = Matcher(ps, "B2", w, policy=Policy(FEE_TABLE, "unique", "extend"))
-    assert off.match(pay("BLUE FOODS", 999), o).proposal is None
+    assert off.match(pay("NEXT FOODS", 999), o).proposal is None
 
 
 def test_committed_results_are_reproducible():
