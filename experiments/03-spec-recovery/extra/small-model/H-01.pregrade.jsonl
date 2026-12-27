@@ -1,0 +1,123 @@
+{"n": 1, "verdict": "match", "key": ["PUR-11"], "why": ""}
+{"n": 2, "verdict": "match", "key": ["PUR-21"], "why": ""}
+{"n": 3, "verdict": "match", "key": ["PUR-12"], "why": ""}
+{"n": 4, "verdict": "match", "key": ["PUR-05"], "why": ""}
+{"n": 5, "verdict": "match", "key": ["PUR-06"], "why": ""}
+{"n": 6, "verdict": "match", "key": ["PUR-07"], "why": ""}
+{"n": 7, "verdict": "match", "key": ["PUR-13"], "why": ""}
+{"n": 8, "verdict": "match", "key": ["PUR-13"], "why": ""}
+{"n": 9, "verdict": "match", "key": ["PUR-08"], "why": ""}
+{"n": 10, "verdict": "extra", "key": [], "why": "purchase.py:58 と sql/player/003_purchase.sql:5 は revoked_at IS NULL の所有権だけを見る"}
+{"n": 11, "verdict": "match", "key": ["PUR-10"], "why": ""}
+{"n": 12, "verdict": "match", "key": ["PUR-04"], "why": ""}
+{"n": 13, "verdict": "match", "key": ["PUR-01"], "why": ""}
+{"n": 14, "verdict": "partial", "key": ["PUR-02"], "why": "completed にすることだけを述べ、同じ DB トランザクションで所有権を作る結果が欠けている"}
+{"n": 15, "verdict": "match", "key": ["PUR-03"], "why": ""}
+{"n": 16, "verdict": "match", "key": ["PUR-03"], "why": "declined 以外の「approved でない応答」も failed になる点は台帳より細かいが、purchase.py:89 のとおり"}
+{"n": 17, "verdict": "match", "key": ["PUR-02"], "why": ""}
+{"n": 18, "verdict": "match", "key": ["PUR-18"], "why": ""}
+{"n": 19, "verdict": "match", "key": ["PUR-17"], "why": ""}
+{"n": 20, "verdict": "extra", "key": [], "why": "purchase.py:92-93"}
+{"n": 21, "verdict": "match", "key": ["PUR-14"], "why": ""}
+{"n": 22, "verdict": "partial", "key": ["PUR-22"], "why": "値は台帳と一致し、購入と confirm では正しい(player_app.py:133-134)。ただし「取引を返すとき」と一般化しており、GET /purchases/{id}(player_app.py:155)は status によらず 200 を返す。台帳も範囲を書いていないので wrong と迷った"}
+{"n": 23, "verdict": "match", "key": ["PUR-19"], "why": ""}
+{"n": 24, "verdict": "match", "key": ["PUR-15"], "why": ""}
+{"n": 25, "verdict": "extra", "key": [], "why": "purchase.py:98-102。None(記録なし)は別扱いで再請求になる"}
+{"n": 26, "verdict": "match", "key": ["PUR-20"], "why": ""}
+{"n": 27, "verdict": "match", "key": ["PUR-20"], "why": ""}
+{"n": 28, "verdict": "match", "key": ["PUR-20"], "why": ""}
+{"n": 29, "verdict": "match", "key": ["REF-01", "RPT-01"], "why": ""}
+{"n": 30, "verdict": "match", "key": ["REF-01", "RPT-02", "REV-17"], "why": ""}
+{"n": 31, "verdict": "match", "key": ["REF-02"], "why": ""}
+{"n": 32, "verdict": "match", "key": ["REF-03"], "why": ""}
+{"n": 33, "verdict": "match", "key": ["REF-03"], "why": ""}
+{"n": 34, "verdict": "match", "key": ["REF-05"], "why": ""}
+{"n": 35, "verdict": "partial", "key": ["REF-04"], "why": "status を refunded にすることだけで、所有権の revoked_at を埋める結果が欠けている"}
+{"n": 36, "verdict": "partial", "key": ["REF-04"], "why": "所有権の取り消しだけで、決済を refunded にする結果が欠けている"}
+{"n": 37, "verdict": "match", "key": ["RPT-07"], "why": ""}
+{"n": 38, "verdict": "match", "key": ["RPT-07"], "why": ""}
+{"n": 39, "verdict": "match", "key": ["RPT-07"], "why": "台帳は confirm も「誰が」を記録するとしているが、player_app.py:160 は取引 ID と status しか記録しない。復元のほうが正しい", "ledger_error": true}
+{"n": 40, "verdict": "match", "key": ["RPT-07"], "why": ""}
+{"n": 41, "verdict": "match", "key": ["RPT-07"], "why": ""}
+{"n": 42, "verdict": "match", "key": ["RPT-07"], "why": ""}
+{"n": 43, "verdict": "match", "key": ["REV-13"], "why": ""}
+{"n": 44, "verdict": "match", "key": ["REV-15"], "why": ""}
+{"n": 45, "verdict": "match", "key": ["REV-12"], "why": ""}
+{"n": 46, "verdict": "extra", "key": [], "why": "review.py:131-136、review_app.py:35。審査サービス側の応答の変換で、台帳にはない(404/409 の元の規則は RPT-05)"}
+{"n": 47, "verdict": "extra", "key": [], "why": "player_app.py:91 の max(1, min(limit, 200))"}
+{"n": 48, "verdict": "extra", "key": [], "why": "player_app.py:87-88"}
+{"n": 49, "verdict": "match", "key": ["RPT-06"], "why": ""}
+{"n": 50, "verdict": "extra", "key": [], "why": "player_app.py:102,108。prior は id・reason・status・resolution・createdAt だけ"}
+{"n": 51, "verdict": "match", "key": ["RPT-05"], "why": ""}
+{"n": 52, "verdict": "partial", "key": ["RPT-02"], "why": "reviewed_by への記録は合っているが、数値の User-Id が必須(なければ 400)が欠けている"}
+{"n": 53, "verdict": "match", "key": ["RPT-03"], "why": ""}
+{"n": 54, "verdict": "match", "key": ["RPT-03"], "why": ""}
+{"n": 55, "verdict": "match", "key": ["RPT-03"], "why": ""}
+{"n": 56, "verdict": "match", "key": ["RPT-04"], "why": ""}
+{"n": 57, "verdict": "match", "key": ["SCH-04"], "why": ""}
+{"n": 58, "verdict": "match", "key": ["SCH-03"], "why": ""}
+{"n": 59, "verdict": "match", "key": ["DBA-03"], "why": ""}
+{"n": 60, "verdict": "match", "key": ["DBA-01"], "why": ""}
+{"n": 61, "verdict": "match", "key": ["DBA-02"], "why": ""}
+{"n": 62, "verdict": "match", "key": ["VIEW-03"], "why": ""}
+{"n": 63, "verdict": "match", "key": ["VIEW-02"], "why": ""}
+{"n": 64, "verdict": "match", "key": ["VIEW-02"], "why": ""}
+{"n": 65, "verdict": "extra", "key": [], "why": "lookups.py:18 の reports_against の列と SELECT に通報者がない"}
+{"n": 66, "verdict": "match", "key": ["REV-17"], "why": ""}
+{"n": 67, "verdict": "match", "key": ["REV-18"], "why": ""}
+{"n": 68, "verdict": "match", "key": ["REV-16"], "why": ""}
+{"n": 69, "verdict": "match", "key": ["RPT-03"], "why": ""}
+{"n": 70, "verdict": "match", "key": ["REV-02"], "why": ""}
+{"n": 71, "verdict": "match", "key": ["REV-01"], "why": ""}
+{"n": 72, "verdict": "match", "key": ["REV-13"], "why": ""}
+{"n": 73, "verdict": "match", "key": ["REV-11"], "why": ""}
+{"n": 74, "verdict": "extra", "key": [], "why": "review.py:90-91,98。事例が 0 件なら提案は作られない"}
+{"n": 75, "verdict": "match", "key": ["REV-03"], "why": ""}
+{"n": 76, "verdict": "match", "key": ["REV-04"], "why": ""}
+{"n": 77, "verdict": "match", "key": ["REV-04"], "why": ""}
+{"n": 78, "verdict": "match", "key": ["REV-11"], "why": ""}
+{"n": 79, "verdict": "match", "key": ["REV-05"], "why": ""}
+{"n": 80, "verdict": "match", "key": ["REV-05"], "why": ""}
+{"n": 81, "verdict": "match", "key": ["REV-05"], "why": ""}
+{"n": 82, "verdict": "match", "key": ["REV-05"], "why": ""}
+{"n": 83, "verdict": "extra", "key": [], "why": "review.py:55"}
+{"n": 84, "verdict": "extra", "key": [], "why": "review.py:56"}
+{"n": 85, "verdict": "partial", "key": ["REV-06"], "why": "INSUFFICIENT の警告は合っているが、提案なしとして扱うという結果が欠けている"}
+{"n": 86, "verdict": "match", "key": ["REV-07"], "why": ""}
+{"n": 87, "verdict": "partial", "key": ["REV-08"], "why": "「被通報者がほかに受けた通報」に actioned があるという条件の主体が書かれていない(review.py:84、player_app.py:102)。意味は通じるので match と迷った"}
+{"n": 88, "verdict": "partial", "key": ["REV-14"], "why": "最新の提案が PENDING のときだけ DECIDED になる(review.py:140 の AND status = 'PENDING')という条件が欠けている。最新が NO_SUGGESTION なら更新されない"}
+{"n": 89, "verdict": "match", "key": ["REV-14"], "why": ""}
+{"n": 90, "verdict": "match", "key": ["REV-14"], "why": ""}
+{"n": 91, "verdict": "extra", "key": [], "why": "review.py:126-146。更新行がなければ r は None で agreed は None"}
+{"n": 92, "verdict": "match", "key": ["REV-16"], "why": ""}
+{"n": 93, "verdict": "extra", "key": [], "why": "review.py:150,160。一致率があること自体は REV-16 にあるが、分母と 0 件のときの null は台帳にない"}
+{"n": 94, "verdict": "match", "key": ["REV-16"], "why": ""}
+{"n": 95, "verdict": "extra", "key": [], "why": "sql/review/001_review.sql:7。ただし NULL は入る"}
+{"n": 96, "verdict": "partial", "key": ["REV-17", "VIEW-03"], "why": "審査 API が CS・ADMIN だけという点は REV-17 と合う。しかし gns-reports を検索できるのは CS だけで(sources.toml:17)、ADMIN だけの担当者には事例が返らないはず。「だけが使える」を必要条件と読めば誤りではないので wrong と迷った"}
+{"n": 97, "verdict": "match", "key": ["LKP-01"], "why": ""}
+{"n": 98, "verdict": "match", "key": ["LKP-01"], "why": ""}
+{"n": 99, "verdict": "match", "key": ["LKP-03"], "why": ""}
+{"n": 100, "verdict": "match", "key": ["LKP-04"], "why": ""}
+{"n": 101, "verdict": "wrong", "key": [], "why": "player_app.py:19 は USERNAME.pattern(lookups.py:4、^ $ なし)を pydantic の pattern に渡すだけで全体一致を強制しない。33 文字以上や、ほかの文字を含む名前も一部が合えば通る。基準 13(LKP-02 の台帳の誤りの繰り返し)"}
+{"n": 102, "verdict": "extra", "key": [], "why": "player_app.py:20。省略(null)は可"}
+{"n": 103, "verdict": "partial", "key": ["LKP-07"], "why": "対象の列(タイトル名または商品名)は合っているが、大文字・小文字を区別しない部分文字列の一致という条件が欠けている(lookups.py:17 の ILIKE)"}
+{"n": 104, "verdict": "extra", "key": [], "why": "lookups.py:18 の entitlements は revoked_at で絞らず、取消日時の列を返す"}
+{"n": 105, "verdict": "match", "key": ["GW-01"], "why": ""}
+{"n": 106, "verdict": "extra", "key": [], "why": "payment_sandbox.py:14。初めての reference の場合に正しい。同じ reference の 2 回目以降は method によらず最初の結果が返る(n=105 で別に述べている)ので、限定がない点で迷った"}
+{"n": 107, "verdict": "match", "key": ["GW-02"], "why": ""}
+{"n": 108, "verdict": "match", "key": ["GW-03"], "why": ""}
+{"n": 109, "verdict": "match", "key": ["GW-03"], "why": ""}
+{"n": 110, "verdict": "extra", "key": [], "why": "sql/player/001_player_domain.sql:3 の UNIQUE"}
+{"n": 111, "verdict": "extra", "key": [], "why": "sql/player/001_player_domain.sql:6"}
+{"n": 112, "verdict": "extra", "key": [], "why": "sql/player/001_player_domain.sql:23"}
+{"n": 113, "verdict": "match", "key": ["SCH-02"], "why": ""}
+{"n": 114, "verdict": "match", "key": ["SCH-01"], "why": ""}
+{"n": 115, "verdict": "extra", "key": [], "why": "sql/player/001_player_domain.sql:73 の主キー"}
+{"n": 116, "verdict": "extra", "key": [], "why": "sql/player/001_player_domain.sql:82 の主キー"}
+{"n": 117, "verdict": "match", "key": ["SCH-05"], "why": ""}
+{"n": 118, "verdict": "extra", "key": [], "why": "sql/player/003_purchase.sql:2 の部分一意インデックス。PUR-06 の土台だが、台帳は再送時の振る舞いだけを述べている"}
+{"n": 119, "verdict": "match", "key": ["PUR-09"], "why": ""}
+{"n": 120, "verdict": "match", "key": ["REF-06"], "why": ""}
+{"n": 121, "verdict": "wrong", "key": [], "why": "sql/player_service_role.sql:9-10 で transactions.status と entitlements.revoked_at の UPDATE が許可されている。「それ以外の列」が何を除くのか不明だが、文面どおりなら INSERT だけで更新は不可となり食い違う。vague と迷った"}
+{"n": 122, "verdict": "extra", "key": [], "why": "sql/review/001_review.sql:6"}
+{"n": 123, "verdict": "match", "key": ["REV-14"], "why": "台帳は「最新の未判定の提案」とするが、review.py:140 は id が最大の行だけを対象にし、それが PENDING でなければ照合しない(前の PENDING にはさかのぼらない)。復元の「id が最大の行だけ」のほうが正しい", "ledger_error": true}
