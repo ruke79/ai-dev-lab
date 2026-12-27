@@ -1,0 +1,105 @@
+{"n": 1, "verdict": "wrong", "key": [], "why": "player_app.py:19 — Field(pattern=...) は部分一致で、lookups.py:4 のパターンに ^ $ がないため、33 文字以上や記号入りの名前も通る。台帳 LKP-02 の誤りと同じことを述べている(基準 13)"}
+{"n": 2, "verdict": "match", "key": ["LKP-04"], "why": ""}
+{"n": 3, "verdict": "match", "key": ["LKP-01"], "why": ""}
+{"n": 4, "verdict": "extra", "key": [], "why": "lookups.py:20-21 — allowed() はロールが重なる種別だけを返す"}
+{"n": 5, "verdict": "match", "key": ["LKP-03"], "why": ""}
+{"n": 6, "verdict": "match", "key": ["RPT-07"], "why": ""}
+{"n": 7, "verdict": "extra", "key": [], "why": "lookups.py:18 — reports_against の SELECT と columns に通報者がない"}
+{"n": 8, "verdict": "match", "key": ["RPT-01"], "why": ""}
+{"n": 9, "verdict": "extra", "key": [], "why": "player_app.py:87-88"}
+{"n": 10, "verdict": "extra", "key": [], "why": "player_app.py:91 — max(1, min(limit, 200))"}
+{"n": 11, "verdict": "match", "key": ["RPT-07"], "why": ""}
+{"n": 12, "verdict": "match", "key": ["RPT-06"], "why": ""}
+{"n": 13, "verdict": "extra", "key": [], "why": "player_app.py:105-106。台帳 RPT-05 の 404 は判定についてで、閲覧の 404 は台帳にない"}
+{"n": 14, "verdict": "match", "key": ["RPT-05"], "why": ""}
+{"n": 15, "verdict": "match", "key": ["RPT-03"], "why": ""}
+{"n": 16, "verdict": "match", "key": ["RPT-03"], "why": ""}
+{"n": 17, "verdict": "partial", "key": ["RPT-04"], "why": "10〜2000 文字は合うが「前後の空白を除いて」が食い違う。長さの検査は strip の前の値に対して行われ(player_app.py:34、review_app.py:18)、strip は保存時だけ(player_app.py:118)。空白だけの 10 文字も通る。wrong と迷ったが、規則の中心は RPT-04 と合うので partial"}
+{"n": 18, "verdict": "match", "key": ["RPT-01", "RPT-02"], "why": ""}
+{"n": 19, "verdict": "match", "key": ["RPT-07"], "why": ""}
+{"n": 20, "verdict": "match", "key": ["REF-01"], "why": ""}
+{"n": 21, "verdict": "match", "key": ["REF-02"], "why": ""}
+{"n": 22, "verdict": "match", "key": ["RPT-07"], "why": ""}
+{"n": 23, "verdict": "match", "key": ["PUR-11"], "why": ""}
+{"n": 24, "verdict": "match", "key": ["PUR-21"], "why": ""}
+{"n": 25, "verdict": "match", "key": ["PUR-05"], "why": ""}
+{"n": 26, "verdict": "extra", "key": [], "why": "player_app.py:24 — '^[a-z_]{3,32}$'"}
+{"n": 27, "verdict": "match", "key": ["PUR-06"], "why": ""}
+{"n": 28, "verdict": "match", "key": ["PUR-07"], "why": ""}
+{"n": 29, "verdict": "match", "key": ["PUR-10"], "why": ""}
+{"n": 30, "verdict": "extra", "key": [], "why": "sql/player/003_purchase.sql:2 — (player_id, idempotency_key) の部分一意インデックス。PUR-06 の再送時の応答は述べていないので extra とした"}
+{"n": 31, "verdict": "match", "key": ["PUR-12"], "why": ""}
+{"n": 32, "verdict": "match", "key": ["PUR-13"], "why": ""}
+{"n": 33, "verdict": "match", "key": ["PUR-13"], "why": ""}
+{"n": 34, "verdict": "match", "key": ["PUR-08"], "why": ""}
+{"n": 35, "verdict": "match", "key": ["PUR-04"], "why": ""}
+{"n": 36, "verdict": "match", "key": ["PUR-01"], "why": ""}
+{"n": 37, "verdict": "match", "key": ["PUR-17"], "why": ""}
+{"n": 38, "verdict": "match", "key": ["PUR-02"], "why": ""}
+{"n": 39, "verdict": "partial", "key": ["PUR-03"], "why": "declined → failed は合うが、条件が広すぎる。confirm では approved・declined 以外の結果は failed にならず pending のまま(purchase.py:100-102)。approved 以外をすべて failed にするのは charge の経路だけ(purchase.py:89)。match と迷った"}
+{"n": 40, "verdict": "match", "key": ["PUR-18"], "why": ""}
+{"n": 41, "verdict": "match", "key": ["PUR-14"], "why": ""}
+{"n": 42, "verdict": "match", "key": ["PUR-19"], "why": ""}
+{"n": 43, "verdict": "match", "key": ["PUR-15"], "why": ""}
+{"n": 44, "verdict": "wrong", "key": [], "why": "purchase.py:89 — charge の経路では approved 以外の結果はすべて failed になる。pending のままなのは confirm の状態照会だけ(purchase.py:100-102)で、復元は経路を限定していない。「状態」を confirm の照会結果に限って読めば extra になるので迷った"}
+{"n": 45, "verdict": "extra", "key": [], "why": "purchase.py:92-93"}
+{"n": 46, "verdict": "match", "key": ["PUR-20"], "why": ""}
+{"n": 47, "verdict": "match", "key": ["PUR-20"], "why": ""}
+{"n": 48, "verdict": "match", "key": ["REF-03"], "why": ""}
+{"n": 49, "verdict": "match", "key": ["REF-03"], "why": ""}
+{"n": 50, "verdict": "match", "key": ["REF-05"], "why": ""}
+{"n": 51, "verdict": "match", "key": ["REF-04"], "why": ""}
+{"n": 52, "verdict": "extra", "key": [], "why": "purchase.py:128-129 — status='completed' の UPDATE が 0 行なら所有権を更新しない"}
+{"n": 53, "verdict": "match", "key": ["PUR-22"], "why": ""}
+{"n": 54, "verdict": "match", "key": ["RPT-07"], "why": ""}
+{"n": 55, "verdict": "match", "key": ["RPT-07"], "why": "台帳は「誰が」も記録するとするが、confirm の監査ログは取引番号と状態だけで操作者を含まない(player_app.py:160)。復元のほうが正しい", "ledger_error": true}
+{"n": 56, "verdict": "extra", "key": [], "why": "sql/player/001_player_domain.sql:6"}
+{"n": 57, "verdict": "extra", "key": [], "why": "sql/player/001_player_domain.sql:22-23"}
+{"n": 58, "verdict": "match", "key": ["SCH-02"], "why": ""}
+{"n": 59, "verdict": "match", "key": ["SCH-01"], "why": ""}
+{"n": 60, "verdict": "extra", "key": [], "why": "sql/player/001_player_domain.sql:73 — 主キー (player_id, trophy_id)"}
+{"n": 61, "verdict": "extra", "key": [], "why": "sql/player/001_player_domain.sql:82 — 主キー (player_id, title_id, save_slot)"}
+{"n": 62, "verdict": "match", "key": ["SCH-05"], "why": ""}
+{"n": 63, "verdict": "match", "key": ["SCH-03"], "why": ""}
+{"n": 64, "verdict": "match", "key": ["SCH-04"], "why": ""}
+{"n": 65, "verdict": "match", "key": ["REF-06"], "why": ""}
+{"n": 66, "verdict": "match", "key": ["VIEW-02"], "why": ""}
+{"n": 67, "verdict": "match", "key": ["VIEW-03"], "why": ""}
+{"n": 68, "verdict": "match", "key": ["DBA-03"], "why": ""}
+{"n": 69, "verdict": "match", "key": ["DBA-01"], "why": ""}
+{"n": 70, "verdict": "match", "key": ["DBA-02"], "why": ""}
+{"n": 71, "verdict": "extra", "key": [], "why": "sql/player_service_role.sql:5-10 — 全テーブルの SELECT を付与し、削除に当たる権限は付与していない。更新できる列の制限を述べていないので DBA の一致とはしない(基準 15)"}
+{"n": 72, "verdict": "extra", "key": [], "why": "sql/player_service_role.sql:8 — INSERT を付与。更新できる列の制限を述べていないので DBA-01/02 の一致とはしない(基準 15)"}
+{"n": 73, "verdict": "extra", "key": [], "why": "sql/review/001_review.sql:6"}
+{"n": 74, "verdict": "extra", "key": [], "why": "sql/review/001_review.sql:7、review.py:118-120 — insufficient のとき suggested_decision は NULL。REV-06 に近いが、保存できる値の制約なので extra とした"}
+{"n": 75, "verdict": "match", "key": ["REV-05"], "why": ""}
+{"n": 76, "verdict": "match", "key": ["REV-05"], "why": ""}
+{"n": 77, "verdict": "extra", "key": [], "why": "review.py:55 — [:200] と [:5]"}
+{"n": 78, "verdict": "extra", "key": [], "why": "review.py:56 — [:2000]"}
+{"n": 79, "verdict": "partial", "key": ["REV-05"], "why": "呼び出しは合計 2 回で、再依頼は 1 回だけ(review.py:101)。「最大 2 回まで再依頼」は回数が食い違う。LLM_INVALID で提案なしにする点は合う"}
+{"n": 80, "verdict": "match", "key": ["REV-11"], "why": ""}
+{"n": 81, "verdict": "match", "key": ["REV-11"], "why": ""}
+{"n": 82, "verdict": "match", "key": ["REV-03"], "why": ""}
+{"n": 83, "verdict": "match", "key": ["REV-04"], "why": "前半が REV-04。後半の SEARCH_DEGRADED は台帳にないが、ソースどおり(review.py:90-91)"}
+{"n": 84, "verdict": "match", "key": ["REV-06"], "why": ""}
+{"n": 85, "verdict": "match", "key": ["REV-07"], "why": ""}
+{"n": 86, "verdict": "match", "key": ["REV-08"], "why": ""}
+{"n": 87, "verdict": "match", "key": ["REV-02"], "why": ""}
+{"n": 88, "verdict": "match", "key": ["REV-13"], "why": ""}
+{"n": 89, "verdict": "extra", "key": [], "why": "review.py:120, 140-141 — PENDING を変えるのは decide だけ。REV-14 に近いが、判定後の遷移を述べていないので extra とした"}
+{"n": 90, "verdict": "match", "key": ["REV-14"], "why": "最新の提案が NO_SUGGESTION の場合は、古い PENDING は DECIDED にならず SUPERSEDED になる(review.py:140-141)。台帳 REV-14 と同じ言い方なので、基準 13 の注記に従い match のまま"}
+{"n": 91, "verdict": "match", "key": ["REV-14"], "why": ""}
+{"n": 92, "verdict": "match", "key": ["REV-12"], "why": ""}
+{"n": 93, "verdict": "match", "key": ["RPT-05"], "why": "審査 API 側から見た RPT-05 の 404/409(review.py:131-134)"}
+{"n": 94, "verdict": "match", "key": ["REV-15"], "why": ""}
+{"n": 95, "verdict": "match", "key": ["REV-17"], "why": ""}
+{"n": 96, "verdict": "match", "key": ["REV-18"], "why": ""}
+{"n": 97, "verdict": "partial", "key": ["REV-16"], "why": "期間の範囲と既定値だけで、統計が返す内容(REV-16 の結果の側)が欠けている。match と迷った"}
+{"n": 98, "verdict": "match", "key": ["REV-17"], "why": ""}
+{"n": 99, "verdict": "extra", "key": [], "why": "review_app.py:50、review.py:122 — (user_id or 'unknown') を created_by に入れる"}
+{"n": 100, "verdict": "extra", "key": [], "why": "review.py:12 — SYSTEM のルール 2"}
+{"n": 101, "verdict": "match", "key": ["REV-10"], "why": ""}
+{"n": 102, "verdict": "extra", "key": [], "why": "review.py:12 — SYSTEM のルール 1 と 4"}
+{"n": 103, "verdict": "match", "key": ["GW-01"], "why": ""}
+{"n": 104, "verdict": "extra", "key": [], "why": "payment_sandbox.py:14(新しい参照番号への課金について)"}
+{"n": 105, "verdict": "match", "key": ["GW-03"], "why": ""}

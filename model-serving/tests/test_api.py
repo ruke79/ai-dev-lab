@@ -1,11 +1,14 @@
 """model-serving API のテスト — 偽のバックエンド(hash · lexical)により GPU · モデルなしで動く。"""
+import json
 import math
+import sys
+import types
 
 import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from app.backends import HashEmbedder, OllamaEmbedder, l2_normalize
+from app.backends import CrossEncoderReranker, HashEmbedder, OllamaEmbedder, l2_normalize
 from app.config import Settings
 from app.main import create_app
 
@@ -93,14 +96,50 @@ def test_ollama_embedder_calls_api_embed_and_normalizes():
     assert e.embed(["a", "b"]) == [[0.6, 0.8], [0.0, 1.0]]
 
 
-def test_ollama_embedder_on_cpu_passes_num_gpu_zero():
+def test_ollama_embedder_can_stay_off_the_gpu():
+    seen = []
+
     def handler(request: httpx.Request) -> httpx.Response:
-        assert request.read() == b'{"model":"bge-m3","input":["a"],"options":{"num_gpu":0}}'
-        return httpx.Response(200, json={"embeddings": [[3.0, 4.0]]})
+        seen.append(json.loads(request.read()))
+        return httpx.Response(200, json={"embeddings": [[1.0, 0.0]]})
 
     e = OllamaEmbedder(_settings(embed_dim=2, embed_device="cpu"))
     e._client = httpx.Client(base_url="http://ollama", transport=httpx.MockTransport(handler))
-    assert e.embed(["a"]) == [[0.6, 0.8]]
+    e.embed(["a"])
+    assert seen == [{"model": "bge-m3", "input": ["a"], "options": {"num_gpu": 0}}]
+
+
+@pytest.fixture
+def fake_cross_encoder(monkeypatch):
+    """torch · sentence-transformers の代わり — どんな引数でモデルを読み込むかだけを見る。"""
+    calls = []
+    torch = types.ModuleType("torch")
+    torch.float16 = "float16"
+    torch.cuda = types.SimpleNamespace(is_available=lambda: True)
+    ce = types.ModuleType("sentence_transformers.cross_encoder")
+    ce.CrossEncoder = lambda name, **kw: calls.append(kw)
+    monkeypatch.setitem(sys.modules, "torch", torch)
+    monkeypatch.setitem(sys.modules, "sentence_transformers", types.ModuleType("sentence_transformers"))
+    monkeypatch.setitem(sys.modules, "sentence_transformers.cross_encoder", ce)
+    return calls, torch
+
+
+def test_reranker_loads_in_half_precision_only_when_asked(fake_cross_encoder):
+    calls, _ = fake_cross_encoder
+    CrossEncoderReranker(_settings())
+    CrossEncoderReranker(_settings(rerank_dtype="fp16"))
+    assert calls == [{"max_length": 512, "device": None},
+                     {"max_length": 512, "device": None, "model_kwargs": {"torch_dtype": "float16"}}]
+
+
+def test_half_precision_reranker_refuses_the_cpu(fake_cross_encoder):
+    calls, torch = fake_cross_encoder
+    with pytest.raises(ValueError, match="GPU"):
+        CrossEncoderReranker(_settings(rerank_dtype="fp16", rerank_device="cpu"))
+    torch.cuda.is_available = lambda: False
+    with pytest.raises(ValueError, match="GPU"):
+        CrossEncoderReranker(_settings(rerank_dtype="fp16"))
+    assert calls == []
 
 
 def test_l2_normalize_zero_vector():

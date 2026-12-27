@@ -24,7 +24,8 @@ AI を業務に組み込むための実験リポジトリです。
 |---|---|
 | `domain-rag/` | FastAPI サービス(インデックス作成・質問応答・player・通報審査)とテスト |
 | `model-serving/` | 埋め込み・リランクのサーバー(GPU なしで動くテスト用バックエンド付き) |
-| `ops/` | 検索評価ツール(`tools/rag-eval.py`)、評価セット、質問スクリプト |
+| `ops/` | 検索評価ツール(`tools/rag-eval.py`)、評価セット、CI のスモーク(`ci/eval-smoke.sh`)、質問スクリプト |
+| `experiments/` | 測って確かめた記録 — 1 つの問いにつき 1 フォルダー([一覧](experiments/README.md)) |
 | `docker-compose.yml` | ローカル開発用の PostgreSQL + pgvector |
 
 ## 検証環境
@@ -53,6 +54,12 @@ VRAM 12GB にはデスクトップ(約 2GB)・リランカー・LLM・埋め込�
 | `OLLAMA_MAX_LOADED_MODELS` | `2` | 1 だと LLM と埋め込みが必ず入れ替わる |
 
 リランカーを切る(`MS_RERANK_BACKEND=none`)と検索は約 25ms になりますが、設計ドキュメントの 13 問で MRR@10 が 0.96 → 0.92 に下がります。LLM を `gemma4:26b` に替えても引用の正確さは変わらず(0.80 と 0.81)、VRAM からあふれて回答が約 20 秒遅くなりました。LLM のコンテキスト長を縮めても(8192 → 4096)効果はありません(コンテキストの分は約 0.3GB)。
+
+## CI
+
+プルリクエストごとに、テスト(model-serving · domain-rag · 評価ツール)と**検索評価のゲート**を実行します。
+ゲートは、テスト用バックエンドでサンプルデータをインデックスして評価し、基準値(`ops/rag-eval/baseline-ci-gns.json`)より下がれば失敗します
+([実験 00](experiments/00-ci-baseline/README.md))。実際のモデルの品質を測るものではありません。
 
 ## 注意
 

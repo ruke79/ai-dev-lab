@@ -1,0 +1,27 @@
+{"n": 1, "kind": "invariant", "rule": "decisionは'actioned'または'dismissed'のいずれかである必要がある", "where": ["review_app.py:16"], "confidence": "high"}
+{"n": 2, "kind": "invariant", "rule": "noteの長さは10文字以上2000文字以内である必要がある", "where": ["review_app.py:18"], "confidence": "high"}
+{"n": 3, "kind": "authz", "rule": "操作にはROLES（'CS', 'ADMIN'）に含まれるロールが必要である", "where": ["review_app.py:39"], "confidence": "high"}
+{"n": 4, "kind": "invariant", "rule": "reportsの取得時、statusは'open', 'reviewing', 'actioned', 'dismissed'のいずれかである必要がある", "where": ["review_app.py:45"], "confidence": "high"}
+{"n": 5, "kind": "invariant", "rule": "decisionの作成時、user_idは数値である必要がある", "where": ["review_app.py:55"], "confidence": "high"}
+{"n": 6, "kind": "invariant", "rule": "decisionが'actioned'のとき、resolutionはNoneであってはならない", "where": ["review_app.py:57"], "confidence": "high"}
+{"n": 7, "kind": "invariant", "rule": "decisionが'actioned'のとき、resolutionはRESOLUTIONSに含まれる必要がある", "where": ["review_app.py:57"], "confidence": "high"}
+{"n": 8, "kind": "invariant", "rule": "statsの取得時、daysは1以上365以下である必要がある", "where": ["review_app.py:62"], "confidence": "high"}
+{"n": 9, "kind": "state", "rule": "suggestionの作成時、reportのstatusは'open'または'reviewing'である必要がある", "where": ["review.py:81"], "confidence": "high"}
+{"n": 10, "kind": "state", "rule": "suggestionが存在し、decisionが'insufficient'でないとき、statusは'PENDING'になる", "where": ["review.py:120"], "confidence": "high"}
+{"n": 11, "kind": "state", "rule": "suggestionが存在しないとき、statusは'NO_SUGGESTION'になる", "where": ["review.py:120"], "confidence": "high"}
+{"n": 12, "kind": "idempotency", "rule": "decide時、decisionとresolutionがsuggested_decisionおよびsuggested_resolutionと一致する場合、agreedはtrueになる", "where": ["review.py:140"], "confidence": "high"}
+{"n": 13, "kind": "state", "rule": "decide時、同一report_idの他のPENDINGなsuggestionのstatusは'SUPERSEDED'になる", "where": ["review.py:141"], "confidence": "high"}
+{"n": 14, "kind": "invariant", "rule": "decisionが'actioned'でない場合、severityは0になる", "where": ["review.py:167"], "confidence": "high"}
+{"n": 15, "kind": "invariant", "rule": "suggestionテーブルのstatusは'PENDING', 'NO_SUGGESTION', 'DECIDED', 'SUPERSEDED'のいずれかである必要がある", "where": ["sql/review/001_review.sql:6"], "confidence": "high"}
+{"n": 16, "kind": "invariant", "rule": "suggestionテーブルのsuggested_decisionは'actioned'または'dismissed'である必要がある", "where": ["sql/review/001_review.sql:7"], "confidence": "high"}
+{"n": 17, "kind": "invariant", "rule": "usernameは[A-Za-z0-9_-]の3〜32文字である必要がある", "where": ["lookups.py:4"], "confidence": "high"}
+{"n": 18, "kind": "invariant", "rule": "ROLESは('CS', 'ADMIN')である", "where": ["lookups.py:7"], "confidence": "high"}
+{"n": 19, "kind": "invariant", "rule": "RESOLUTIONSは('warning', '7day_suspension', '30day_suspension', 'permanent_ban')である", "where": ["lookups.py:6"], "confidence": "high"}
+{"n": 20, "kind": "invariant", "rule": "parse時、noteは空でない文字列である必要がある", "where": ["review.py:47"], "confidence": "high"}
+{"n": 21, "kind": "invariant", "rule": "parse時、decisionが'actioned'であればresolutionはRESOLUTIONSに含まれる必要がある", "where": ["review.py:50"], "confidence": "high"}
+{"n": 22, "kind": "invariant", "rule": "parse時、decisionが'actioned'でない場合はresolutionはNoneになる", "where": ["review.py:53"], "confidence": "high"}
+{"n": 23, "kind": "invariant", "rule": "parse時、noteは2000文字以内で切り捨てられる", "where": ["review.py:56"], "confidence": "high"}
+{"n": 24, "kind": "failure", "rule": "判定事例の検索が劣化（degraded）または失敗（UNAVAILABLE）した場合、警告が追加される", "where": ["review.py:90", "review.py:96"], "confidence": "high"}
+{"n": 25, "kind": "failure", "rule": "判定事例が見つからない場合、警告が追加される", "where": ["review.py:93"], "confidence": "high"}
+{"n": 26, "kind": "failure", "rule": "suggestionのdecisionが'insufficient'のとき、警告が追加される", "where": ["review.py:112"], "confidence": "high"}
+{"n": 27, "kind": "failure", "rule": "suggestionが存在し、noteに引用が含まれない場合、警告が追加される", "where": ["review.py:115", "review.py:117"], "confidence": "high"}

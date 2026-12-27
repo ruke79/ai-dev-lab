@@ -45,15 +45,11 @@ class OllamaEmbedder:
         self.name = f"ollama:{s.embed_model}"
         self.dim = s.embed_dim
         self._model = s.embed_model
-        # cpu のときだけ num_gpu=0(GPU に 1 層も載せない)を渡す — auto では何も渡さず、Ollama の判断に任せる。
-        self._options = {"num_gpu": 0} if s.embed_device == "cpu" else None
+        self._options = {"options": {"num_gpu": 0}} if s.embed_device == "cpu" else {}      # num_gpu = GPU に載せる層の数
         self._client = httpx.Client(base_url=s.ollama_url, timeout=s.request_timeout_s)
 
     def embed(self, texts: list[str]) -> list[list[float]]:
-        body: dict = {"model": self._model, "input": texts}
-        if self._options:
-            body["options"] = self._options
-        r = self._client.post("/api/embed", json=body)
+        r = self._client.post("/api/embed", json={"model": self._model, "input": texts, **self._options})
         r.raise_for_status()
         return [l2_normalize(v) for v in r.json()["embeddings"]]
 
@@ -65,7 +61,7 @@ class SentenceTransformerEmbedder:
         from sentence_transformers import SentenceTransformer  # 重い依存関係 — 選んだときだけ
 
         self.name = f"st:{s.embed_model}"
-        self._model = SentenceTransformer(s.embed_model)
+        self._model = SentenceTransformer(s.embed_model, device="cpu" if s.embed_device == "cpu" else None)
         self.dim = self._model.get_sentence_embedding_dimension()
 
     def embed(self, texts: list[str]) -> list[list[float]]:
@@ -113,7 +109,14 @@ class CrossEncoderReranker:
 
         device = None if s.rerank_device == "auto" else s.rerank_device
         self.name = f"cross-encoder:{s.rerank_model}"
-        self._model = CrossEncoder(s.rerank_model, max_length=s.rerank_max_length, device=device)
+        extra = {}
+        if s.rerank_dtype == "fp16":
+            import torch
+
+            if device == "cpu" or not torch.cuda.is_available():
+                raise ValueError("MS_RERANK_DTYPE=fp16 には GPU が必要(CPU ではかえって遅い) — MS_RERANK_DEVICE と CUDA を確認する")
+            extra["model_kwargs"] = {"torch_dtype": torch.float16}
+        self._model = CrossEncoder(s.rerank_model, max_length=s.rerank_max_length, device=device, **extra)
 
     def score(self, query: str, documents: list[str]) -> list[float]:
         scores = self._model.predict([(query, d) for d in documents])

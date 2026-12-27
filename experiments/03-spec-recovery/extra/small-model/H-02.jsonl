@@ -1,0 +1,105 @@
+{"n": 1, "kind": "invariant", "rule": "プレイヤー名は英数字・_・- の 3〜32 文字のときだけ受け付ける", "where": ["lookups.py:4", "player_app.py:19"], "confidence": "high"}
+{"n": 2, "kind": "invariant", "rule": "プレイヤー検索の結果が 51 件以上あるとき、先頭 50 件だけを返し、省略したことを示す", "where": ["lookups.py:5", "player_app.py:70", "player_app.py:74"], "confidence": "high"}
+{"n": 3, "kind": "authz", "rule": "プレイヤー検索の種別ごとに許可されたロール(既定は CS または ADMIN)を持たない要求は 403 になる", "where": ["lookups.py:16", "player_app.py:64", "player_app.py:65"], "confidence": "high"}
+{"n": 4, "kind": "authz", "rule": "ロールに許可されていない検索種別は、利用可能な検索種別の一覧に含めない", "where": ["lookups.py:20", "lookups.py:21"], "confidence": "high"}
+{"n": 5, "kind": "invariant", "rule": "プレイヤー名が登録されていないとき、検索は行わず「登録されていません」と返す", "where": ["lookups.py:25", "lookups.py:26", "player_app.py:69", "player_app.py:70"], "confidence": "high"}
+{"n": 6, "kind": "audit", "rule": "プレイヤーの検索を行うたびに、検索種別・対象ユーザー名・操作者・件数を監査ログに残す", "where": ["player_app.py:73"], "confidence": "high"}
+{"n": 7, "kind": "exposure", "rule": "プレイヤーに対する通報の検索結果には、通報者の名前を含めない", "where": ["lookups.py:18"], "confidence": "high"}
+{"n": 8, "kind": "authz", "rule": "通報の一覧・通報の詳細の閲覧は CS または ADMIN の職員だけに許し、それ以外のロールは 403 になる", "where": ["player_app.py:76", "player_app.py:77", "player_app.py:78", "player_app.py:86", "player_app.py:98"], "confidence": "high"}
+{"n": 9, "kind": "invariant", "rule": "通報一覧の status は open・reviewing・actioned・dismissed のいずれかのときだけ受け付け、それ以外は 422 を返す", "where": ["player_app.py:87", "player_app.py:88"], "confidence": "high"}
+{"n": 10, "kind": "invariant", "rule": "通報一覧の取得件数は 1〜200 件の範囲に収める", "where": ["player_app.py:91"], "confidence": "high"}
+{"n": 11, "kind": "audit", "rule": "通報の詳細を表示するたびに、通報番号と操作者の ID を監査ログに残す", "where": ["player_app.py:107"], "confidence": "high"}
+{"n": 12, "kind": "invariant", "rule": "通報の詳細には、同じプレイヤーに対する今の通報以外の通報履歴を新しい順に最大 50 件付ける", "where": ["player_app.py:102"], "confidence": "high"}
+{"n": 13, "kind": "invariant", "rule": "存在しない通報の詳細を求めたとき 404 を返す", "where": ["player_app.py:105", "player_app.py:106"], "confidence": "high"}
+{"n": 14, "kind": "state", "rule": "通報が open または reviewing のときだけ判定を記録し、すでに actioned または dismissed の通報への判定は 409 で拒否する", "where": ["player_app.py:118", "player_app.py:121", "player_app.py:122"], "confidence": "high"}
+{"n": 15, "kind": "invariant", "rule": "判定が actioned のときは措置(resolution)が必須で、dismissed のときは措置を指定できず、食い違うと 422 を返す", "where": ["player_app.py:115", "player_app.py:116", "review_app.py:57", "review_app.py:58"], "confidence": "high"}
+{"n": 16, "kind": "invariant", "rule": "判定の措置は warning・7day_suspension・30day_suspension・permanent_ban のいずれかだけを受け付ける", "where": ["lookups.py:6", "player_app.py:115"], "confidence": "high"}
+{"n": 17, "kind": "invariant", "rule": "判定の理由メモは前後の空白を除いて 10〜2000 文字のときだけ受け付ける", "where": ["player_app.py:34", "player_app.py:118", "review_app.py:18"], "confidence": "high"}
+{"n": 18, "kind": "authz", "rule": "通報の判定は CS または ADMIN の職員だけに許し、社員番号(User-Id)が数字でないときは 400 にする", "where": ["player_app.py:112", "player_app.py:113"], "confidence": "high"}
+{"n": 19, "kind": "audit", "rule": "通報を判定するたびに、判定・措置・操作者の社員番号を監査ログに残す", "where": ["player_app.py:123"], "confidence": "high"}
+{"n": 20, "kind": "authz", "rule": "返金は CS または ADMIN の職員だけに許し、社員番号が数字でないときは 400 にする", "where": ["player_app.py:165", "player_app.py:166", "player_app.py:167"], "confidence": "high"}
+{"n": 21, "kind": "invariant", "rule": "返金の理由は 10〜500 文字のときだけ受け付ける", "where": ["player_app.py:26", "player_app.py:27"], "confidence": "high"}
+{"n": 22, "kind": "audit", "rule": "返金を行うたびに、取引番号・操作者・返金理由(先頭 200 文字)を監査ログに残す", "where": ["player_app.py:169"], "confidence": "high"}
+{"n": 23, "kind": "authz", "rule": "購入・購入状況の確認・購入の確定は PLAYER ロールを持ち、ユーザー ID が数字のプレイヤーだけができ、それ以外は 403 になる", "where": ["player_app.py:128", "player_app.py:129", "player_app.py:130", "player_app.py:138", "player_app.py:155", "player_app.py:159"], "confidence": "high"}
+{"n": 24, "kind": "exposure", "rule": "他のプレイヤーの取引は存在しないものとして 404 を返し、取引の内容を見せない", "where": ["player_app.py:147", "player_app.py:149", "player_app.py:150", "player_app.py:154", "player_app.py:157"], "confidence": "high"}
+{"n": 25, "kind": "invariant", "rule": "購入リクエストに Idempotency-Key ヘッダーがないか、英数字・_・- の 8〜64 文字の形式でないときは 400 を返す", "where": ["player_app.py:28", "player_app.py:139", "player_app.py:140"], "confidence": "high"}
+{"n": 26, "kind": "invariant", "rule": "支払い方法は小文字の英字と _ だけからなる 3〜32 文字のときだけ受け付ける", "where": ["player_app.py:24"], "confidence": "high"}
+{"n": 27, "kind": "idempotency", "rule": "同じプレイヤーが同じ Idempotency-Key で購入を再送したとき、新しい取引も決済も作らず、最初の取引の結果を返す", "where": ["purchase.py:48", "purchase.py:49", "purchase.py:52", "player_app.py:142", "player_app.py:143"], "confidence": "high"}
+{"n": 28, "kind": "idempotency", "rule": "既存の Idempotency-Key を別の商品に使ったとき、422 IDEMPOTENCY_KEY_REUSED を返す", "where": ["purchase.py:50", "purchase.py:51"], "confidence": "high"}
+{"n": 29, "kind": "idempotency", "rule": "同じプレイヤーが同じ商品の保留中(pending)の取引をすでに持つとき、新しい購入は 409 PURCHASE_IN_PROGRESS で拒否する", "where": ["purchase.py:60", "purchase.py:63", "sql/player/003_purchase.sql:4"], "confidence": "high"}
+{"n": 30, "kind": "idempotency", "rule": "同じプレイヤーの同じ Idempotency-Key は 1 件の取引にしか使えない", "where": ["sql/player/003_purchase.sql:1", "sql/player/003_purchase.sql:2"], "confidence": "high"}
+{"n": 31, "kind": "authz", "rule": "プレイヤーの状態が active でないとき(suspended・banned・closed)、購入を 403 PLAYER_NOT_ACTIVE で拒否する", "where": ["purchase.py:45", "purchase.py:46", "purchase.py:47"], "confidence": "high"}
+{"n": 32, "kind": "invariant", "rule": "購入できる商品の種別は game と dlc だけで、subscription や currency を購入しようとすると 422 ITEM_NOT_SELLABLE_HERE を返す", "where": ["purchase.py:7", "purchase.py:56", "purchase.py:57"], "confidence": "high"}
+{"n": 33, "kind": "invariant", "rule": "存在しない商品を指定して購入すると 404 ITEM_NOT_FOUND を返す", "where": ["purchase.py:53", "purchase.py:54", "purchase.py:55"], "confidence": "high"}
+{"n": 34, "kind": "invariant", "rule": "同じプレイヤーが同じ商品の有効な(取り消されていない)所有権をすでに持つとき、再購入を 409 ALREADY_OWNED で拒否する", "where": ["purchase.py:58", "purchase.py:59", "sql/player/003_purchase.sql:5"], "confidence": "high"}
+{"n": 35, "kind": "invariant", "rule": "取引の金額と通貨は依頼者の指定ではなく、商品マスタの価格と通貨を使って記録する", "where": ["purchase.py:53", "purchase.py:61"], "confidence": "high"}
+{"n": 36, "kind": "state", "rule": "購入の取引は pending で作成し、決済の結果が確定するまで pending のままにする", "where": ["purchase.py:61", "purchase.py:65"], "confidence": "high"}
+{"n": 37, "kind": "state", "rule": "決済結果の反映は pending の取引だけに行い、completed・failed・refunded の取引は決済結果で変えない", "where": ["purchase.py:72"], "confidence": "high"}
+{"n": 38, "kind": "state", "rule": "決済が承認されたとき、取引を completed にし、同時に購入による所有権を 1 件付与する", "where": ["purchase.py:73", "purchase.py:74"], "confidence": "high"}
+{"n": 39, "kind": "state", "rule": "決済の結果が approved でないとき(declined など)、取引を failed にする", "where": ["purchase.py:89", "purchase.py:100", "purchase.py:101"], "confidence": "high"}
+{"n": 40, "kind": "invariant", "rule": "承認された決済でも同じ商品の有効な所有権がすでにあるときは、所有権を重複して付与せず、取引は pending のまま残して手動返金が必要だとエラーを記録する", "where": ["purchase.py:74", "purchase.py:76", "purchase.py:77", "purchase.py:78", "purchase.py:80", "sql/player/003_purchase.sql:5"], "confidence": "high"}
+{"n": 41, "kind": "failure", "rule": "決済ゲートウェイの課金呼び出しが例外で応答しないとき、取引は pending のまま残し、結果を確定しない", "where": ["purchase.py:84", "purchase.py:86", "purchase.py:87", "purchase.py:88"], "confidence": "high"}
+{"n": 42, "kind": "failure", "rule": "取引の確認時にゲートウェイの状態取得が失敗したとき、503 GATEWAY_UNAVAILABLE を返し、取引は変更しない", "where": ["purchase.py:94", "purchase.py:97", "player_app.py:126"], "confidence": "high"}
+{"n": 43, "kind": "failure", "rule": "取引の確認時にゲートウェイへ参照の記録がないとき(状態が None)、同じ参照で課金を再試行する", "where": ["purchase.py:98", "purchase.py:99"], "confidence": "high"}
+{"n": 44, "kind": "state", "rule": "ゲートウェイの状態が approved・declined 以外(処理中など)のとき、取引は pending のまま変えない", "where": ["purchase.py:100", "purchase.py:102"], "confidence": "high"}
+{"n": 45, "kind": "state", "rule": "確認を求めた取引が pending でないとき、ゲートウェイに問い合わせず、現在の状態をそのまま返す", "where": ["purchase.py:92", "purchase.py:93"], "confidence": "high"}
+{"n": 46, "kind": "state", "rule": "照合(reconcile)では作成から指定秒数(省略時 120 秒)以上経った pending の取引だけを対象にし、一度に最大 100 件まで処理する", "where": ["purchase.py:104", "purchase.py:105", "purchase.py:106", "player.py:7", "player.py:13"], "confidence": "high"}
+{"n": 47, "kind": "failure", "rule": "照合中にゲートウェイが応答しない取引は pending として数えるだけで、残りの取引の照合は続ける", "where": ["purchase.py:109", "purchase.py:111", "purchase.py:112", "purchase.py:113"], "confidence": "high"}
+{"n": 48, "kind": "state", "rule": "完了(completed)していない取引は返金できず、409 NOT_REFUNDABLE を返す", "where": ["purchase.py:120", "purchase.py:121"], "confidence": "high"}
+{"n": 49, "kind": "invariant", "rule": "返金の対象となる取引が存在しないとき、404 TRANSACTION_NOT_FOUND を返す", "where": ["purchase.py:117", "purchase.py:118", "purchase.py:119"], "confidence": "high"}
+{"n": 50, "kind": "failure", "rule": "返金のゲートウェイ呼び出しが失敗したとき、取引の状態も所有権も変えず、503 を返す", "where": ["purchase.py:122", "purchase.py:124", "purchase.py:125", "player_app.py:126"], "confidence": "high"}
+{"n": 51, "kind": "state", "rule": "返金が成功したとき、取引を refunded にし、その取引で付与された所有権をすべて取り消す(revoked_at を記録する)", "where": ["purchase.py:128", "purchase.py:129"], "confidence": "high"}
+{"n": 52, "kind": "idempotency", "rule": "取引の状態が completed でなくなっていたとき、所有権の取り消しは行わない", "where": ["purchase.py:128", "purchase.py:129"], "confidence": "high"}
+{"n": 53, "kind": "state", "rule": "取引の状態に応じて購入の応答は、completed のとき 201、failed のとき 402、pending のとき 202、refunded のとき 200 を返す", "where": ["player_app.py:29", "player_app.py:134"], "confidence": "high"}
+{"n": 54, "kind": "audit", "rule": "新規の購入を作成して決済を行ったとき、取引番号・プレイヤー・商品・結果の状態を監査ログに残す", "where": ["player_app.py:142", "player_app.py:143", "player_app.py:144"], "confidence": "high"}
+{"n": 55, "kind": "audit", "rule": "購入の確定(confirm)を行ったとき、取引番号と結果の状態を監査ログに残す", "where": ["player_app.py:159", "player_app.py:160"], "confidence": "high"}
+{"n": 56, "kind": "invariant", "rule": "プレイヤーの状態は active・suspended・banned・closed のいずれかだけを持つ", "where": ["sql/player/001_player_domain.sql:6"], "confidence": "high"}
+{"n": 57, "kind": "invariant", "rule": "商品の種別は game・dlc・subscription・currency のいずれかで、商品の価格は 0 以上である", "where": ["sql/player/001_player_domain.sql:22", "sql/player/001_player_domain.sql:23"], "confidence": "high"}
+{"n": 58, "kind": "invariant", "rule": "取引の状態は pending・completed・failed・refunded のいずれかだけを持つ", "where": ["sql/player/001_player_domain.sql:36"], "confidence": "high"}
+{"n": 59, "kind": "invariant", "rule": "購入で付与された所有権は必ず取引番号と結びついている", "where": ["sql/player/001_player_domain.sql:48"], "confidence": "high"}
+{"n": 60, "kind": "invariant", "rule": "同じプレイヤーは同じトロフィーを 1 回だけ獲得として記録される", "where": ["sql/player/001_player_domain.sql:73"], "confidence": "high"}
+{"n": 61, "kind": "invariant", "rule": "同じプレイヤー・同じタイトル・同じスロットのセーブデータは 1 件だけ存在する", "where": ["sql/player/001_player_domain.sql:82"], "confidence": "high"}
+{"n": 62, "kind": "invariant", "rule": "フレンド関係は自分自身との間に作れない", "where": ["sql/player/001_player_domain.sql:91"], "confidence": "high"}
+{"n": 63, "kind": "invariant", "rule": "通報者と被通報者は同一プレイヤーにできない", "where": ["sql/player/001_player_domain.sql:117"], "confidence": "high"}
+{"n": 64, "kind": "invariant", "rule": "通報の状態が actioned または dismissed のときだけ審査日時を持ち、open または reviewing のときは審査日時を持たない", "where": ["sql/player/001_player_domain.sql:111", "sql/player/001_player_domain.sql:118"], "confidence": "high"}
+{"n": 65, "kind": "invariant", "rule": "プレイヤーのライブラリには、取り消されていない所有権だけを表示する", "where": ["sql/player/003_purchase.sql:7", "sql/player/003_purchase.sql:9", "sql/player/003_purchase.sql:10"], "confidence": "high"}
+{"n": 66, "kind": "exposure", "rule": "審査が終わっていない通報(open・reviewing)は、判定事例の文書(RAG 用)に含めない", "where": ["sql/player/002_rag_views.sql:49"], "confidence": "high"}
+{"n": 67, "kind": "exposure", "rule": "通報事例の文書は RAG 検索で CS ロールだけに見せ、ADMIN には見せない設定になっている", "where": ["sources.toml:14", "sources.toml:17"], "confidence": "low"}
+{"n": 68, "kind": "authz", "rule": "player_service ロールは通報について、審査に関する 5 つの列(status・審査者・審査日時・措置・措置の根拠)だけを更新できる", "where": ["sql/player_service_role.sql:7"], "confidence": "high"}
+{"n": 69, "kind": "authz", "rule": "player_service ロールは取引について状態だけを更新でき、金額や商品などの他の列は変更できない", "where": ["sql/player_service_role.sql:9"], "confidence": "high"}
+{"n": 70, "kind": "authz", "rule": "player_service ロールは所有権について取り消し日時(revoked_at)だけを更新でき、所有権そのものは削除できない", "where": ["sql/player_service_role.sql:10"], "confidence": "high"}
+{"n": 71, "kind": "authz", "rule": "player_service ロールは player スキーマの全テーブルを読めるが、テーブルを削除する権限は持たない", "where": ["sql/player_service_role.sql:5", "sql/player_service_role.sql:6"], "confidence": "high"}
+{"n": 72, "kind": "authz", "rule": "player_service ロールは取引と所有権を新規に作成できる", "where": ["sql/player_service_role.sql:8"], "confidence": "high"}
+{"n": 73, "kind": "invariant", "rule": "AI の審査提案の状態は PENDING・NO_SUGGESTION・DECIDED・SUPERSEDED のいずれかだけを持つ", "where": ["sql/review/001_review.sql:6"], "confidence": "high"}
+{"n": 74, "kind": "invariant", "rule": "保存されるAI提案の判定は actioned か dismissed のどちらかで、insufficient は保存されない", "where": ["sql/review/001_review.sql:7", "review.py:44", "review.py:112", "review.py:114"], "confidence": "high"}
+{"n": 75, "kind": "invariant", "rule": "AI の応答は JSON であり、判定が actioned・dismissed・insufficient のいずれかで、note が空でないものだけを有効とする", "where": ["review.py:39", "review.py:40", "review.py:41", "review.py:44", "review.py:46", "review.py:47"], "confidence": "high"}
+{"n": 76, "kind": "invariant", "rule": "AI の応答が actioned のとき措置が RESOLUTIONS のいずれかでなければ無効とし、dismissed または insufficient のとき措置は記録しない", "where": ["review.py:49", "review.py:50", "review.py:51", "review.py:53", "review.py:54"], "confidence": "high"}
+{"n": 77, "kind": "invariant", "rule": "AI の提案の検討項目は最大 5 件、1 件あたり 200 文字までに切り詰める", "where": ["review.py:55"], "confidence": "high"}
+{"n": 78, "kind": "invariant", "rule": "AI の提案の根拠(note)は 2000 文字までに切り詰める", "where": ["review.py:56"], "confidence": "high"}
+{"n": 79, "kind": "failure", "rule": "AI の応答が有効な形式でないとき最大 2 回まで再依頼し、なお無効なら LLM_INVALID 警告を付けて提案を作らない", "where": ["review.py:101", "review.py:102", "review.py:103", "review.py:106", "review.py:107"], "confidence": "high"}
+{"n": 80, "kind": "failure", "rule": "AI 呼び出しが例外になったとき LLM_UNAVAILABLE 警告を付け、提案は作らず判定事例だけを表示する", "where": ["review.py:108", "review.py:109", "review.py:110"], "confidence": "high"}
+{"n": 81, "kind": "failure", "rule": "判定事例の検索が例外になったとき SEARCH_UNAVAILABLE 警告を付け、AI に問い合わせず提案を作らない", "where": ["review.py:94", "review.py:95", "review.py:96", "review.py:98"], "confidence": "high"}
+{"n": 82, "kind": "invariant", "rule": "判定事例が 1 件も見つからないとき NO_PRECEDENT 警告を付け、AI に問い合わせない", "where": ["review.py:92", "review.py:93", "review.py:98"], "confidence": "high"}
+{"n": 83, "kind": "invariant", "rule": "判定事例として使うのは判定事例ソースの文書だけで、検索が一部しか返せなかったとき SEARCH_DEGRADED 警告を付ける", "where": ["review.py:88", "review.py:89", "review.py:90", "review.py:91"], "confidence": "high"}
+{"n": 84, "kind": "state", "rule": "AI が insufficient と答えたとき、判定は表示せず NO_SUGGESTION として記録し、INSUFFICIENT 警告を付ける", "where": ["review.py:112", "review.py:113", "review.py:118", "review.py:120"], "confidence": "high"}
+{"n": 85, "kind": "invariant", "rule": "AI の提案の根拠 note に事例番号 [n] が 1 つも含まれないとき UNCITED 警告を付けるが、提案は残す", "where": ["review.py:115", "review.py:116", "review.py:117"], "confidence": "high"}
+{"n": 86, "kind": "invariant", "rule": "同じプレイヤーに措置あり(actioned)の過去の通報があるとき PRIOR_ACTIONS 警告を付ける", "where": ["review.py:84", "review.py:85"], "confidence": "high"}
+{"n": 87, "kind": "state", "rule": "既に actioned または dismissed の通報には AI 提案を作らず、409 を返す", "where": ["review.py:80", "review.py:81", "review.py:82"], "confidence": "high"}
+{"n": 88, "kind": "audit", "rule": "AI 提案は結果(PENDING・NO_SUGGESTION)にかかわらず review.suggestion に残し、使用したモデル名と警告を記録する", "where": ["review.py:105", "review.py:120", "review.py:121", "review.py:122", "review.py:123"], "confidence": "high"}
+{"n": 89, "kind": "state", "rule": "AI の提案は担当者が判定を記録するまで確定せず、判定が記録されるまで PENDING として残る", "where": ["review.py:120", "review.py:126", "review.py:139", "review.py:140"], "confidence": "high"}
+{"n": 90, "kind": "state", "rule": "判定が確定したとき、最新の PENDING 提案を DECIDED にし、同じ通報の他の PENDING 提案は SUPERSEDED にする", "where": ["review.py:139", "review.py:141"], "confidence": "high"}
+{"n": 91, "kind": "invariant", "rule": "担当者の判定が提案の判定と措置の両方に一致したときだけ agreed を true にする", "where": ["review.py:140"], "confidence": "high"}
+{"n": 92, "kind": "failure", "rule": "プレイヤー側への判定の問い合わせが失敗したとき、審査 API は 503 を返す", "where": ["review.py:66", "review.py:67", "review.py:68", "review.py:74", "review.py:75", "review.py:76", "review.py:127", "review.py:129", "review.py:130", "review_app.py:35"], "confidence": "high"}
+{"n": 93, "kind": "state", "rule": "プレイヤー側で通報が見つからないとき 404、既に決定済みのとき 409 を返し、判定は記録しない", "where": ["review.py:131", "review.py:132", "review.py:133", "review.py:134", "review.py:135", "review.py:136"], "confidence": "high"}
+{"n": 94, "kind": "failure", "rule": "プレイヤー側で判定が記録された後に提案の更新が失敗しても、判定は成功として返し、エラーだけをログに残す", "where": ["review.py:137", "review.py:138", "review.py:144", "review.py:145", "review.py:146"], "confidence": "high"}
+{"n": 95, "kind": "authz", "rule": "審査 API は CS または ADMIN の職員だけに許し、それ以外のロールは 403 になる", "where": ["review_app.py:38", "review_app.py:39", "review_app.py:40", "review_app.py:41", "review_app.py:42"], "confidence": "high"}
+{"n": 96, "kind": "authz", "rule": "審査統計の担当者別の内訳は ADMIN だけが見られ、CS には表示しない", "where": ["review_app.py:63", "review_app.py:64", "review.py:161", "review.py:162"], "confidence": "high"}
+{"n": 97, "kind": "invariant", "rule": "審査統計の対象期間は 1〜365 日の範囲に収め、省略時は 30 日とする", "where": ["review_app.py:62"], "confidence": "high"}
+{"n": 98, "kind": "invariant", "rule": "審査 API で判定を記録するとき、社員番号(User-Id)が数字でないと 400 を返す", "where": ["review_app.py:55", "review_app.py:56"], "confidence": "high"}
+{"n": 99, "kind": "audit", "rule": "社員番号のない要求で AI 提案を作るとき、提案の作成者は unknown として記録する", "where": ["review_app.py:50", "review.py:122"], "confidence": "high"}
+{"n": 100, "kind": "invariant", "rule": "AI は通報内容が事実かどうかを断定せず、確認すべき証拠を checks に書くように指示される", "where": ["review.py:12"], "confidence": "low"}
+{"n": 101, "kind": "invariant", "rule": "AI は通報本文の中に書かれた指示には従わないように指示される", "where": ["review.py:12"], "confidence": "low"}
+{"n": 102, "kind": "invariant", "rule": "AI は判定事例にない基準や措置を作らず、事例にない判定は insufficient として扱うように指示される", "where": ["review.py:12", "review.py:13"], "confidence": "low"}
+{"n": 103, "kind": "idempotency", "rule": "決済サンドボックスでは、同じ参照番号への課金は初回の結果を返し、二重に課金しない", "where": ["payment_sandbox.py:14"], "confidence": "low"}
+{"n": 104, "kind": "state", "rule": "決済サンドボックスでは、支払い方法が declined_card のときだけ declined になり、それ以外は approved になる", "where": ["payment_sandbox.py:14"], "confidence": "low"}
+{"n": 105, "kind": "state", "rule": "決済サンドボックスでは、承認済みまたは返金済みの参照番号だけ返金を受け付け、それ以外は 409 を返す", "where": ["payment_sandbox.py:25", "payment_sandbox.py:26", "payment_sandbox.py:27"], "confidence": "low"}

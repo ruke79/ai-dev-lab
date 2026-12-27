@@ -1,0 +1,109 @@
+{"n": 1, "kind": "invariant", "rule": "LookupRequest の username は指定されたパターンに従わなければならない", "where": ["player_app.py:19"], "confidence": "high", "part": "purchase"}
+{"n": 2, "kind": "invariant", "rule": "PurchaseRequest の storeItemId は 1 以上でなければならない", "where": ["player_app.py:23"], "confidence": "high", "part": "purchase"}
+{"n": 3, "kind": "invariant", "rule": "PurchaseRequest の paymentMethod は指定されたパターンに従わなければならない", "where": ["player_app.py:24"], "confidence": "high", "part": "purchase"}
+{"n": 4, "kind": "invariant", "rule": "RefundRequest の reason は 10 文字以上 500 文字以下でなければならない", "where": ["player_app.py:27"], "confidence": "high", "part": "purchase"}
+{"n": 5, "kind": "invariant", "rule": "DecisionRequest の decision は 'actioned' または 'dismissed' でなければならない", "where": ["player_app.py:32"], "confidence": "high", "part": "purchase"}
+{"n": 6, "kind": "invariant", "rule": "DecisionRequest の note は 10 文字以上 2000 文字以下でなければならない", "where": ["player_app.py:34"], "confidence": "high", "part": "purchase"}
+{"n": 7, "kind": "authz", "rule": "lookup エンドポイントは CATALOG に存在する仕様（spec）に対してのみ実行可能である", "where": ["player_app.py:62"], "confidence": "high", "part": "purchase"}
+{"n": 8, "kind": "authz", "rule": "lookup エンドポイントはユーザーのロールが仕様（spec）の許可されたロールに含まれている必要がある", "where": ["player_app.py:64"], "confidence": "high", "part": "purchase"}
+{"n": 9, "kind": "invariant", "rule": "lookup エンドポイントはユーザーが存在する場合のみ行を返す", "where": ["player_app.py:69"], "confidence": "high", "part": "purchase"}
+{"n": 10, "kind": "invariant", "rule": "reports エンドポイントの status は 'open', 'reviewing', 'actioned', 'dismissed' のいずれかである必要がある", "where": ["player_app.py:87"], "confidence": "high", "part": "purchase"}
+{"n": 11, "kind": "invariant", "rule": "reports エンドポイントの limit は 1 以上 200 以下でなければならない", "where": ["player_app.py:91"], "confidence": "high", "part": "purchase"}
+{"n": 12, "kind": "invariant", "rule": "decide エンドポイントは user_id が数字である必要がある", "where": ["player_app.py:113"], "confidence": "high", "part": "purchase"}
+{"n": 13, "kind": "invariant", "rule": "decide エンドポイントでは decision が 'actioned' のとき resolution は None でなく RESOLUTIONS に含まれていなければならない", "where": ["player_app.py:115"], "confidence": "high", "part": "purchase"}
+{"n": 14, "kind": "state", "rule": "decide エンドポイントは status が 'open' または 'reviewing' のレポートのみを更新する", "where": ["player_app.py:118"], "confidence": "high", "part": "purchase"}
+{"n": 15, "kind": "state", "rule": "decide エンドポイントにおいて、レポートが存在するが status が 'open' または 'reviewing' でない場合は 409 を返す", "where": ["player_app.py:122"], "confidence": "high", "part": "purchase"}
+{"n": 16, "kind": "invariant", "rule": "buy エンドポイントは正規表現に一致する idempotency_key ヘッダーを必須とする", "where": ["player_app.py:139"], "confidence": "high", "part": "purchase"}
+{"n": 17, "kind": "authz", "rule": "own 関数はトランザクションの player_id がユーザーの ID と一致することを確認する", "where": ["player_app.py:149"], "confidence": "high", "part": "purchase"}
+{"n": 18, "kind": "invariant", "rule": "refund エンドポイントは user_id が数字である必要がある", "where": ["player_app.py:166"], "confidence": "high", "part": "purchase"}
+{"n": 19, "kind": "state", "rule": "begin 関数はプレイヤーの status が 'active' であることを要求する", "where": ["purchase.py:46"], "confidence": "high", "part": "purchase"}
+{"n": 20, "kind": "state", "rule": "begin 関数では idempotency_key が再利用される場合、store_item_id が一致している必要がある", "where": ["purchase.py:50"], "confidence": "high", "part": "purchase"}
+{"n": 21, "kind": "invariant", "rule": "begin 関数はストアアイテムが存在することを確認する", "where": ["purchase.py:54"], "confidence": "high", "part": "purchase"}
+{"n": 22, "kind": "invariant", "rule": "begin 関数はアイテムのタイプが 'game' または 'dlc' であることを要求する", "where": ["purchase.py:56"], "confidence": "high", "part": "purchase"}
+{"n": 23, "kind": "invariant", "rule": "begin 関数はプレイヤーがすでにアイテムを所有していないことを確認する", "where": ["purchase.py:58"], "confidence": "high", "part": "purchase"}
+{"n": 24, "kind": "failure", "rule": "begin 関数でトランザクションの挿入時に UniqueViolation が発生した場合は 409 を返す", "where": ["purchase.py:62"], "confidence": "high", "part": "purchase"}
+{"n": 25, "kind": "state", "rule": "settle 関数は status が 'pending' のトランザクションのみを更新する", "where": ["purchase.py:72"], "confidence": "high", "part": "purchase"}
+{"n": 26, "kind": "state", "rule": "settle 関数は決済が承認された場合のみ所有権（entitlement）を挿入する", "where": ["purchase.py:74"], "confidence": "high", "part": "purchase"}
+{"n": 27, "kind": "failure", "rule": "settle 関数で UniqueViolation が発生した場合、二重所有としてエラーログを記録する", "where": ["purchase.py:76"], "confidence": "high", "part": "purchase"}
+{"n": 28, "kind": "failure", "rule": "charge 関数はゲートウェイの応答がない場合、status を 'pending' のまま維持する", "where": ["purchase.py:87"], "confidence": "high", "part": "purchase"}
+{"n": 29, "kind": "state", "rule": "confirm 関数はトランザクションの status が 'pending' でない場合は何もしない", "where": ["purchase.py:92"], "confidence": "high", "part": "purchase"}
+{"n": 30, "kind": "failure", "rule": "confirm 関数はゲートウェイの status が None の場合、charge 関数を呼び出す", "where": ["purchase.py:99"], "confidence": "high", "part": "purchase"}
+{"n": 31, "kind": "invariant", "rule": "refund 関数はトランザクションが存在することを確認する", "where": ["purchase.py:118"], "confidence": "high", "part": "purchase"}
+{"n": 32, "kind": "state", "rule": "refund 関数はトランザクションの status が 'completed' であることを要求する", "where": ["purchase.py:120"], "confidence": "high", "part": "purchase"}
+{"n": 33, "kind": "state", "rule": "refund 関数は成功した場合、status を 'refunded' に変更し、所有権を失効させる", "where": ["purchase.py:128", "purchase.py:129"], "confidence": "high", "part": "purchase"}
+{"n": 34, "kind": "invariant", "rule": "transactions テーブルは (player_id, idempotency_key) の一意性を保証する", "where": ["sql/player/003_purchase.sql:2"], "confidence": "high", "part": "purchase"}
+{"n": 35, "kind": "invariant", "rule": "transactions テーブルは status が 'pending' のとき (player_id, store_item_id) の一意性を保証する", "where": ["sql/player/003_purchase.sql:4"], "confidence": "high", "part": "purchase"}
+{"n": 36, "kind": "invariant", "rule": "entitlements テーブルは revoked_at が NULL のとき (player_id, store_item_id) の一意性を保証する", "where": ["sql/player/003_purchase.sql:5"], "confidence": "high", "part": "purchase"}
+{"n": 37, "kind": "audit", "rule": "lookup 操作の username, target, user_id, 行数を記録する", "where": ["player_app.py:73"], "confidence": "high", "part": "purchase"}
+{"n": 38, "kind": "audit", "rule": "report の取得時に report ID と user_id を記録する", "where": ["player_app.py:107"], "confidence": "high", "part": "purchase"}
+{"n": 39, "kind": "audit", "rule": "decision 操作の report ID, decision, resolution, user_id を記録する", "where": ["player_app.py:123"], "confidence": "high", "part": "purchase"}
+{"n": 40, "kind": "audit", "rule": "purchase 操作の tx ID, player ID, item ID, status を記録する", "where": ["player_app.py:144"], "confidence": "high", "part": "purchase"}
+{"n": 41, "kind": "audit", "rule": "confirm 操作の tx ID と status を記録する", "where": ["player_app.py:160"], "confidence": "high", "part": "purchase"}
+{"n": 42, "kind": "audit", "rule": "refund 操作の tx ID, user_id, reason を記録する", "where": ["player_app.py:169"], "confidence": "high", "part": "purchase"}
+{"n": 43, "kind": "authz", "rule": "player_of 関数はユーザーのロールに 'PLAYER' が含まれていることを確認する", "where": ["player_app.py:129"], "confidence": "high", "part": "purchase"}
+{"n": 44, "kind": "invariant", "rule": "player_of 関数は user_id が数字であることを確認する", "where": ["player_app.py:129"], "confidence": "high", "part": "purchase"}
+{"n": 45, "kind": "invariant", "rule": "reports API の status パラメータは open, reviewing, actioned, dismissed のいずれかである必要がある", "where": ["review_app.py:45"], "confidence": "high", "part": "review"}
+{"n": 46, "kind": "invariant", "rule": "decision API における user_id は数値である必要がある", "where": ["review_app.py:55"], "confidence": "high", "part": "review"}
+{"n": 47, "kind": "invariant", "rule": "decision API において decision が actioned のとき、resolution は必須である", "where": ["review_app.py:57"], "confidence": "high", "part": "review"}
+{"n": 48, "kind": "invariant", "rule": "decision API において resolution が提供される場合、それは RESOLUTIONS リストに含まれている必要がある", "where": ["review_app.py:57"], "confidence": "high", "part": "review"}
+{"n": 49, "kind": "invariant", "rule": "stats API における days パラメータは 1 以上 365 以下である必要がある", "where": ["review_app.py:62"], "confidence": "high", "part": "review"}
+{"n": 50, "kind": "exposure", "rule": "suggestion API における user_id は最大 64 文字まで許容される", "where": ["review_app.py:50"], "confidence": "high", "part": "review"}
+{"n": 51, "kind": "authz", "rule": "API を利用するには ROLES (CS または ADMIN) のいずれかの権限が必要である", "where": ["review_app.py:38-41"], "confidence": "high", "part": "review"}
+{"n": 52, "kind": "invariant", "rule": "Decision モデルの decision フィールドは actioned または dismissed のいずれかである必要がある", "where": ["review_app.py:16"], "confidence": "high", "part": "review"}
+{"n": 53, "kind": "invariant", "rule": "Decision モデルの note フィールドは 10 文字以上 2000 文字以下である必要がある", "where": ["review_app.py:18"], "confidence": "high", "part": "review"}
+{"n": 54, "kind": "state", "rule": "suggestion を作成できるのは、report の status が open または reviewing のときのみである", "where": ["review.py:81-82"], "confidence": "high", "part": "review"}
+{"n": 55, "kind": "failure", "rule": "player サービスで report が見つからない場合、NotFound 例外が発生する", "where": ["review.py:69-70"], "confidence": "high", "part": "review"}
+{"n": 56, "kind": "failure", "rule": "player サービスが応答しない場合、Unavailable 例外が発生する", "where": ["review.py:66-68", "review.py:76-77"], "confidence": "high", "part": "review"}
+{"n": 57, "kind": "failure", "rule": "player サービスのレスポンスが 200 以外の場合、Invalid 例外が発生する", "where": ["review.py:136"], "confidence": "high", "part": "review"}
+{"n": 58, "kind": "invariant", "rule": "判定が行われた際、agreed フラグは最終的な decision と resolution が提案と一致する場合のみ true となる", "where": ["review.py:140"], "confidence": "high", "part": "review"}
+{"n": 59, "kind": "state", "rule": "判定が行われた際、同一 report_id の他の PENDING 状態の提案は SUPERSEDED に更新される", "where": ["review.py:141"], "confidence": "high", "part": "review"}
+{"n": 60, "kind": "invariant", "rule": "stats の計算において、decision が actioned 以外の場合は severity を 0 とみなす", "where": ["review.py:167"], "confidence": "high", "part": "review"}
+{"n": 61, "kind": "invariant", "rule": "stats の計算において、decision が actioned の場合は resolution の severity を採用する", "where": ["review.py:167"], "confidence": "high", "part": "review"}
+{"n": 62, "kind": "invariant", "rule": "LLM の提案が insufficient である場合、警告に INSUFFICIENT を追加する", "where": ["review.py:112-113"], "confidence": "high", "part": "review"}
+{"n": 63, "kind": "invariant", "rule": "LLM の提案が存在するが引用がない場合、警告に UNCITED を追加する", "where": ["review.py:115-117"], "confidence": "high", "part": "review"}
+{"n": 64, "kind": "invariant", "rule": "LLM の提案が「有効な提案」とみなされるのは、decision が insufficient ではないときのみである", "where": ["review.py:118"], "confidence": "high", "part": "review"}
+{"n": 65, "kind": "invariant", "rule": "LLM 提案内の checks 配列は最大 5 件まで許容される", "where": ["review.py:55"], "confidence": "high", "part": "review"}
+{"n": 66, "kind": "invariant", "rule": "LLM 提案内の note フィールドは最大 2000 文字まで許容される", "where": ["review.py:56"], "confidence": "high", "part": "review"}
+{"n": 67, "kind": "invariant", "rule": "USERNAME は 3-32 文字の英数字、ハイフン、アンダースコアの組み合わせである必要がある", "where": ["lookups.py:4"], "confidence": "high", "part": "review"}
+{"n": 68, "kind": "authz", "rule": "CATALOG 内のデータへのアクセスはユーザーの役割に基づいて制限される", "where": ["lookups.py:20-21"], "confidence": "high", "part": "review"}
+{"n": 69, "kind": "state", "rule": "suggestion テーブルの status は PENDING, NO_SUGGESTION, DECIDED, SUPERSEDED のいずれかである必要がある", "where": ["sql/review/001_review.sql:6"], "confidence": "high", "part": "review"}
+{"n": 70, "kind": "invariant", "rule": "suggestion テーブルの suggested_decision は actioned または dismissed のいずれかである必要がある", "where": ["sql/review/001_review.sql:7"], "confidence": "high", "part": "review"}
+{"n": 71, "kind": "invariant", "rule": "LLM 提案において decision が actioned の場合、resolution は RESOLUTIONS リストに含まれている必要がある", "where": ["review.py:50-52"], "confidence": "high", "part": "review"}
+{"n": 72, "kind": "invariant", "rule": "LLM 提案において decision が actioned 以外の場合、resolution は None でなければならない", "where": ["review.py:53-54"], "confidence": "high", "part": "review"}
+{"n": 73, "kind": "invariant", "rule": "players.statusは'active', 'suspended', 'banned', 'closed'のいずれかでなければならない", "where": ["sql/player/001_player_domain.sql:6"], "confidence": "high", "part": "schema"}
+{"n": 74, "kind": "invariant", "rule": "store_items.item_typeは'game', 'dlc', 'subscription', 'currency'のいずれかでなければならない", "where": ["sql/player/001_player_domain.sql:22"], "confidence": "high", "part": "schema"}
+{"n": 75, "kind": "invariant", "rule": "store_items.priceは0以上でなければならない", "where": ["sql/player/001_player_domain.sql:23"], "confidence": "high", "part": "schema"}
+{"n": 76, "kind": "invariant", "rule": "transactions.statusは'pending', 'completed', 'failed', 'refunded'のいずれかでなければならない", "where": ["sql/player/001_player_domain.sql:36"], "confidence": "high", "part": "schema"}
+{"n": 77, "kind": "invariant", "rule": "entitlements.acquisition_typeは'purchase', 'subscription', 'giveaway'のいずれかでなければならない", "where": ["sql/player/001_player_domain.sql:45"], "confidence": "high", "part": "schema"}
+{"n": 78, "kind": "invariant", "rule": "entitlementsのacquisition_typeが'purchase'のとき、transaction_idはNULLであってはならない", "where": ["sql/player/001_player_domain.sql:48"], "confidence": "high", "part": "schema"}
+{"n": 79, "kind": "invariant", "rule": "subscriptions.statusは'active', 'cancelled', 'expired'のいずれかでなければならない", "where": ["sql/player/001_player_domain.sql:58"], "confidence": "high", "part": "schema"}
+{"n": 80, "kind": "invariant", "rule": "trophies.rarityは'bronze', 'silver', 'gold', 'platinum'のいずれかでなければならない", "where": ["sql/player/001_player_domain.sql:65"], "confidence": "high", "part": "schema"}
+{"n": 81, "kind": "invariant", "rule": "friendships.statusは'pending', 'accepted', 'blocked'のいずれかでなければならない", "where": ["sql/player/001_player_domain.sql:88"], "confidence": "high", "part": "schema"}
+{"n": 82, "kind": "invariant", "rule": "friendshipsにおいて、requester_idとaddressee_idは一致してはならない", "where": ["sql/player/001_player_domain.sql:91"], "confidence": "high", "part": "schema"}
+{"n": 83, "kind": "invariant", "rule": "reports.statusは'open', 'reviewing', 'actioned', 'dismissed'のいずれかでなければならない", "where": ["sql/player/001_player_domain.sql:111"], "confidence": "high", "part": "schema"}
+{"n": 84, "kind": "invariant", "rule": "reportsにおいて、reporter_idとreported_idは一致してはならない", "where": ["sql/player/001_player_domain.sql:117"], "confidence": "high", "part": "schema"}
+{"n": 85, "kind": "invariant", "rule": "reportsにおいて、statusが'actioned'または'dismissed'であることと、reviewed_atがNULLでないことは一致しなければならない", "where": ["sql/player/001_player_domain.sql:118"], "confidence": "high", "part": "schema"}
+{"n": 86, "kind": "idempotency", "rule": "transactionsにおいて、player_idとidempotency_keyの組み合わせは、idempotency_keyがNULLでない限り一意でなければならない", "where": ["sql/player/003_purchase.sql:2"], "confidence": "high", "part": "schema"}
+{"n": 87, "kind": "idempotency", "rule": "transactionsにおいて、player_idとstore_item_idの組み合わせは、statusが'pending'のとき一意でなければならない", "where": ["sql/player/003_purchase.sql:4"], "confidence": "high", "part": "schema"}
+{"n": 88, "kind": "idempotency", "rule": "entitlementsにおいて、player_idとstore_item_idの組み合わせは、revoked_atがNULLのとき一意でなければならない", "where": ["sql/player/003_purchase.sql:5"], "confidence": "high", "part": "schema"}
+{"n": 89, "kind": "exposure", "rule": "player_libraryビューは、revoked_atがNULLのentitlementsレコードのみを公開する", "where": ["sql/player/003_purchase.sql:7-10"], "confidence": "high", "part": "schema"}
+{"n": 90, "kind": "authz", "rule": "player_serviceは、reportsのstatus, reviewed_by, reviewed_at, resolution, resolution_noteのみを更新できる", "where": ["sql/player_service_role.sql:7"], "confidence": "high", "part": "schema"}
+{"n": 91, "kind": "authz", "rule": "player_serviceは、transactionsとentitlementsにインサートできる", "where": ["sql/player_service_role.sql:8"], "confidence": "high", "part": "schema"}
+{"n": 92, "kind": "authz", "rule": "player_serviceは、transactionsのstatusのみを更新できる", "where": ["sql/player_service_role.sql:9"], "confidence": "high", "part": "schema"}
+{"n": 93, "kind": "authz", "rule": "player_serviceは、entitlementsのrevoked_atのみを更新できる", "where": ["sql/player_service_role.sql:10"], "confidence": "high", "part": "schema"}
+{"n": 94, "kind": "invariant", "rule": "players.status は 'active', 'suspended', 'banned', 'closed' のいずれかである", "where": ["sql/player/001_player_domain.sql:6"], "confidence": "high", "part": "publish"}
+{"n": 95, "kind": "invariant", "rule": "players.username は一意である", "where": ["sql/player/001_player_domain.sql:3"], "confidence": "high", "part": "publish"}
+{"n": 96, "kind": "invariant", "rule": "store_items.item_type は 'game', 'dlc', 'subscription', 'currency' のいずれかである", "where": ["sql/player/001_player_domain.sql:22"], "confidence": "high", "part": "publish"}
+{"n": 97, "kind": "invariant", "rule": "store_items.price は 0 以上である", "where": ["sql/player/001_player_domain.sql:23"], "confidence": "high", "part": "publish"}
+{"n": 98, "kind": "invariant", "rule": "transactions.status は 'pending', 'completed', 'failed', 'refunded' のいずれかである", "where": ["sql/player/001_player_domain.sql:36"], "confidence": "high", "part": "publish"}
+{"n": 99, "kind": "invariant", "rule": "entitlements.acquisition_type は 'purchase', 'subscription', 'giveaway' のいずれかである", "where": ["sql/player/001_player_domain.sql:45"], "confidence": "high", "part": "publish"}
+{"n": 100, "kind": "invariant", "rule": "entitlements.acquisition_type が 'purchase' のとき、transaction_id は必須である", "where": ["sql/player/001_player_domain.sql:48"], "confidence": "high", "part": "publish"}
+{"n": 101, "kind": "invariant", "rule": "subscriptions.status は 'active', 'cancelled', 'expired' のいずれかである", "where": ["sql/player/001_player_domain.sql:58"], "confidence": "high", "part": "publish"}
+{"n": 102, "kind": "invariant", "rule": "trophies.rarity は 'bronze', 'silver', 'gold', 'platinum' のいずれかである", "where": ["sql/player/001_player_domain.sql:65"], "confidence": "high", "part": "publish"}
+{"n": 103, "kind": "invariant", "rule": "friendships.status は 'pending', 'accepted', 'blocked' のいずれかである", "where": ["sql/player/001_player_domain.sql:88"], "confidence": "high", "part": "publish"}
+{"n": 104, "kind": "invariant", "rule": "friendships.requester_id と addressee_id は同一であってはならない", "where": ["sql/player/001_player_domain.sql:91"], "confidence": "high", "part": "publish"}
+{"n": 105, "kind": "invariant", "rule": "reports.status は 'open', 'reviewing', 'actioned', 'dismissed' のいずれかである", "where": ["sql/player/001_player_domain.sql:111"], "confidence": "high", "part": "publish"}
+{"n": 106, "kind": "invariant", "rule": "reports.reporter_id と reported_id は同一であってはならない", "where": ["sql/player/001_player_domain.sql:117"], "confidence": "high", "part": "publish"}
+{"n": 107, "kind": "invariant", "rule": "reports.status が 'actioned' または 'dismissed' のとき、reviewed_at は必須である", "where": ["sql/player/001_player_domain.sql:118"], "confidence": "high", "part": "publish"}
+{"n": 108, "kind": "exposure", "rule": "rag_report_docs ビューには status が 'actioned' または 'dismissed' のレコードのみが含まれる", "where": ["sql/player/002_rag_views.sql:48"], "confidence": "high", "part": "publish"}
+{"n": 109, "kind": "authz", "rule": "gns-reports ソースへのアクセスは CS ロールのみに許可される", "where": ["sources.toml:17"], "confidence": "high", "part": "publish"}

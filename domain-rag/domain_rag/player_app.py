@@ -32,7 +32,8 @@ audit = audit_logger("audit.player")
 
 
 class LookupRequest(BaseModel):
-    username: str = Field(pattern=USERNAME.pattern)
+    # 全体で一致させる。pydantic の pattern は部分一致で判定するので、^ $ がないと形式に合う 3 文字を含むだけの値が通る。
+    username: str = Field(pattern=f"^{USERNAME.pattern}$")
     title: str | None = Field(default=None, min_length=1, max_length=100)
 
 
@@ -224,7 +225,8 @@ def create_app(settings: Settings | None = None, *, pool=None, gateway=None) -> 
         # reviewed_by は社内 OLTP の employees を指す(設計ポイント ③) — 誰が判定したか分からなければ受け付けない。
         if not (user_id or "").strip().isdigit():
             raise HTTPException(status_code=400, detail="User-Id must be an employee id")
-        if (req.decision == "actioned") != (req.resolution is not None) or (req.resolution and req.resolution not in RESOLUTIONS):
+        # 「is not None」で比べる — 「req.resolution and …」だと空文字が偽になり、措置ありの判定が空の措置のまま通ってしまう。
+        if (req.decision == "actioned") != (req.resolution is not None) or (req.resolution is not None and req.resolution not in RESOLUTIONS):
             raise HTTPException(status_code=422, detail="resolution does not match decision")
         with state["pool"].connection() as conn:
             n = conn.execute(

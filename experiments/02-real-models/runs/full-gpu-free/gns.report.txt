@@ -1,0 +1,20 @@
+{
+  "n": 9,
+  "scored": 8,
+  "hit@10": 1.0,
+  "recall@10": 1.0,
+  "mrr@10": 1.0,
+  "ndcg@10": 1.0,
+  "search_p50_ms": 3881,
+  "search_p95_ms": 4049,
+  "degraded": 0,
+  "answer_refusal_rate": 0.0,
+  "unanswerable_refused": 0.0,
+  "citation_precision": 1.0,
+  "ask_p50_ms": 9597,
+  "ask_p95_ms": 10725
+}
+
+kind             n   hit@10     mrr    ndcg
+fact             8    1.000   1.000   1.000
+unanswerable     1        -       -       -

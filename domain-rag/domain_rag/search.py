@@ -55,6 +55,12 @@ SCOPE = ("(cardinality(d.allowed_roles) = 0 OR d.allowed_roles && %(roles)s::tex
          " AND (%(sources)s::text[] IS NULL OR d.source = ANY(%(sources)s::text[]))")
 
 
+VECTOR_ORDER = "c.embedding <=> %(q)s::public.vector"
+# order を式(… + 0)にすると PostgreSQL は HNSW インデックスを使えず、権限で絞ってから全件を距離順に並べる(正確な検索)。
+VECTOR_SQL = (f"SELECT {COLUMNS}, 1 - ({VECTOR_ORDER}) FROM drag.chunk c JOIN drag.document d ON d.id = c.document_id"
+              f" WHERE {SCOPE} ORDER BY {{order}} LIMIT %(n)s")
+
+
 def rrf(*rankings: list[Hit]) -> list[Hit]:
     """順位融合 — スコアの尺度が異なる2つの検索を、順位だけで統合する。"""
     score: dict[int, float] = {}
@@ -96,10 +102,15 @@ class Retriever:
         if qvec is not None:
             t = time.monotonic()
             try:
-                vector = self._query(
-                    f"SELECT {COLUMNS}, 1 - (c.embedding <=> %(q)s::public.vector) FROM drag.chunk c JOIN drag.document d"
-                    f" ON d.id = c.document_id WHERE {SCOPE} ORDER BY c.embedding <=> %(q)s::public.vector LIMIT %(n)s",
-                    {"q": vector_literal(qvec), "n": self._s.vector_candidates, **scope_params})
+                params = {"q": vector_literal(qvec), "n": self._s.vector_candidates, **scope_params}
+                vector = self._query(VECTOR_SQL.format(order=VECTOR_ORDER), params)
+                if len(vector) < self._s.vector_candidates:
+                    # HNSW は近い順に ef_search 件を取り出してから WHERE を当てるので、質問の近くが見えない文書で埋まっていると
+                    # 見える文書があっても件数が足りなくなる(0 件にもなる)。足りないときは HNSW を使わない正確な検索でやり直す。
+                    # 見える文書がもともと少ないだけの場合もここを通るが、そのときの正確な検索は速い(experiments/01-acl-filter)。
+                    t_exact = time.monotonic()
+                    vector = self._query(VECTOR_SQL.format(order=f"({VECTOR_ORDER}) + 0"), params)
+                    timings["vectorExactMs"] = _ms(t_exact)
                 searched = True
             except Exception as e:  # noqa: BLE001
                 log.warning("ベクトル検索に失敗: %r", e)

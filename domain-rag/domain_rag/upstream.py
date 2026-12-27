@@ -139,6 +139,10 @@ class Ollama:
         return str(body.get("model") or self._model), content
 
 
+class PlayerRefused(RuntimeError):
+    """player サービスがロール不足で断った(403)。落ちているのではない — 呼び出し側は障害(503)と区別する。"""
+
+
 class PlayerData:
     """player サービスの定型照会。要求者のロール · ID をそのまま渡す — 向こうでもう一度確認する。"""
 
@@ -157,8 +161,14 @@ class PlayerData:
     def _headers(roles, user_id):
         return {"User-Role": ",".join(roles), **({"User-Id": user_id} if user_id else {})}
 
+    @staticmethod
+    def _refused(r) -> None:
+        if r.status_code == 403:
+            raise PlayerRefused()
+
     def reports(self, status: str, roles, user_id: str | None) -> list[dict]:
         r = self._http.get("/api/player/reports", params={"status": status}, headers=self._headers(roles, user_id))
+        self._refused(r)
         r.raise_for_status()
         return r.json()["reports"]
 
@@ -166,6 +176,7 @@ class PlayerData:
         r = self._http.get(f"/api/player/reports/{report_id}", headers=self._headers(roles, user_id))
         if r.status_code == 404:
             return None
+        self._refused(r)
         r.raise_for_status()
         return r.json()
 
@@ -178,9 +189,10 @@ class PlayerData:
         return r.headers.get("content-type", "application/octet-stream"), r.content
 
     def decide(self, report_id: int, decision: str, resolution: str | None, note: str, roles, user_id: str | None) -> int:
-        """判定を書き込み、HTTP ステータスを返す(200 · 400 · 404 · 409 · 422) — それ以外は例外。"""
+        """判定を書き込み、HTTP ステータスを返す(200 · 400 · 404 · 409 · 422)。403 は PlayerRefused、それ以外は例外。"""
         r = self._http.post(f"/api/player/reports/{report_id}/decision",
                             json={"decision": decision, "resolution": resolution, "note": note}, headers=self._headers(roles, user_id))
+        self._refused(r)
         if r.status_code not in (200, 400, 404, 409, 422):
             r.raise_for_status()
         return r.status_code

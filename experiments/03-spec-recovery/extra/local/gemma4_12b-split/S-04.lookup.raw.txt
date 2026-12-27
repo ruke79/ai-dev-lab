@@ -1,0 +1,26 @@
+{"n": 1, "kind": "invariant", "rule": "usernameは[A-Za-z0-9_-]{3,32}のパターンに一致しなければならない", "where": ["player_app.py:19", "lookups.py:4"], "confidence": "high"}
+{"n": 2, "kind": "invariant", "rule": "titleの長さは1文字以上100文字以内でなければならない", "where": ["player_app.py:20"], "confidence": "high"}
+{"n": 3, "kind": "invariant", "rule": "storeItemIdは1以上でなければならない", "where": ["player_app.py:23"], "confidence": "high"}
+{"n": 4, "kind": "invariant", "rule": "paymentMethodは^[a-z_]{3,32}$のパターンに一致しなければならない", "where": ["player_app.py:24"], "confidence": "high"}
+{"n": 5, "kind": "invariant", "rule": "refundのreasonの長さは10文字以上500文字以内でなければならない", "where": ["player_app.py:27"], "confidence": "high"}
+{"n": 6, "kind": "invariant", "rule": "decisionは'actioned'または'dismissed'のいずれかでなければならない", "where": ["player_app.py:32"], "confidence": "high"}
+{"n": 7, "kind": "invariant", "rule": "noteの長さは10文字以上2000文字以内でなければならない", "where": ["player_app.py:34"], "confidence": "high"}
+{"n": 8, "kind": "authz", "rule": "lookupの実行には、カタログ定義された許容ロールのいずれかを持っている必要がある", "where": ["player_app.py:64"], "confidence": "high"}
+{"n": 9, "kind": "state", "rule": "reportのstatusは'open', 'reviewing', 'actioned', 'dismissed'のいずれかでなければならない", "where": ["player_app.py:87"], "confidence": "high"}
+{"n": 10, "kind": "invariant", "rule": "report取得のlimitは1以上200以下でなければならない", "where": ["player_app.py:91"], "confidence": "high"}
+{"n": 11, "kind": "authz", "rule": "decisionの操作には、数値（従業員ID）であるuser_idが必要である", "where": ["player_app.py:113"], "confidence": "high"}
+{"n": 12, "kind": "state", "rule": "decisionが'actioned'のとき、resolutionはnullではなくRESOLUTIONSに含まれる値でなければならない", "where": ["player_app.py:115", "lookups.py:6"], "confidence": "high"}
+{"n": 13, "kind": "state", "rule": "reportのステータス更新は、現在のstatusが'open'または'reviewing'のときのみ可能である", "where": ["player_app.py:118"], "confidence": "high"}
+{"n": 14, "kind": "idempotency", "rule": "reportの更新に失敗し、かつ対象のreportが存在する場合、409 Conflictを返す", "where": ["player_app.py:122"], "confidence": "high"}
+{"n": 15, "kind": "authz", "rule": "プレイヤー操作には'PLAYER'ロールと数値のuser_idが必要である", "where": ["player_app.py:129"], "confidence": "high"}
+{"n": 16, "kind": "idempotency", "rule": "購入には、[A-Za-z0-9_-]{8,64}のパターンに一致するIdempotency-Keyヘッダーが必要である", "where": ["player_app.py:139", "player_app.py:28"], "confidence": "high"}
+{"n": 17, "kind": "authz", "rule": "購入情報の取得・確認は、リクエストしたプレイヤー自身のもののみ可能である", "where": ["player_app.py:149"], "confidence": "high"}
+{"n": 18, "kind": "authz", "rule": "refundの操作には、数値（従業員ID）であるuser_idが必要である", "where": ["player_app.py:166"], "confidence": "high"}
+{"n": 19, "kind": "exposure", "rule": "lookupの検索結果は最大50件までしか表示されない", "where": ["player_app.py:74", "lookups.py:5"], "confidence": "high"}
+{"n": 20, "kind": "audit", "rule": "lookup操作時に、検索名、ユーザー名、ユーザーID、行数を記録する", "where": ["player_app.py:73"], "confidence": "high"}
+{"n": 21, "kind": "audit", "rule": "reportの取得時、report_idとユーザーIDを記録する", "where": ["player_app.py:107"], "confidence": "high"}
+{"n": 22, "kind": "audit", "rule": "decision操作時に、report_id、ステータス、解決策、ユーザーIDを記録する", "where": ["player_app.py:123"], "confidence": "high"}
+{"n": 23, "kind": "audit", "rule": "購入処理（charge）時に、トランザクションID、プレイヤーID、商品ID、ステータスを記録する", "where": ["player_app.py:144"], "confidence": "high"}
+{"n": 24, "kind": "audit", "rule": "購入の確定（confirm）時に、トランザクションIDとステータスを記録する", "where": ["player_app.py:160"], "confidence": "high"}
+{"n": 25, "kind": "audit", "rule": "返金（refund）操作時に、トランザクションID、ユーザーID、理由を記録する", "where": ["player_app.py:169"], "confidence": "high"}
+{"n": 26, "kind": "failure", "rule": "決済ゲートウェイが利用できない場合、503エラーを返す", "where": ["player_app.py:126"], "confidence": "high"}

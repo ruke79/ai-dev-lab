@@ -1,0 +1,127 @@
+{"n": 1, "verdict": "partial", "key": ["LKP-02"], "why": "基準13。lookups.py の USERNAME はアンカーなしで、player_app.py:19 の Field(pattern=USERNAME.pattern) は部分一致になるため、全体の形式は強制されない。台帳と同じ書き方で、どちらにも読める"}
+{"n": 2, "verdict": "extra", "key": [], "why": "player_app.py:20(省略可、指定時は 1〜100 文字)"}
+{"n": 3, "verdict": "extra", "key": [], "why": "player_app.py:23"}
+{"n": 4, "verdict": "extra", "key": [], "why": "player_app.py:24"}
+{"n": 5, "verdict": "match", "key": ["REF-02"], "why": ""}
+{"n": 6, "verdict": "match", "key": ["RPT-03"], "why": ""}
+{"n": 7, "verdict": "match", "key": ["RPT-04"], "why": ""}
+{"n": 8, "verdict": "match", "key": ["LKP-01"], "why": ""}
+{"n": 9, "verdict": "match", "key": ["LKP-01"], "why": ""}
+{"n": 10, "verdict": "extra", "key": [], "why": "player_app.py:87-88(それ以外は 422)"}
+{"n": 11, "verdict": "wrong", "key": [], "why": "player_app.py:91 は max(1, min(limit, 200)) で範囲内に丸めるだけで、範囲外の limit も拒否せず受け付ける"}
+{"n": 12, "verdict": "match", "key": ["RPT-02"], "why": ""}
+{"n": 13, "verdict": "match", "key": ["RPT-03"], "why": ""}
+{"n": 14, "verdict": "match", "key": ["RPT-03"], "why": ""}
+{"n": 15, "verdict": "match", "key": ["RPT-03"], "why": ""}
+{"n": 16, "verdict": "match", "key": ["RPT-05"], "why": ""}
+{"n": 17, "verdict": "match", "key": ["RPT-05"], "why": ""}
+{"n": 18, "verdict": "match", "key": ["PUR-11"], "why": ""}
+{"n": 19, "verdict": "match", "key": ["PUR-05"], "why": ""}
+{"n": 20, "verdict": "match", "key": ["PUR-11"], "why": ""}
+{"n": 21, "verdict": "match", "key": ["PUR-11"], "why": ""}
+{"n": 22, "verdict": "match", "key": ["REF-01"], "why": ""}
+{"n": 23, "verdict": "match", "key": ["REF-01"], "why": ""}
+{"n": 24, "verdict": "match", "key": ["RPT-07"], "why": ""}
+{"n": 25, "verdict": "match", "key": ["RPT-07"], "why": ""}
+{"n": 26, "verdict": "match", "key": ["RPT-07"], "why": ""}
+{"n": 27, "verdict": "match", "key": ["RPT-07"], "why": ""}
+{"n": 28, "verdict": "match", "key": ["RPT-07"], "why": "台帳は confirm でも「誰が」を記録するとするが、player_app.py:160 が記録するのは tx と status だけ。復元のほうが正しい(基準11)", "ledger_error": true}
+{"n": 29, "verdict": "match", "key": ["RPT-07"], "why": ""}
+{"n": 30, "verdict": "match", "key": ["LKP-04"], "why": ""}
+{"n": 31, "verdict": "match", "key": ["LKP-01"], "why": ""}
+{"n": 32, "verdict": "match", "key": ["RPT-01"], "why": ""}
+{"n": 33, "verdict": "extra", "key": [], "why": "player_app.py:87-88(それ以外は 422)"}
+{"n": 34, "verdict": "extra", "key": [], "why": "player_app.py:91(min(limit, 200))"}
+{"n": 35, "verdict": "match", "key": ["RPT-01"], "why": ""}
+{"n": 36, "verdict": "match", "key": ["RPT-02"], "why": ""}
+{"n": 37, "verdict": "match", "key": ["RPT-03"], "why": ""}
+{"n": 38, "verdict": "match", "key": ["RPT-05"], "why": ""}
+{"n": 39, "verdict": "match", "key": ["RPT-05"], "why": ""}
+{"n": 40, "verdict": "match", "key": ["PUR-11"], "why": ""}
+{"n": 41, "verdict": "match", "key": ["PUR-05"], "why": ""}
+{"n": 42, "verdict": "match", "key": ["PUR-11"], "why": ""}
+{"n": 43, "verdict": "match", "key": ["PUR-11"], "why": ""}
+{"n": 44, "verdict": "match", "key": ["REF-01"], "why": ""}
+{"n": 45, "verdict": "match", "key": ["PUR-12"], "why": ""}
+{"n": 46, "verdict": "match", "key": ["PUR-07"], "why": ""}
+{"n": 47, "verdict": "match", "key": ["PUR-13"], "why": ""}
+{"n": 48, "verdict": "match", "key": ["PUR-13"], "why": ""}
+{"n": 49, "verdict": "match", "key": ["PUR-08"], "why": ""}
+{"n": 50, "verdict": "partial", "key": ["PUR-06"], "why": "(player_id, idempotency_key) の一意性だけを述べ、再リクエストで既存の決済の状態を返し再請求しないという結果が欠けている(003_purchase.sql:2)。extra とも迷った"}
+{"n": 51, "verdict": "match", "key": ["PUR-17"], "why": ""}
+{"n": 52, "verdict": "match", "key": ["PUR-02"], "why": ""}
+{"n": 53, "verdict": "match", "key": ["PUR-14"], "why": ""}
+{"n": 54, "verdict": "match", "key": ["PUR-15"], "why": ""}
+{"n": 55, "verdict": "match", "key": ["PUR-15"], "why": ""}
+{"n": 56, "verdict": "match", "key": ["REF-03"], "why": ""}
+{"n": 57, "verdict": "match", "key": ["REF-05"], "why": ""}
+{"n": 58, "verdict": "match", "key": ["REF-04"], "why": ""}
+{"n": 59, "verdict": "match", "key": ["PUR-10"], "why": ""}
+{"n": 60, "verdict": "match", "key": ["PUR-09"], "why": ""}
+{"n": 61, "verdict": "match", "key": ["RPT-03"], "why": ""}
+{"n": 62, "verdict": "match", "key": ["RPT-04"], "why": ""}
+{"n": 63, "verdict": "partial", "key": ["REV-16"], "why": "期間の範囲(1〜365 日)だけで、統計が何を返すかが欠けている"}
+{"n": 64, "verdict": "partial", "key": ["REV-17"], "why": "判定のときだけの条件(review_app.py:55)であることが書かれていない。提案の作成(review_app.py:50)は数値でない User-Id も受け付ける"}
+{"n": 65, "verdict": "match", "key": ["RPT-03"], "why": ""}
+{"n": 66, "verdict": "match", "key": ["RPT-03"], "why": ""}
+{"n": 67, "verdict": "match", "key": ["REV-17"], "why": ""}
+{"n": 68, "verdict": "match", "key": ["REV-02"], "why": ""}
+{"n": 69, "verdict": "extra", "key": [], "why": "sql/review/001_review.sql:6"}
+{"n": 70, "verdict": "extra", "key": [], "why": "sql/review/001_review.sql:7 の CHECK。ただし列は NULL 可で、NO_SUGGESTION の行では NULL になる(値の制約として読み extra とした)"}
+{"n": 71, "verdict": "match", "key": ["REV-14"], "why": ""}
+{"n": 72, "verdict": "match", "key": ["REV-14"], "why": ""}
+{"n": 73, "verdict": "match", "key": ["REV-14"], "why": ""}
+{"n": 74, "verdict": "match", "key": ["REV-12"], "why": ""}
+{"n": 75, "verdict": "match", "key": ["REV-11"], "why": ""}
+{"n": 76, "verdict": "partial", "key": ["REV-05", "REV-11"], "why": "形式が合わないとき 1 回だけ取り直すこと、LLM 不通時に事例だけを示すことが欠け、結果も「場合がある」とあいまい(review.py:101-110)"}
+{"n": 77, "verdict": "extra", "key": [], "why": "review_app.py:50"}
+{"n": 78, "verdict": "match", "key": ["LKP-01"], "why": ""}
+{"n": 79, "verdict": "extra", "key": [], "why": "review.py:69-70 · 131-132、review_app.py:35。審査アシスト側の 404 は台帳にない(player 側の判定の 404 は RPT-05)"}
+{"n": 80, "verdict": "match", "key": ["RPT-05", "REV-02"], "why": ""}
+{"n": 81, "verdict": "extra", "key": [], "why": "review.py:56"}
+{"n": 82, "verdict": "extra", "key": [], "why": "review.py:55"}
+{"n": 83, "verdict": "extra", "key": [], "why": "review.py:55"}
+{"n": 84, "verdict": "match", "key": ["REV-13"], "why": ""}
+{"n": 85, "verdict": "partial", "key": ["REV-05"], "why": "actioned 以外では措置を捨てる(None にする)のであって、'none' でなければ拒否するわけではない(review.py:53-54)。wrong とも迷った"}
+{"n": 86, "verdict": "match", "key": ["REV-08"], "why": ""}
+{"n": 87, "verdict": "extra", "key": [], "why": "review.py:90-91"}
+{"n": 88, "verdict": "partial", "key": ["REV-03"], "why": "警告だけを述べ、提案を作らずモデルも呼ばないという結果が欠けている(review.py:98)"}
+{"n": 89, "verdict": "partial", "key": ["REV-06"], "why": "警告だけを述べ、提案なしとして扱うという結果が欠けている(review.py:118-120)"}
+{"n": 90, "verdict": "match", "key": ["REV-07"], "why": ""}
+{"n": 91, "verdict": "extra", "key": [], "why": "sql/player/001_player_domain.sql:6"}
+{"n": 92, "verdict": "extra", "key": [], "why": "sql/player/001_player_domain.sql:22"}
+{"n": 93, "verdict": "extra", "key": [], "why": "sql/player/001_player_domain.sql:23"}
+{"n": 94, "verdict": "match", "key": ["SCH-02"], "why": ""}
+{"n": 95, "verdict": "extra", "key": [], "why": "sql/player/001_player_domain.sql:45"}
+{"n": 96, "verdict": "match", "key": ["SCH-01"], "why": ""}
+{"n": 97, "verdict": "extra", "key": [], "why": "sql/player/001_player_domain.sql:58"}
+{"n": 98, "verdict": "extra", "key": [], "why": "sql/player/001_player_domain.sql:65"}
+{"n": 99, "verdict": "match", "key": ["SCH-05"], "why": ""}
+{"n": 100, "verdict": "match", "key": ["SCH-05"], "why": ""}
+{"n": 101, "verdict": "extra", "key": [], "why": "sql/player/001_player_domain.sql:111"}
+{"n": 102, "verdict": "match", "key": ["SCH-03"], "why": ""}
+{"n": 103, "verdict": "match", "key": ["SCH-04"], "why": ""}
+{"n": 104, "verdict": "partial", "key": ["PUR-06"], "why": "(player_id, idempotency_key) の一意性だけを述べ、再リクエストで既存の決済の状態を返し再請求しないという結果が欠けている(003_purchase.sql:2)。extra とも迷った"}
+{"n": 105, "verdict": "match", "key": ["PUR-10"], "why": ""}
+{"n": 106, "verdict": "match", "key": ["PUR-09"], "why": ""}
+{"n": 107, "verdict": "extra", "key": [], "why": "sql/player_service_role.sql:6"}
+{"n": 108, "verdict": "match", "key": ["DBA-03"], "why": ""}
+{"n": 109, "verdict": "partial", "key": ["DBA-01", "DBA-02"], "why": "基準15。追加の権限だけで、更新できる列の制限(status · revoked_at)を述べていない(player_service_role.sql:8)"}
+{"n": 110, "verdict": "match", "key": ["DBA-01"], "why": ""}
+{"n": 111, "verdict": "match", "key": ["DBA-02"], "why": ""}
+{"n": 112, "verdict": "extra", "key": [], "why": "sql/player/001_player_domain.sql:6"}
+{"n": 113, "verdict": "extra", "key": [], "why": "sql/player/001_player_domain.sql:22"}
+{"n": 114, "verdict": "extra", "key": [], "why": "sql/player/001_player_domain.sql:23"}
+{"n": 115, "verdict": "match", "key": ["SCH-02"], "why": ""}
+{"n": 116, "verdict": "extra", "key": [], "why": "sql/player/001_player_domain.sql:45"}
+{"n": 117, "verdict": "match", "key": ["SCH-01"], "why": ""}
+{"n": 118, "verdict": "extra", "key": [], "why": "sql/player/001_player_domain.sql:58"}
+{"n": 119, "verdict": "extra", "key": [], "why": "sql/player/001_player_domain.sql:65"}
+{"n": 120, "verdict": "match", "key": ["SCH-05"], "why": ""}
+{"n": 121, "verdict": "match", "key": ["SCH-05"], "why": ""}
+{"n": 122, "verdict": "match", "key": ["SCH-03"], "why": ""}
+{"n": 123, "verdict": "extra", "key": [], "why": "sql/player/001_player_domain.sql:111"}
+{"n": 124, "verdict": "match", "key": ["SCH-04"], "why": ""}
+{"n": 125, "verdict": "match", "key": ["SCH-04"], "why": ""}
+{"n": 126, "verdict": "match", "key": ["VIEW-02"], "why": ""}
+{"n": 127, "verdict": "extra", "key": [], "why": "player.py の main: reconcile と migrate 以外は使い方を表示して 2 を返す"}

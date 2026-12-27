@@ -1,0 +1,337 @@
+{
+ "model": "gemma4:12b",
+ "num_ctx": 65536,
+ "num_predict": 32768,
+ "think": "モデルの既定",
+ "source_commit": "1c7b03b",
+ "prompt": "recover.md 版 1",
+ "input_chars": {
+  "lookup": 16281,
+  "purchase": 20611,
+  "review": 22512,
+  "schema": 8654,
+  "publish": 11385
+ },
+ "groups": {
+  "lookup": [
+   "player_app.py",
+   "lookups.py"
+  ],
+  "purchase": [
+   "player_app.py",
+   "purchase.py",
+   "payment_sandbox.py",
+   "sql/player/003_purchase.sql"
+  ],
+  "review": [
+   "review_app.py",
+   "review.py",
+   "lookups.py",
+   "sql/review/001_review.sql"
+  ],
+  "schema": [
+   "sql/player/001_player_domain.sql",
+   "sql/player/003_purchase.sql",
+   "sql/player_service_role.sql"
+  ],
+  "publish": [
+   "sql/player/001_player_domain.sql",
+   "sql/player/002_rag_views.sql",
+   "sources.toml",
+   "player.py"
+  ]
+ },
+ "runs": [
+  {
+   "run": "S-01",
+   "rules": 109,
+   "failed": [],
+   "seconds": 394,
+   "parts": [
+    {
+     "run": "S-01",
+     "part": "lookup",
+     "rules": 0,
+     "prompt_tokens": 6021,
+     "output_tokens": 32768,
+     "thinking_chars": 92404,
+     "done_reason": "length",
+     "warning": "出力が上限で切れた / 規則が 0 件か、書式どおりに読めない出力がある(raw.txt を見る。行頭が { で読めない行: 0)",
+     "seconds": 221
+    },
+    {
+     "run": "S-01",
+     "part": "purchase",
+     "rules": 44,
+     "prompt_tokens": 7487,
+     "output_tokens": 6397,
+     "thinking_chars": 12285,
+     "done_reason": "stop",
+     "seconds": 47
+    },
+    {
+     "run": "S-01",
+     "part": "review",
+     "rules": 28,
+     "prompt_tokens": 8053,
+     "output_tokens": 8871,
+     "thinking_chars": 21724,
+     "done_reason": "stop",
+     "seconds": 65
+    },
+    {
+     "run": "S-01",
+     "part": "schema",
+     "rules": 21,
+     "prompt_tokens": 3020,
+     "output_tokens": 5951,
+     "thinking_chars": 14206,
+     "done_reason": "stop",
+     "seconds": 41
+    },
+    {
+     "run": "S-01",
+     "part": "publish",
+     "rules": 16,
+     "prompt_tokens": 4215,
+     "output_tokens": 2998,
+     "thinking_chars": 6032,
+     "done_reason": "stop",
+     "seconds": 20
+    }
+   ]
+  },
+  {
+   "run": "S-02",
+   "rules": 134,
+   "failed": [],
+   "seconds": 210,
+   "parts": [
+    {
+     "run": "S-02",
+     "part": "lookup",
+     "rules": 27,
+     "prompt_tokens": 6021,
+     "output_tokens": 4893,
+     "thinking_chars": 9380,
+     "done_reason": "stop",
+     "seconds": 36
+    },
+    {
+     "run": "S-02",
+     "part": "purchase",
+     "rules": 38,
+     "prompt_tokens": 7487,
+     "output_tokens": 6925,
+     "thinking_chars": 14369,
+     "done_reason": "stop",
+     "seconds": 51
+    },
+    {
+     "run": "S-02",
+     "part": "review",
+     "rules": 27,
+     "prompt_tokens": 8053,
+     "output_tokens": 4737,
+     "thinking_chars": 9571,
+     "done_reason": "stop",
+     "seconds": 35
+    },
+    {
+     "run": "S-02",
+     "part": "schema",
+     "rules": 21,
+     "prompt_tokens": 3020,
+     "output_tokens": 4772,
+     "thinking_chars": 10737,
+     "done_reason": "stop",
+     "seconds": 33
+    },
+    {
+     "run": "S-02",
+     "part": "publish",
+     "rules": 21,
+     "prompt_tokens": 4215,
+     "output_tokens": 7675,
+     "thinking_chars": 18955,
+     "done_reason": "stop",
+     "seconds": 55
+    }
+   ]
+  },
+  {
+   "run": "S-03",
+   "rules": 131,
+   "failed": [],
+   "seconds": 247,
+   "parts": [
+    {
+     "run": "S-03",
+     "part": "lookup",
+     "rules": 29,
+     "prompt_tokens": 6021,
+     "output_tokens": 8939,
+     "thinking_chars": 21827,
+     "done_reason": "stop",
+     "seconds": 64
+    },
+    {
+     "run": "S-03",
+     "part": "purchase",
+     "rules": 35,
+     "prompt_tokens": 7487,
+     "output_tokens": 10097,
+     "thinking_chars": 23477,
+     "done_reason": "stop",
+     "seconds": 73
+    },
+    {
+     "run": "S-03",
+     "part": "review",
+     "rules": 27,
+     "prompt_tokens": 8053,
+     "output_tokens": 4943,
+     "thinking_chars": 9703,
+     "done_reason": "stop",
+     "seconds": 35
+    },
+    {
+     "run": "S-03",
+     "part": "schema",
+     "rules": 23,
+     "prompt_tokens": 3020,
+     "output_tokens": 7305,
+     "thinking_chars": 18018,
+     "done_reason": "stop",
+     "seconds": 49
+    },
+    {
+     "run": "S-03",
+     "part": "publish",
+     "rules": 17,
+     "prompt_tokens": 4215,
+     "output_tokens": 3936,
+     "thinking_chars": 8683,
+     "done_reason": "stop",
+     "seconds": 26
+    }
+   ]
+  },
+  {
+   "run": "S-04",
+   "rules": 131,
+   "failed": [],
+   "seconds": 239,
+   "parts": [
+    {
+     "run": "S-04",
+     "part": "lookup",
+     "rules": 26,
+     "prompt_tokens": 6021,
+     "output_tokens": 4783,
+     "thinking_chars": 9470,
+     "done_reason": "stop",
+     "seconds": 34
+    },
+    {
+     "run": "S-04",
+     "part": "purchase",
+     "rules": 30,
+     "prompt_tokens": 7487,
+     "output_tokens": 4434,
+     "thinking_chars": 8684,
+     "done_reason": "stop",
+     "seconds": 32
+    },
+    {
+     "run": "S-04",
+     "part": "review",
+     "rules": 32,
+     "prompt_tokens": 8053,
+     "output_tokens": 8366,
+     "thinking_chars": 20559,
+     "done_reason": "stop",
+     "seconds": 59
+    },
+    {
+     "run": "S-04",
+     "part": "schema",
+     "rules": 27,
+     "prompt_tokens": 3020,
+     "output_tokens": 11217,
+     "thinking_chars": 30033,
+     "done_reason": "stop",
+     "seconds": 78
+    },
+    {
+     "run": "S-04",
+     "part": "publish",
+     "rules": 16,
+     "prompt_tokens": 4215,
+     "output_tokens": 5158,
+     "thinking_chars": 12641,
+     "done_reason": "stop",
+     "seconds": 36
+    }
+   ]
+  },
+  {
+   "run": "S-05",
+   "rules": 127,
+   "failed": [],
+   "seconds": 216,
+   "parts": [
+    {
+     "run": "S-05",
+     "part": "lookup",
+     "rules": 30,
+     "prompt_tokens": 6021,
+     "output_tokens": 4701,
+     "thinking_chars": 9175,
+     "done_reason": "stop",
+     "seconds": 33
+    },
+    {
+     "run": "S-05",
+     "part": "purchase",
+     "rules": 30,
+     "prompt_tokens": 7487,
+     "output_tokens": 4598,
+     "thinking_chars": 9774,
+     "done_reason": "stop",
+     "seconds": 33
+    },
+    {
+     "run": "S-05",
+     "part": "review",
+     "rules": 30,
+     "prompt_tokens": 8053,
+     "output_tokens": 6229,
+     "thinking_chars": 13452,
+     "done_reason": "stop",
+     "seconds": 44
+    },
+    {
+     "run": "S-05",
+     "part": "schema",
+     "rules": 21,
+     "prompt_tokens": 3020,
+     "output_tokens": 8166,
+     "thinking_chars": 22034,
+     "done_reason": "stop",
+     "seconds": 54
+    },
+    {
+     "run": "S-05",
+     "part": "publish",
+     "rules": 16,
+     "prompt_tokens": 4215,
+     "output_tokens": 7457,
+     "thinking_chars": 19500,
+     "done_reason": "stop",
+     "seconds": 52
+    }
+   ]
+  }
+ ]
+}
