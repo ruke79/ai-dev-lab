@@ -56,6 +56,14 @@ if [[ "$EMBED_BACKEND" == ollama || "$ASK" == 1 ]]; then
   done
 fi
 
+# この実験のモデルを載せる前に、ほかのプロセスが使っている GPU メモリ(MiB)。プロセス名は書かない — 個人の環境の情報なので。
+gpu_before=""
+if command -v nvidia-smi >/dev/null; then
+  sleep 3                                              # 下ろしたモデルのメモリが戻るのを待つ
+  gpu_before="$(nvidia-smi --query-gpu=memory.used --format=csv,noheader,nounits 2>/dev/null | head -n 1 || true)"
+  echo "開始前の GPU メモリ使用量: ${gpu_before:-不明} MiB"
+fi
+
 # 毎回、空のデータベースから始める — 別の次元や別のモデルで作ったインデックスを混ぜないため。
 "$PY" - "$DB_ADMIN_URL" "$DB_NAME" <<'PYEOF'
 import sys, psycopg
@@ -88,9 +96,9 @@ ingest_s=$(( $(date +%s) - t0 ))
 pids+=($!)
 wait_http "http://127.0.0.1:$QUERY_PORT/health" query
 
-"$PY" -I - "$OUT" "$LABEL" "$ingest_s" "$EMBED_BACKEND" "$EMBED_MODEL" "$EMBED_DIM" "$RERANK_BACKEND" "$RERANK_DEVICE" "$LLM_MODEL" "$ASK" "$(git -C "$ROOT" rev-parse --short HEAD)" "$EMBED_DEVICE" "$RERANK_DTYPE" <<'PYEOF'
+"$PY" -I - "$OUT" "$LABEL" "$ingest_s" "$EMBED_BACKEND" "$EMBED_MODEL" "$EMBED_DIM" "$RERANK_BACKEND" "$RERANK_DEVICE" "$LLM_MODEL" "$ASK" "$(git -C "$ROOT" rev-parse --short HEAD)" "$EMBED_DEVICE" "$RERANK_DTYPE" "$gpu_before" <<'PYEOF'
 import datetime, json, subprocess, sys
-out, label, ingest_s, eb, em, ed, rb, rd, llm, ask, commit, edev, rdt = sys.argv[1:]
+out, label, ingest_s, eb, em, ed, rb, rd, llm, ask, commit, edev, rdt, gpu_before = sys.argv[1:]
 def sh(*a):
     try:
         return subprocess.run(a, capture_output=True, text=True, timeout=20).stdout.strip()
@@ -101,6 +109,7 @@ sources = [{k: (len(s[k]) if k == "failed" else s[k]) for k in ("source", "docum
 json.dump({"label": label, "date_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"), "commit": commit,
            "embed": {"backend": eb, "model": em, "dim": int(ed), "device": edev}, "rerank": {"backend": rb, "device": rd, "dtype": rdt},
            "llm": llm if ask == "1" else None, "ingest_seconds": int(ingest_s), "sources": sources,
+           "gpu_used_mib_before": int(gpu_before) if gpu_before.strip().isdigit() else None,
            "gpu": sh("nvidia-smi", "--query-gpu=name,memory.total", "--format=csv,noheader"), "ollama": sh("ollama", "--version")},
           open(f"{out}/config.json", "w"), ensure_ascii=False, indent=1)
 for s in sources:
