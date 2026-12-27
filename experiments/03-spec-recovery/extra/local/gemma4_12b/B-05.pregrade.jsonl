@@ -1,0 +1,46 @@
+{"n": 1, "verdict": "partial", "key": ["LKP-02"], "why": "pydantic の Field(pattern=...) は ^$ がないので全体一致を強制しない(player_app.py:19)。パターンに一致とだけ書かれ、どちらにも読める(基準 13)"}
+{"n": 2, "verdict": "extra", "key": [], "why": "sql/player/001_player_domain.sql:6 の CHECK"}
+{"n": 3, "verdict": "extra", "key": [], "why": "sql/player/001_player_domain.sql:22 の CHECK"}
+{"n": 4, "verdict": "extra", "key": [], "why": "sql/player/001_player_domain.sql:23 の CHECK (price >= 0)"}
+{"n": 5, "verdict": "match", "key": ["SCH-02"], "why": ""}
+{"n": 6, "verdict": "extra", "key": [], "why": "sql/player/001_player_domain.sql:45 の CHECK"}
+{"n": 7, "verdict": "wrong", "key": [], "why": "sql/player/001_player_domain.sql:48 は acquisition_type <> 'purchase' OR transaction_id IS NOT NULL。transaction_id が必須なのは purchase のときで、条件が逆(SCH-01 とも逆)"}
+{"n": 8, "verdict": "extra", "key": [], "why": "sql/player/001_player_domain.sql:58 の CHECK"}
+{"n": 9, "verdict": "extra", "key": [], "why": "sql/player/001_player_domain.sql:65 の CHECK"}
+{"n": 10, "verdict": "partial", "key": ["SCH-05"], "why": "状態の列挙だけ。方向を持つ 1 行 · 自分自身との関係の禁止には触れていない"}
+{"n": 11, "verdict": "partial", "key": ["SCH-05"], "why": "自分自身との関係の禁止だけ。方向を持つ 1 行 · 状態の列挙には触れていない"}
+{"n": 12, "verdict": "extra", "key": [], "why": "sql/player/001_player_domain.sql:111 の CHECK"}
+{"n": 13, "verdict": "match", "key": ["SCH-03"], "why": ""}
+{"n": 14, "verdict": "partial", "key": ["SCH-04"], "why": "判定済み → reviewed_at ありの片方向だけ。未判定なら reviewed_at は NULL という逆向きが欠けている(sql/player/001_player_domain.sql:118 は等値)"}
+{"n": 15, "verdict": "partial", "key": ["PUR-06"], "why": "DB の一意制約だけを述べ、再リクエストで既存の決済を返す · 再請求しないという結果が欠けている。制約自体は sql/player/003_purchase.sql:2 のとおりで、extra とも迷った"}
+{"n": 16, "verdict": "match", "key": ["PUR-10"], "why": ""}
+{"n": 17, "verdict": "match", "key": ["PUR-09"], "why": ""}
+{"n": 18, "verdict": "extra", "key": [], "why": "player_app.py:20 の min_length=1, max_length=100(title は省略可)"}
+{"n": 19, "verdict": "extra", "key": [], "why": "player_app.py:23 の ge=1"}
+{"n": 20, "verdict": "extra", "key": [], "why": "player_app.py:24 の ^[a-z_]{3,32}$"}
+{"n": 21, "verdict": "match", "key": ["REF-02"], "why": ""}
+{"n": 22, "verdict": "partial", "key": ["RPT-03"], "why": "判定の値だけ。措置との対応(actioned なら必須、dismissed なら不可)が欠けている"}
+{"n": 23, "verdict": "match", "key": ["RPT-04"], "why": ""}
+{"n": 24, "verdict": "match", "key": ["LKP-01"], "why": ""}
+{"n": 25, "verdict": "extra", "key": [], "why": "player_app.py:87-88(それ以外は 422)"}
+{"n": 26, "verdict": "wrong", "key": [], "why": "player_app.py:91 は max(1, min(limit, 200)) で範囲内に丸めるだけで、範囲外の limit も拒否せず受け付ける"}
+{"n": 27, "verdict": "match", "key": ["RPT-02"], "why": ""}
+{"n": 28, "verdict": "partial", "key": ["RPT-03"], "why": "actioned の側だけ。dismissed なら措置を付けられないことが欠けている(player_app.py:115)"}
+{"n": 29, "verdict": "match", "key": ["RPT-05"], "why": ""}
+{"n": 30, "verdict": "match", "key": ["PUR-05"], "why": ""}
+{"n": 31, "verdict": "partial", "key": ["PUR-21", "PUR-11"], "why": "本人の決済に限ることは合っているが、他人の決済には 404 と答えること(PUR-21)も PLAYER ロールの条件(PUR-11)も欠けている"}
+{"n": 32, "verdict": "match", "key": ["REF-03"], "why": ""}
+{"n": 33, "verdict": "partial", "key": ["REF-04"], "why": "revoked_at を埋めることだけ。決済を refunded にすること · 同じトランザクションであることが欠けている"}
+{"n": 34, "verdict": "partial", "key": ["PUR-02", "PUR-03"], "why": "所有権を作る条件だけ。決済を completed / failed にすることが欠けている"}
+{"n": 35, "verdict": "match", "key": ["PUR-14"], "why": ""}
+{"n": 36, "verdict": "partial", "key": ["PUR-15"], "why": "ゲートウェイが知らない請求の再請求だけ。承認/拒否が分かれば確定することが欠けている"}
+{"n": 37, "verdict": "match", "key": ["PUR-20"], "why": ""}
+{"n": 38, "verdict": "match", "key": ["REV-02"], "why": ""}
+{"n": 39, "verdict": "partial", "key": ["REV-16"], "why": "期間の範囲だけ。統計の内容が欠けている"}
+{"n": 40, "verdict": "extra", "key": [], "why": "review.py:164-167(actioned 以外は 0)"}
+{"n": 41, "verdict": "match", "key": ["PUR-12"], "why": ""}
+{"n": 42, "verdict": "match", "key": ["PUR-13"], "why": ""}
+{"n": 43, "verdict": "match", "key": ["PUR-08"], "why": ""}
+{"n": 44, "verdict": "match", "key": ["PUR-07"], "why": ""}
+{"n": 45, "verdict": "match", "key": ["PUR-19"], "why": ""}
+{"n": 46, "verdict": "partial", "key": ["REF-05"], "why": "ゲートウェイの失敗で例外(503)になることだけ。先にゲートウェイで返金する順序と、失敗時に DB を変えないことが欠けている"}

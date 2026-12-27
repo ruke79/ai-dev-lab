@@ -1,0 +1,40 @@
+{"n": 1, "verdict": "partial", "key": ["LKP-02"], "why": "パターンに ^ $ がなく pydantic の pattern は部分一致なので、全体一致は強制されない(lookups.py:4、player_app.py:19)。どちらにも読める書き方なので基準 13 により partial"}
+{"n": 2, "verdict": "extra", "key": [], "why": "player_app.py:20 — title は任意で、指定時は min_length=1, max_length=100"}
+{"n": 3, "verdict": "extra", "key": [], "why": "player_app.py:23 — storeItemId は Field(ge=1)"}
+{"n": 4, "verdict": "extra", "key": [], "why": "player_app.py:24 — paymentMethod は pattern ^[a-z_]{3,32}$"}
+{"n": 5, "verdict": "match", "key": ["REF-02"], "why": ""}
+{"n": 6, "verdict": "match", "key": ["RPT-03"], "why": "台帳の一部(判定の値)だけを述べている。基準 2 により match"}
+{"n": 7, "verdict": "match", "key": ["RPT-04"], "why": ""}
+{"n": 8, "verdict": "match", "key": ["LKP-01"], "why": ""}
+{"n": 9, "verdict": "extra", "key": [], "why": "player_app.py:87-88 — 一覧の status が 4 つの値以外なら 422"}
+{"n": 10, "verdict": "match", "key": ["RPT-02"], "why": ""}
+{"n": 11, "verdict": "match", "key": ["RPT-03"], "why": "dismissed なら措置を付けられない側は述べていないが、向きは合っている"}
+{"n": 12, "verdict": "partial", "key": ["PUR-11"], "why": "数値の User-Id だけを述べ、ロール PLAYER の条件が欠けている(player_app.py:129)"}
+{"n": 13, "verdict": "match", "key": ["PUR-05"], "why": ""}
+{"n": 14, "verdict": "partial", "key": ["PUR-11"], "why": "数値の User-Id だけを述べ、ロール PLAYER と本人限定の条件が欠けている(player_app.py:129, 149)"}
+{"n": 15, "verdict": "partial", "key": ["REF-01"], "why": "数値の User-Id だけを述べ、CS · ADMIN ロールの条件が欠けている(player_app.py:165-167)"}
+{"n": 16, "verdict": "match", "key": ["PUR-12"], "why": ""}
+{"n": 17, "verdict": "match", "key": ["PUR-07"], "why": ""}
+{"n": 18, "verdict": "match", "key": ["PUR-13"], "why": ""}
+{"n": 19, "verdict": "match", "key": ["PUR-08"], "why": ""}
+{"n": 20, "verdict": "match", "key": ["PUR-14"], "why": ""}
+{"n": 21, "verdict": "partial", "key": ["PUR-15"], "why": "pending だけが照会の対象という条件は合うが、ゲートウェイへの照会と確定 · 再請求という結果が欠けている。pending 以外でもエラーにはならず現在の決済をそのまま返す(purchase.py の confirm 冒頭)ので、「必要がある」は wrong とも読めて迷った"}
+{"n": 22, "verdict": "match", "key": ["REF-03"], "why": ""}
+{"n": 23, "verdict": "match", "key": ["REF-04"], "why": ""}
+{"n": 24, "verdict": "match", "key": ["REV-02"], "why": ""}
+{"n": 25, "verdict": "partial", "key": ["REV-05"], "why": "actioned の措置が一覧にあることだけを述べ、ほかの検査 · 1 回の取り直し · LLM_INVALID が欠けている(review.py:50-52, 101-107)"}
+{"n": 26, "verdict": "match", "key": ["LKP-04"], "why": ""}
+{"n": 27, "verdict": "extra", "key": [], "why": "player_app.py:91 — LIMIT は max(1, min(limit, 200))(既定 50)"}
+{"n": 28, "verdict": "match", "key": ["RPT-07"], "why": ""}
+{"n": 29, "verdict": "match", "key": ["RPT-07"], "why": "監査ログは新しく決済を作ったとき(created)だけ。同じキーの再送では残らないが、購入の実行としては正しい"}
+{"n": 30, "verdict": "match", "key": ["RPT-07"], "why": "台帳は「誰が」も記録するとするが、confirm の監査ログは tx と status だけで実行者を含まない(player_app.py:160)。復元のほうが正しい", "ledger_error": true}
+{"n": 31, "verdict": "match", "key": ["RPT-07"], "why": ""}
+{"n": 32, "verdict": "match", "key": ["RPT-07"], "why": ""}
+{"n": 33, "verdict": "match", "key": ["RPT-07"], "why": ""}
+{"n": 34, "verdict": "match", "key": ["SCH-03"], "why": ""}
+{"n": 35, "verdict": "match", "key": ["SCH-05"], "why": "自分自身とのフレンド関係の禁止だけを述べている(方向 · 状態の値は抜けている)"}
+{"n": 36, "verdict": "match", "key": ["SCH-01"], "why": ""}
+{"n": 37, "verdict": "partial", "key": ["SCH-04"], "why": "判定済み → reviewed_at ありの片方向だけ。CHECK は等価で、未処理なら reviewed_at は NULL という逆方向が欠けている(001_player_domain.sql:118)"}
+{"n": 38, "verdict": "match", "key": ["PUR-10"], "why": ""}
+{"n": 39, "verdict": "match", "key": ["PUR-09"], "why": ""}
+{"n": 40, "verdict": "extra", "key": [], "why": "sql/player/003_purchase.sql:2 — (player_id, idempotency_key) の部分一意インデックス。PUR-06 は再リクエスト時の応答の規則なので、一意制約そのものは extra とした"}
