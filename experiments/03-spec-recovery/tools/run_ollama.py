@@ -3,13 +3,15 @@
 
     python3 experiments/03-spec-recovery/tools/run_ollama.py MODEL [回数=5]
 
-    例: python3 experiments/03-spec-recovery/tools/run_ollama.py qwen3:14b
-        OLLAMA_URL=http://GPU-HOST:11434 python3 … gemma3:12b 3
+    例: python3 experiments/03-spec-recovery/tools/run_ollama.py gemma4:12b
+        OLLAMA_URL=http://GPU-HOST:11434 python3 … gemma4:12b 3
 
 条件 B(コメントなし)のソース 13 ファイルを 1 回のリクエストで渡し、prompts/recover.md 版 1 で規則を書かせる。
 出力は extra/local/<モデル名>/B-0N.jsonl(書式どおりに読めた行)と B-0N.raw.txt(モデルの出力そのまま)、RUNS.json(所要時間 · トークン数)。
 ソースは `git show <コミット>:…` で測定時のもの(SOURCE_COMMIT、既定 1c7b03b)を使う — 欠陥を直す前のコード。
-環境変数: OLLAMA_URL(http://localhost:11434) · NUM_CTX(40960 — 入力は約 2.5 万トークン。足りないと黙って切り詰められる) · SOURCE_COMMIT · TIMEOUT_S(1800)
+環境変数: OLLAMA_URL(http://localhost:11434) · NUM_CTX(65536 — 入力は約 2.5 万トークン、残りが思考と出力の分。足りないと黙って切り詰められる) ·
+          NUM_PREDICT(32768 — 出力の上限。同じ文を繰り返して止まらないときの歯止め) · THINK(空 = モデルの既定、0 / 1) · SOURCE_COMMIT · TIMEOUT_S(3600)
+乱数の種は実行番号と同じ(1, 2, …)。RUNS.json は 1 回ごとに書くので、途中で止めても終わった分は残る。
 採点はこのスクリプトではしない(結果をコミットして、クラウド側で段階 2 と同じ手順で採点する)。
 """
 from __future__ import annotations
@@ -21,15 +23,18 @@ import subprocess
 import sys
 import tempfile
 import time
+import urllib.error
 import urllib.request
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parents[1]
 ROOT = HERE.parents[1]
 URL = os.environ.get("OLLAMA_URL", "http://localhost:11434").rstrip("/")
-NUM_CTX = int(os.environ.get("NUM_CTX", "40960"))
+NUM_CTX = int(os.environ.get("NUM_CTX", "65536"))
+NUM_PREDICT = int(os.environ.get("NUM_PREDICT", "32768"))
+THINK = os.environ.get("THINK", "")
 COMMIT = os.environ.get("SOURCE_COMMIT", "1c7b03b")
-TIMEOUT = float(os.environ.get("TIMEOUT_S", "1800"))
+TIMEOUT = float(os.environ.get("TIMEOUT_S", "3600"))
 KINDS = {"state", "invariant", "authz", "idempotency", "failure", "exposure", "audit"}
 
 
@@ -75,24 +80,43 @@ def main(model: str, runs: int) -> None:
     log = []
     print(f"モデル {model} · 入力 {len(message):,} 文字 · num_ctx {NUM_CTX} · {URL}")
     for i in range(1, runs + 1):
-        body = json.dumps({"model": model, "stream": False, "messages": [{"role": "user", "content": message}],
-                           "options": {"num_ctx": NUM_CTX}}).encode()
+        req = {"model": model, "stream": False, "messages": [{"role": "user", "content": message}],
+               "options": {"num_ctx": NUM_CTX, "num_predict": NUM_PREDICT, "seed": i}}
+        if THINK:
+            req["think"] = THINK == "1"
+        entry: dict = {"run": f"B-{i:02d}"}
         t = time.time()
-        with urllib.request.urlopen(urllib.request.Request(f"{URL}/api/chat", data=body, headers={"Content-Type": "application/json"}),
-                                    timeout=TIMEOUT) as resp:
-            r = json.load(resp)
-        text = r["message"]["content"]
-        rows = parse(text)
-        (out / f"B-{i:02d}.raw.txt").write_text(text, encoding="utf-8")
-        (out / f"B-{i:02d}.jsonl").write_text("".join(json.dumps(x, ensure_ascii=False) + "\n" for x in rows), encoding="utf-8")
-        entry = {"run": f"B-{i:02d}", "rules": len(rows), "seconds": round(time.time() - t), "prompt_tokens": r.get("prompt_eval_count"),
-                 "output_tokens": r.get("eval_count")}
-        if (r.get("prompt_eval_count") or 0) >= NUM_CTX - 64:
-            entry["warning"] = "入力が num_ctx に達している — 切り詰められた可能性が高い。NUM_CTX を上げてやり直す"
+        try:
+            with urllib.request.urlopen(urllib.request.Request(f"{URL}/api/chat", data=json.dumps(req).encode(),
+                                                               headers={"Content-Type": "application/json"}), timeout=TIMEOUT) as resp:
+                r = json.load(resp)
+        except urllib.error.HTTPError as e:
+            entry["error"] = f"HTTP {e.code}: {e.read().decode('utf-8', 'replace')[:300]}"
+        except (OSError, ValueError) as e:
+            entry["error"] = f"{type(e).__name__}: {e}"
+        else:
+            text = r["message"].get("content") or ""
+            rows = parse(text)
+            (out / f"B-{i:02d}.raw.txt").write_text(text, encoding="utf-8")
+            (out / f"B-{i:02d}.jsonl").write_text("".join(json.dumps(x, ensure_ascii=False) + "\n" for x in rows), encoding="utf-8")
+            entry |= {"rules": len(rows), "prompt_tokens": r.get("prompt_eval_count"), "output_tokens": r.get("eval_count"),
+                      "thinking_chars": len(r["message"].get("thinking") or ""), "done_reason": r.get("done_reason")}
+            warnings = []
+            if (r.get("prompt_eval_count") or 0) + (r.get("eval_count") or 0) >= NUM_CTX - 64:
+                warnings.append("num_ctx に達した — 切り詰められた可能性が高い")
+            if r.get("done_reason") == "length":
+                warnings.append("出力が上限で切れた")
+            unread = sum(1 for x in text.splitlines() if x.strip().startswith("{")) - len(rows)
+            if unread or (text.strip() and not rows):
+                warnings.append(f"書式どおりに読めない出力がある(raw.txt を見る。行頭が {{ で読めない行: {unread})")
+            if warnings:
+                entry["warning"] = " / ".join(warnings)
+        entry["seconds"] = round(time.time() - t)
         log.append(entry)
-        print(" ", entry)
-    (out / "RUNS.json").write_text(json.dumps({"model": model, "num_ctx": NUM_CTX, "source_commit": COMMIT, "prompt": "recover.md 版 1",
-                                               "input_chars": len(message), "runs": log}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        print(" ", entry, flush=True)
+        (out / "RUNS.json").write_text(json.dumps({"model": model, "num_ctx": NUM_CTX, "num_predict": NUM_PREDICT, "think": THINK or "モデルの既定",
+                                                   "source_commit": COMMIT, "prompt": "recover.md 版 1", "input_chars": len(message), "runs": log},
+                                                  ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     print("→", out)
 
 
