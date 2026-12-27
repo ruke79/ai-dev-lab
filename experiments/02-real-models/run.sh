@@ -11,19 +11,20 @@
 # やること: 空のデータベースを作り直す → model-serving · インデックス · 質問サービスを起動 → サンプルデータと設計ドキュメントをインデックス →
 #           ゴールデンセット 2 つ(gns 9 問 · domain-analysis 13 問)を評価 → experiments/02-real-models/runs/LABEL/ に結果と設定を書く。
 # 前提: PostgreSQL + pgvector(リポジトリのルートで docker compose up -d) · Ollama に埋め込みモデル(と ASK=1 なら LLM)が入っている ·
-#       PYTHON の環境に model-serving/requirements.txt と domain-rag/requirements.txt(cross-encoder なら requirements-gpu.txt も)が入っている。
+#       PYTHON に domain-rag/requirements.txt、MS_PYTHON に model-serving/requirements.txt(cross-encoder なら requirements-gpu.txt)が入っている。
 # 環境変数(かっこ内は既定):
 #   EMBED_BACKEND(ollama) EMBED_MODEL(bge-m3) EMBED_DIM(1024) RERANK_BACKEND(cross-encoder) RERANK_DEVICE(auto)
-#   OLLAMA_URL(http://localhost:11434) LLM_MODEL(qwen3:14b) ASK(0) K(10)
+#   OLLAMA_URL(http://localhost:11434) LLM_MODEL(gemma4:12b) ASK(0) K(10)
 #   DB_ADMIN_URL(postgresql://postgres:postgres@127.0.0.1:5432/postgres) DB_NAME(rag_e02 — 毎回作り直す)
-#   DOMAIN_ANALYSIS_DIR(リポジトリの隣の domain-analysis。なければ設計ドキュメントの評価は飛ばす) PYTHON(python3)
+#   DOMAIN_ANALYSIS_DIR(リポジトリの隣の domain-analysis。なければ設計ドキュメントの評価は飛ばす) PYTHON(python3 — domain-rag の環境)
+#   MS_PYTHON(PYTHON と同じ — model-serving の仮想環境を分けているときに指定する)
 set -euo pipefail
 LABEL="${1:?LABEL を指定する(例: embed-rerank)}"
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
-PY="${PYTHON:-python3}"
+PY="${PYTHON:-python3}"; MS_PY="${MS_PYTHON:-$PY}"
 EMBED_BACKEND="${EMBED_BACKEND:-ollama}"; EMBED_MODEL="${EMBED_MODEL:-bge-m3}"; EMBED_DIM="${EMBED_DIM:-1024}"
 RERANK_BACKEND="${RERANK_BACKEND:-cross-encoder}"; RERANK_DEVICE="${RERANK_DEVICE:-auto}"
-OLLAMA_URL="${OLLAMA_URL:-http://localhost:11434}"; LLM_MODEL="${LLM_MODEL:-qwen3:14b}"; ASK="${ASK:-0}"
+OLLAMA_URL="${OLLAMA_URL:-http://localhost:11434}"; LLM_MODEL="${LLM_MODEL:-gemma4:12b}"; ASK="${ASK:-0}"
 DB_ADMIN_URL="${DB_ADMIN_URL:-postgresql://postgres:postgres@127.0.0.1:5432/postgres}"; DB_NAME="${DB_NAME:-rag_e02}"
 DA_DIR="${DOMAIN_ANALYSIS_DIR:-$ROOT/../domain-analysis}"
 OUT="$ROOT/experiments/02-real-models/runs/$LABEL"
@@ -51,7 +52,7 @@ cd "$ROOT/domain-rag"
 
 (cd "$ROOT/model-serving" && MS_EMBED_BACKEND="$EMBED_BACKEND" MS_EMBED_MODEL="$EMBED_MODEL" MS_EMBED_DIM="$EMBED_DIM" \
   MS_RERANK_BACKEND="$RERANK_BACKEND" MS_RERANK_DEVICE="$RERANK_DEVICE" MS_OLLAMA_URL="$OLLAMA_URL" \
-  exec "$PY" -m uvicorn app.main:app --host 127.0.0.1 --port $MS_PORT) >"$OUT/model-serving.log" 2>&1 &
+  exec "$MS_PY" -m uvicorn app.main:app --host 127.0.0.1 --port $MS_PORT) >"$OUT/model-serving.log" 2>&1 &
 pids+=($!)
 wait_http "http://127.0.0.1:$MS_PORT/health" model-serving 300      # リランカーの初回ダウンロードに時間がかかる
 
