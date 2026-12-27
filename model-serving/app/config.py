@@ -13,6 +13,10 @@ class Settings(BaseSettings):
     embed_model: str = "bge-m3"
     # bge-m3 の次元。インデックスのスキーマ(domain-rag の DR_EMBED_DIM)と同じでなければならない — 異なれば /embed が 500 で知らせる。
     embed_dim: int = 1024
+    # ollama バックエンドの埋め込みをどこで動かすか: auto(Ollama に任せる — 空きがあれば GPU) · cpu(num_gpu=0 を渡す)。
+    # 12GB の VRAM に LLM と bge-m3 が一緒に載らないと、Ollama はリクエストごとにモデルを入れ替える(検索が数秒遅くなる) —
+    # 質問 1 件の埋め込みは CPU でも速いので、そのときは cpu にして GPU を LLM に譲る。
+    embed_device: str = "auto"
     # e5 系のように、クエリ · ドキュメントのプレフィックスが必要なモデルのみ(bge-m3 では空にしておく)。
     query_prefix: str = ""
     passage_prefix: str = ""
@@ -20,7 +24,8 @@ class Settings(BaseSettings):
     # リランクバックエンド: cross-encoder(bge-reranker-v2-m3、GPU) · lexical(テスト · CI 用 — 単語の重なり) · none(入力順のまま)
     rerank_backend: str = "cross-encoder"
     rerank_model: str = "BAAI/bge-reranker-v2-m3"
-    # 12GB の VRAM を LLM と分け合う — リランカーは CPU で動かしても、候補が 30〜50 件なら十分に速い(auto = あれば cuda)。
+    # auto = あれば cuda。cpu でも動くが遅い — 候補 30 件で検索 1 回が約 19 秒(Ryzen 9 5900X、2026-12-27)。VRAM を空けたいときは
+    # まず rerank_max_length を下げる(256 でも品質は同じで 3.5GB → 2.8GB)か、embed_device を cpu にする。
     rerank_device: str = "auto"
     rerank_max_length: int = 512
 

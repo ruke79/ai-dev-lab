@@ -93,5 +93,15 @@ def test_ollama_embedder_calls_api_embed_and_normalizes():
     assert e.embed(["a", "b"]) == [[0.6, 0.8], [0.0, 1.0]]
 
 
+def test_ollama_embedder_on_cpu_passes_num_gpu_zero():
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert request.read() == b'{"model":"bge-m3","input":["a"],"options":{"num_gpu":0}}'
+        return httpx.Response(200, json={"embeddings": [[3.0, 4.0]]})
+
+    e = OllamaEmbedder(_settings(embed_dim=2, embed_device="cpu"))
+    e._client = httpx.Client(base_url="http://ollama", transport=httpx.MockTransport(handler))
+    assert e.embed(["a"]) == [[0.6, 0.8]]
+
+
 def test_l2_normalize_zero_vector():
     assert l2_normalize([0.0, 0.0]) == [0.0, 0.0]
