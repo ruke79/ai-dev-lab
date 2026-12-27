@@ -69,7 +69,8 @@ GPU のメモリを空けてからの再測定です(同じ日、1 回)。設定
 
 ## 次にすること
 
-- 載せるものを減らして測る: 埋め込みを CPU に移す(質問 1 件の埋め込みは軽く、入れ替えがなくなる)、リランカーを半精度で読み込む。品質の指標が変わらないことも一緒に確かめる。
+- 載せるものを減らして測る(`full-gpu-lean`、**未測定**): 埋め込みを CPU に移し(`EMBED_DEVICE=cpu`)、リランカーを半精度で読み込む(`RERANK_DTYPE=fp16`)。
+  リランカーの重みは 2.12 GiB から半分になる計算。入れ替えがなくなるか、品質の指標が変わらないかを確かめる。
 - `gns-acl-01` を、ロールなしでも聞く。答えのない質問を増やす。
 - 言い換えの質問で、リランクあり · なしを比べる(`claude/measure-real-models` に質問セットがある)。
 - 引用の正解データに、根拠になる別の資料(`also`)を足す。足すのは、次の測定の前。
@@ -106,6 +107,7 @@ RERANK_BACKEND=none          experiments/02-real-models/run.sh embed-only
 RERANK_BACKEND=cross-encoder experiments/02-real-models/run.sh embed-rerank
 RERANK_DEVICE=cpu ASK=1 experiments/02-real-models/run.sh full
 ASK=1 experiments/02-real-models/run.sh full-gpu
+EMBED_DEVICE=cpu RERANK_DTYPE=fp16 ASK=1 experiments/02-real-models/run.sh full-gpu-lean
 
 python3 -I ops/tools/rag-eval.py compare experiments/02-real-models/runs/embed-only/gns.jsonl experiments/02-real-models/runs/embed-rerank/gns.jsonl
 git add experiments/02-real-models/runs && git commit -m "Experiment 02: runs on the GPU host" && git push

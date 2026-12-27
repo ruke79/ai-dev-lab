@@ -14,6 +14,7 @@
 #       PYTHON に domain-rag/requirements.txt、MS_PYTHON に model-serving/requirements.txt(cross-encoder なら requirements-gpu.txt)が入っている。
 # 環境変数(かっこ内は既定):
 #   EMBED_BACKEND(ollama) EMBED_MODEL(bge-m3) EMBED_DIM(1024) RERANK_BACKEND(cross-encoder) RERANK_DEVICE(auto)
+#   EMBED_DEVICE(auto — cpu なら埋め込みを GPU に載せない) RERANK_DTYPE(auto — fp16 なら半精度、GPU 専用)
 #   OLLAMA_URL(http://localhost:11434) LLM_MODEL(gemma4:12b) ASK(0) K(10)
 #   DB_ADMIN_URL(postgresql://postgres:postgres@127.0.0.1:5432/postgres) DB_NAME(rag_e02 — 毎回作り直す)
 #   DOMAIN_ANALYSIS_DIR(リポジトリの隣の domain-analysis。なければ設計ドキュメントの評価は飛ばす) PYTHON(python3 — domain-rag の環境)
@@ -24,6 +25,7 @@ ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 PY="${PYTHON:-python3}"; MS_PY="${MS_PYTHON:-$PY}"
 EMBED_BACKEND="${EMBED_BACKEND:-ollama}"; EMBED_MODEL="${EMBED_MODEL:-bge-m3}"; EMBED_DIM="${EMBED_DIM:-1024}"
 RERANK_BACKEND="${RERANK_BACKEND:-cross-encoder}"; RERANK_DEVICE="${RERANK_DEVICE:-auto}"
+EMBED_DEVICE="${EMBED_DEVICE:-auto}"; RERANK_DTYPE="${RERANK_DTYPE:-auto}"
 OLLAMA_URL="${OLLAMA_URL:-http://localhost:11434}"; LLM_MODEL="${LLM_MODEL:-gemma4:12b}"; ASK="${ASK:-0}"
 DB_ADMIN_URL="${DB_ADMIN_URL:-postgresql://postgres:postgres@127.0.0.1:5432/postgres}"; DB_NAME="${DB_NAME:-rag_e02}"
 DA_DIR="${DOMAIN_ANALYSIS_DIR:-$ROOT/../domain-analysis}"
@@ -59,7 +61,8 @@ cd "$ROOT/domain-rag"
 "$PY" -m domain_rag.player migrate --sample
 
 (cd "$ROOT/model-serving" && MS_EMBED_BACKEND="$EMBED_BACKEND" MS_EMBED_MODEL="$EMBED_MODEL" MS_EMBED_DIM="$EMBED_DIM" \
-  MS_RERANK_BACKEND="$RERANK_BACKEND" MS_RERANK_DEVICE="$RERANK_DEVICE" MS_OLLAMA_URL="$OLLAMA_URL" \
+  MS_RERANK_BACKEND="$RERANK_BACKEND" MS_RERANK_DEVICE="$RERANK_DEVICE" \
+  MS_EMBED_DEVICE="$EMBED_DEVICE" MS_RERANK_DTYPE="$RERANK_DTYPE" MS_OLLAMA_URL="$OLLAMA_URL" \
   exec "$MS_PY" -m uvicorn app.main:app --host 127.0.0.1 --port $MS_PORT) >"$OUT/model-serving.log" 2>&1 &
 pids+=($!)
 wait_http "http://127.0.0.1:$MS_PORT/health" model-serving 300      # リランカーの初回ダウンロードに時間がかかる
@@ -77,9 +80,9 @@ ingest_s=$(( $(date +%s) - t0 ))
 pids+=($!)
 wait_http "http://127.0.0.1:$QUERY_PORT/health" query
 
-"$PY" -I - "$OUT" "$LABEL" "$ingest_s" "$EMBED_BACKEND" "$EMBED_MODEL" "$EMBED_DIM" "$RERANK_BACKEND" "$RERANK_DEVICE" "$LLM_MODEL" "$ASK" "$(git -C "$ROOT" rev-parse --short HEAD)" <<'PYEOF'
+"$PY" -I - "$OUT" "$LABEL" "$ingest_s" "$EMBED_BACKEND" "$EMBED_MODEL" "$EMBED_DIM" "$RERANK_BACKEND" "$RERANK_DEVICE" "$LLM_MODEL" "$ASK" "$(git -C "$ROOT" rev-parse --short HEAD)" "$EMBED_DEVICE" "$RERANK_DTYPE" <<'PYEOF'
 import datetime, json, subprocess, sys
-out, label, ingest_s, eb, em, ed, rb, rd, llm, ask, commit = sys.argv[1:]
+out, label, ingest_s, eb, em, ed, rb, rd, llm, ask, commit, edev, rdt = sys.argv[1:]
 def sh(*a):
     try:
         return subprocess.run(a, capture_output=True, text=True, timeout=20).stdout.strip()
@@ -88,7 +91,7 @@ def sh(*a):
 sources = [{k: (len(s[k]) if k == "failed" else s[k]) for k in ("source", "documents", "indexed", "skipped", "failed")}
            for s in json.load(open(f"{out}/ingest-result.json"))["sources"]]
 json.dump({"label": label, "date_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"), "commit": commit,
-           "embed": {"backend": eb, "model": em, "dim": int(ed)}, "rerank": {"backend": rb, "device": rd},
+           "embed": {"backend": eb, "model": em, "dim": int(ed), "device": edev}, "rerank": {"backend": rb, "device": rd, "dtype": rdt},
            "llm": llm if ask == "1" else None, "ingest_seconds": int(ingest_s), "sources": sources,
            "gpu": sh("nvidia-smi", "--query-gpu=name,memory.total", "--format=csv,noheader"), "ollama": sh("ollama", "--version")},
           open(f"{out}/config.json", "w"), ensure_ascii=False, indent=1)
@@ -107,4 +110,6 @@ if [[ -d "$DA_DIR" ]]; then
 else
   echo "(設計ドキュメントのフォルダーがない — domain-analysis の評価は飛ばした: $DA_DIR)"
 fi
+# Ollama がモデルをどれだけ GPU に載せたか(size_vram / size)— 時間の数値を読むときに要る。
+curl -fsS -m 10 "$OLLAMA_URL/api/ps" >"$OUT/ollama-ps.json" 2>/dev/null || rm -f "$OUT/ollama-ps.json"
 echo "→ $OUT"
