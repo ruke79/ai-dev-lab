@@ -11,7 +11,7 @@
 | `embed-only` | 設計ドキュメント | 1.000 | 0.963 | 0.917 | 0.892 | 20 ms |
 | `embed-rerank`(GPU) | 設計ドキュメント | 1.000 | 0.963 | 0.958 | 0.941 | 742 ms |
 
-採点の対象は、答えのある質問(8 問と 12 問)です。`full` 系の 4 条件の検索の指標は `embed-rerank` と同じでした。
+採点の対象は、答えのある質問(8 問と 12 問)です。`full` 系の 5 条件の検索の指標は `embed-rerank` と同じでした。
 
 | `full` の回答(`gemma4:12b`) | ストア · 通報 9 問 | 設計ドキュメント 13 問 |
 |---|---:|---:|
@@ -85,9 +85,27 @@ GPU のメモリを空けてからの再測定です(同じ日、1 回)。設定
 - **この数値は、この構成の実力より遅い可能性があります。** LLM は直前の `full-gpu-free` で読み込まれたまま残っていて、GPU に載っていたのは 49 層中 12 層のままでした(生成速度がほぼ同じなのはこのため)。
   空いたメモリは LLM にまだ使われていません。`run.sh` は、この後、開始時に Ollama のモデルを下ろすように直しました。ほかの条件は質問のたびに読み込み直していたので、影響を受けません。
 
+### LLM を読み込み直して測る(`full-gpu-lean-fresh`)
+
+`full-gpu-lean` と同じ設定で、開始時に Ollama のモデルを下ろしてから測りました(同じ日、1 回)。**この構成の数値としてはこちらを使います。**
+
+| | `full`(最初の構成) | `full-gpu-free` | `full-gpu-lean` | `full-gpu-lean-fresh` |
+|---|---:|---:|---:|---:|
+| 検索 p50: ストア · 通報 / 設計ドキュメント | 23.0 / 21.1 秒 | 3.9 / 3.6 秒 | 0.25 / 0.25 秒 | **0.26 / 0.25 秒** |
+| 回答 p50: ストア · 通報 / 設計ドキュメント | 27.4 / 28.6 秒 | 9.6 / 12.8 秒 | 2.9 / 5.1 秒 | **2.5 / 4.0 秒** |
+| 回答 p95: 設計ドキュメント | 45.9 秒 | 33.0 秒 | 23.5 秒 | **18.3 秒** |
+| GPU に載った LLM の層(49 層中) | 26〜31 | 11〜12 | 12 | **24** |
+| LLM の生成速度(トークン/秒) | 23.3 | 16.3 | 17.1 | **22.8** |
+
+- LLM の層は 12 → 24 に増え、生成は約 1.3 倍速くなりました。最初の構成と比べると、回答の中央値は約 11 倍 / 7 倍速くなっています。
+- 最初の質問だけは LLM の読み込みを含むため 8.2 秒でした。このとき Ollama が CPU 上の `bge-m3` も一度下ろしたので、2 問目の検索は 1.5 秒です。その後の退避はありません。
+- 検索結果の並びは 22 問とも同じで、検索の指標も変わりません。回答は 19 件がこれまでのどれかの実行と一字一句同じ、残る 3 件(`gns-04` · `da-co-01` · `da-bk-02`)も原文と突き合わせて誤りは見つかりませんでした。
+  温度 0 でも、GPU に載る層の数が変わると言い回しや詳しさは変わります(`da-co-01` は 222 → 423 文字)。
+- **LLM の半分はまだ CPU にあります。** 読み込むときの空きは 5.2 GiB で、Ollama の見積もり 7.2 GiB に約 2 GiB 足りません。リランカー以外の何かが GPU のメモリを使っている可能性が高く、何かは確かめていません。
+
 ## 次にすること
 
-- 直した `run.sh` で `full-gpu-lean` を測り直す(ラベルは `full-gpu-lean-fresh`)。LLM が何層載るか、長い回答がどれだけ速くなるかを見る。
+- `nvidia-smi` で、リランカーと Ollama 以外に GPU のメモリを使っているものを確かめる。約 2 GiB 空けば、LLM がすべて GPU に載る見込み。
 - `gns-acl-01` を、ロールなしでも聞く。答えのない質問を増やす。
 - 言い換えの質問で、リランクあり · なしを比べる(`claude/measure-real-models` に質問セットがある)。
 - 引用の正解データに、根拠になる別の資料(`also`)を足す。足すのは、次の測定の前。
@@ -105,7 +123,7 @@ CI(実験 00)が測っているのは「検索の配線が壊れていないか�
 | `embed-rerank` | 同上 | `BAAI/bge-reranker-v2-m3` | — |
 | `full` | 同上 | 同上(CPU) | Ollama `gemma4:12b`(`ASK=1`) |
 | `full-gpu` · `full-gpu-free` | 同上 | 同上(GPU) | 同上 |
-| `full-gpu-lean` | 同上(CPU) | 同上(GPU、fp16) | 同上 |
+| `full-gpu-lean` · `full-gpu-lean-fresh` | 同上(CPU) | 同上(GPU、fp16) | 同上 |
 
 質問は `ops/rag-eval/` の 2 つ(通報 · ストアのデータ 9 問、設計ドキュメント 13 問。答えのない質問を含む)。指標は実験 00 と同じ(hit@10 · recall@10 · MRR · nDCG、
 回答は拒否率 · 答えのない質問を断った率 · 引用の適合率)。**22 問は少なく、1 問の当たり外れで数値が大きく動きます** — 条件の差は質問ごとの比較(`rag-eval.py compare`)で見ます。
@@ -125,14 +143,14 @@ RERANK_BACKEND=none          experiments/02-real-models/run.sh embed-only
 RERANK_BACKEND=cross-encoder experiments/02-real-models/run.sh embed-rerank
 RERANK_DEVICE=cpu ASK=1 experiments/02-real-models/run.sh full
 ASK=1 experiments/02-real-models/run.sh full-gpu
-EMBED_DEVICE=cpu RERANK_DTYPE=fp16 ASK=1 experiments/02-real-models/run.sh full-gpu-lean-fresh
+EMBED_DEVICE=cpu RERANK_DTYPE=fp16 ASK=1 experiments/02-real-models/run.sh full-gpu-lean-fresh   # この PC で一番速い構成
 
 python3 -I ops/tools/rag-eval.py compare experiments/02-real-models/runs/embed-only/gns.jsonl experiments/02-real-models/runs/embed-rerank/gns.jsonl
 git add experiments/02-real-models/runs && git commit -m "Experiment 02: runs on the GPU host" && git push
 ```
 
 `run.sh` は毎回データベース `rag_e02` を作り直し、設定(モデル · 次元 · GPU · コミット)を `runs/<ラベル>/config.json` に残します。
-VRAM 12GB では、リランカーと LLM を同時に GPU に載せると足りなくなることがあります — そのときは `RERANK_DEVICE=cpu` を付けます。
+VRAM 12GB では、`EMBED_DEVICE=cpu RERANK_DTYPE=fp16` を付けます(上の結果を参照)。`RERANK_DEVICE=cpu` は検索 1 回に 20 秒以上かかるので勧めません。
 
 仮想環境を `domain-rag/.venv` と `model-serving/.venv` に分けているときは、`PYTHON` と `MS_PYTHON` にそれぞれの python を指定します。
 

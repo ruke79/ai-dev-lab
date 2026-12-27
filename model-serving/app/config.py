@@ -25,7 +25,8 @@ class Settings(BaseSettings):
     # リランクバックエンド: cross-encoder(bge-reranker-v2-m3、GPU) · lexical(テスト · CI 用 — 単語の重なり) · none(入力順のまま)
     rerank_backend: str = "cross-encoder"
     rerank_model: str = "BAAI/bge-reranker-v2-m3"
-    # 12GB の VRAM を LLM と分け合う — リランカーは CPU で動かしても、候補が 30〜50 件なら十分に速い(auto = あれば cuda)。
+    # auto = あれば cuda。12GB の VRAM を LLM と分け合うなら、cpu に移すのではなく rerank_dtype=fp16 と embed_device=cpu を使う —
+    # CPU では候補 30 件で 20 秒以上かかった(experiments/02-real-models)。
     rerank_device: str = "auto"
     # auto = モデルの既定(bge-reranker-v2-m3 は fp32) · fp16 = 半精度(重みのメモリが半分)。fp16 は GPU 専用 — CPU ではかえって遅い。
     rerank_dtype: Literal["auto", "fp16"] = "auto"
