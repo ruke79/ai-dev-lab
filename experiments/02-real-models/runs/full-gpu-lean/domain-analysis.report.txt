@@ -1,0 +1,21 @@
+{
+  "n": 13,
+  "scored": 12,
+  "hit@10": 1.0,
+  "recall@10": 0.9625,
+  "mrr@10": 0.9583,
+  "ndcg@10": 0.9408,
+  "search_p50_ms": 247,
+  "search_p95_ms": 256,
+  "degraded": 0,
+  "answer_refusal_rate": 0.0,
+  "unanswerable_refused": 1.0,
+  "citation_precision": 0.8333,
+  "ask_p50_ms": 5113,
+  "ask_p95_ms": 23498
+}
+
+kind             n   hit@10     mrr    ndcg
+concept         10    1.000   0.950   0.929
+howto            2    1.000   1.000   1.000
+unanswerable     1        -       -       -
