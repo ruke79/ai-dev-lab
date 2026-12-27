@@ -11,7 +11,7 @@
 | `embed-only` | 設計ドキュメント | 1.000 | 0.963 | 0.917 | 0.892 | 20 ms |
 | `embed-rerank`(GPU) | 設計ドキュメント | 1.000 | 0.963 | 0.958 | 0.941 | 742 ms |
 
-採点の対象は、答えのある質問(8 問と 12 問)です。`full` 系の 5 条件の検索の指標は `embed-rerank` と同じでした。
+採点の対象は、答えのある質問(8 問と 12 問)です。`full` 系の 6 条件の検索の指標は `embed-rerank` と同じでした。
 
 | `full` の回答(`gemma4:12b`) | ストア · 通報 9 問 | 設計ドキュメント 13 問 |
 |---|---:|---:|
@@ -87,7 +87,7 @@ GPU のメモリを空けてからの再測定です(同じ日、1 回)。設定
 
 ### LLM を読み込み直して測る(`full-gpu-lean-fresh`)
 
-`full-gpu-lean` と同じ設定で、開始時に Ollama のモデルを下ろしてから測りました(同じ日、1 回)。**この構成の数値としてはこちらを使います。**
+`full-gpu-lean` と同じ設定で、開始時に Ollama のモデルを下ろしてから測りました(同じ日、1 回)。
 
 | | `full`(最初の構成) | `full-gpu-free` | `full-gpu-lean` | `full-gpu-lean-fresh` |
 |---|---:|---:|---:|---:|
@@ -101,11 +101,31 @@ GPU のメモリを空けてからの再測定です(同じ日、1 回)。設定
 - 最初の質問だけは LLM の読み込みを含むため 8.2 秒でした。このとき Ollama が CPU 上の `bge-m3` も一度下ろしたので、2 問目の検索は 1.5 秒です。その後の退避はありません。
 - 検索結果の並びは 22 問とも同じで、検索の指標も変わりません。回答は 19 件がこれまでのどれかの実行と一字一句同じ、残る 3 件(`gns-04` · `da-co-01` · `da-bk-02`)も原文と突き合わせて誤りは見つかりませんでした。
   温度 0 でも、GPU に載る層の数が変わると言い回しや詳しさは変わります(`da-co-01` は 222 → 423 文字)。
-- **LLM の半分はまだ CPU にあります。** 読み込むときの空きは 5.2 GiB で、Ollama の見積もり 7.2 GiB に約 2 GiB 足りません。リランカー以外の何かが GPU のメモリを使っている可能性が高く、何かは確かめていません。
+- **LLM の半分はまだ CPU にあります。** 読み込むときの空きは 5.2 GiB で、Ollama の見積もり 7.2 GiB に約 2 GiB 足りません。リランカー以外の何かが GPU のメモリを使っている可能性が高い(次の節で確かめました)。
+
+### ほかのプロセスを止めて測る(`full-gpu-lean-free`)— この PC での最終の数値
+
+GPU のメモリを使っていたのは、**この PC で動かしたままにしていた別の `model-serving`**(ポート 8000、2.8 GiB)でした。同じ日の朝に起動したもので、ここまでの条件はすべてこれと同居していました。
+止めてから、`full-gpu-lean-fresh` と同じ設定で測り直した結果です(1 回)。開始前の GPU メモリの使用量は 1,588 MiB で、ほとんどが画面の表示です。
+
+| | `full`(最初の構成) | `full-gpu-lean-fresh` | `full-gpu-lean-free` |
+|---|---:|---:|---:|
+| 検索 p50: ストア · 通報 / 設計ドキュメント | 23.0 / 21.1 秒 | 0.26 / 0.25 秒 | 0.25 / 0.25 秒 |
+| 回答 p50: ストア · 通報 / 設計ドキュメント | 27.4 / 28.6 秒 | 2.5 / 4.0 秒 | **1.2 / 1.7 秒** |
+| 回答 p95: 設計ドキュメント | 45.9 秒 | 18.3 秒 | **6.0 秒** |
+| GPU に載った LLM の層(49 層中) | 26〜31 | 24 | **45** |
+| LLM の生成速度(トークン/秒) | 23.3 | 22.8 | **74.5** |
+
+- 生成は約 3.3 倍速くなりました。最初の構成と比べると、回答の中央値は約 23 倍 / 17 倍、長い回答(p95)は約 8 倍速くなっています。
+- 49 層すべては載っていません。Ollama が約 1.3 GiB の余裕を残すためで、残り 4 層は CPU にあります。
+- 検索結果の並びは 22 問とも同じで、検索の指標も変わりません。回答は 21 件がこれまでのどれかの実行と一字一句同じ、残る 1 件(`da-bk-02`)も原文と突き合わせて誤りは見つかりませんでした。
+- 最初の質問は、LLM の読み込みを含めて 6.5 秒です。
+- **わかったこと**: 速さを決めていたのは、モデルの性能よりも「GPU に何が載っているか」でした。同じモデルで品質を変えずに、回答の中央値が 27 秒から 1.2 秒になりました。
+  測る前に、ほかのプロセスの使用量を確かめる必要があります(`run.sh` は `gpu_used_mib_before` に残します)。
 
 ## 次にすること
 
-- `nvidia-smi` で、リランカーと Ollama 以外に GPU のメモリを使っているものを確かめる。約 2 GiB 空けば、LLM がすべて GPU に載る見込み。
+- 動かしたままにする `model-serving` にも `MS_EMBED_DEVICE=cpu` · `MS_RERANK_DTYPE=fp16` を設定する。1 台で 2 つ動かさない。
 - `gns-acl-01` を、ロールなしでも聞く。答えのない質問を増やす。
 - 言い換えの質問で、リランクあり · なしを比べる(`claude/measure-real-models` に質問セットがある)。
 - 引用の正解データに、根拠になる別の資料(`also`)を足す。足すのは、次の測定の前。
@@ -123,7 +143,7 @@ CI(実験 00)が測っているのは「検索の配線が壊れていないか�
 | `embed-rerank` | 同上 | `BAAI/bge-reranker-v2-m3` | — |
 | `full` | 同上 | 同上(CPU) | Ollama `gemma4:12b`(`ASK=1`) |
 | `full-gpu` · `full-gpu-free` | 同上 | 同上(GPU) | 同上 |
-| `full-gpu-lean` · `full-gpu-lean-fresh` | 同上(CPU) | 同上(GPU、fp16) | 同上 |
+| `full-gpu-lean` · `-fresh` · `-free` | 同上(CPU) | 同上(GPU、fp16) | 同上 |
 
 質問は `ops/rag-eval/` の 2 つ(通報 · ストアのデータ 9 問、設計ドキュメント 13 問。答えのない質問を含む)。指標は実験 00 と同じ(hit@10 · recall@10 · MRR · nDCG、
 回答は拒否率 · 答えのない質問を断った率 · 引用の適合率)。**22 問は少なく、1 問の当たり外れで数値が大きく動きます** — 条件の差は質問ごとの比較(`rag-eval.py compare`)で見ます。
@@ -143,7 +163,7 @@ RERANK_BACKEND=none          experiments/02-real-models/run.sh embed-only
 RERANK_BACKEND=cross-encoder experiments/02-real-models/run.sh embed-rerank
 RERANK_DEVICE=cpu ASK=1 experiments/02-real-models/run.sh full
 ASK=1 experiments/02-real-models/run.sh full-gpu
-EMBED_DEVICE=cpu RERANK_DTYPE=fp16 ASK=1 experiments/02-real-models/run.sh full-gpu-lean-fresh   # この PC で一番速い構成
+EMBED_DEVICE=cpu RERANK_DTYPE=fp16 ASK=1 experiments/02-real-models/run.sh full-gpu-lean-free   # この PC で一番速い構成。先に nvidia-smi でほかのプロセスを確かめる
 
 python3 -I ops/tools/rag-eval.py compare experiments/02-real-models/runs/embed-only/gns.jsonl experiments/02-real-models/runs/embed-rerank/gns.jsonl
 git add experiments/02-real-models/runs && git commit -m "Experiment 02: runs on the GPU host" && git push
