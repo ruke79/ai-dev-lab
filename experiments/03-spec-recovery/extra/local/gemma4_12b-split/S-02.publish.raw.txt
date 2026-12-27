@@ -1,0 +1,21 @@
+{"n": 1, "kind": "invariant", "rule": "player.playersのusernameはユニークであること", "where": ["sql/player/001_player_domain.sql:3"], "confidence": "high"}
+{"n": 2, "kind": "state", "rule": "player.playersのstatusは'active', 'suspended', 'banned', 'closed'のいずれかであること", "where": ["sql/player/001_player_domain.sql:6"], "confidence": "high"}
+{"n": 3, "kind": "invariant", "rule": "player.store_itemsのitem_typeは'game', 'dlc', 'subscription', 'currency'のいずれかであること", "where": ["sql/player/001_player_domain.sql:22"], "confidence": "high"}
+{"n": 4, "kind": "invariant", "rule": "player.store_itemsのpriceは0以上であること", "where": ["sql/player/001_player_domain.sql:23"], "confidence": "high"}
+{"n": 5, "kind": "state", "rule": "player.transactionsのstatusは'pending', 'completed', 'failed', 'refunded'のいずれかであること", "where": ["sql/player/001_player_domain.sql:36"], "confidence": "high"}
+{"n": 6, "kind": "invariant", "rule": "player.entitlementsのacquisition_typeは'purchase', 'subscription', 'giveaway'のいずれかであること", "where": ["sql/player/001_player_domain.sql:45"], "confidence": "high"}
+{"n": 7, "kind": "invariant", "rule": "player.entitlementsのacquisition_typeが'purchase'のとき、transaction_idはNOT NULLであること", "where": ["sql/player/001_player_domain.sql:48"], "confidence": "high"}
+{"n": 8, "kind": "state", "rule": "player.subscriptionsのstatusは'active', 'cancelled', 'expired'のいずれかであること", "where": ["sql/player/001_player_domain.sql:58"], "confidence": "high"}
+{"n": 9, "kind": "invariant", "rule": "player.trophiesのrarityは'bronze', 'silver', 'gold', 'platinum'のいずれかであること", "where": ["sql/player/001_player_domain.sql:65"], "confidence": "high"}
+{"n": 10, "kind": "idempotency", "rule": "player_idとtrophy_idの組み合わせはユニークであること", "where": ["sql/player/001_player_domain.sql:73"], "confidence": "high"}
+{"n": 11, "kind": "idempotency", "rule": "player_id, title_id, save_slotの組み合わせはユニークであること", "where": ["sql/player/001_player_domain.sql:82"], "confidence": "high"}
+{"n": 12, "kind": "state", "rule": "player.friendshipsのstatusは'pending', 'accepted', 'blocked'のいずれかであること", "where": ["sql/player/001_player_domain.sql:88"], "confidence": "high"}
+{"n": 13, "kind": "idempotency", "rule": "requester_idとaddressee_idの組み合わせはユニークであること", "where": ["sql/player/001_player_domain.sql:90"], "confidence": "high"}
+{"n": 14, "kind": "invariant", "rule": "player.friendshipsにおいて、requester_idとaddressee_idは異なること", "where": ["sql/player/001_player_domain.sql:91"], "confidence": "high"}
+{"n": 15, "kind": "idempotency", "rule": "player.game_sessionsにおいて、idとstarted_atの組み合わせはユニークであること", "where": ["sql/player/001_player_domain.sql:100"], "confidence": "high"}
+{"n": 16, "kind": "state", "rule": "player.reportsのstatusは'open', 'reviewing', 'actioned', 'dismissed'のいずれかであること", "where": ["sql/player/001_player_domain.sql:111"], "confidence": "high"}
+{"n": 17, "kind": "invariant", "rule": "player.reportsにおいて、reporter_idとreported_idは異なること", "where": ["sql/player/001_player_domain.sql:117"], "confidence": "high"}
+{"n": 18, "kind": "invariant", "rule": "player.reportsのstatusが'actioned'または'dismissed'のとき、reviewed_atはNOT NULLであること", "where": ["sql/player/001_player_domain.sql:118"], "confidence": "high"}
+{"n": 19, "kind": "exposure", "rule": "player.rag_report_docsビューには、statusが'actioned'または'dismissed'の報告のみが含まれること", "where": ["sql/player/002_rag_views.sql:49"], "confidence": "high"}
+{"n": 20, "kind": "authz", "rule": "gns-reportsソースへのアクセスにはCS権限が必要であること", "where": ["sources.toml:17"], "confidence": "high"}
+{"n": 21, "kind": "state", "rule": "migrateコマンドの実行時に--sampleフラグが含まれている場合、サンプルデータがロードされること", "where": ["player.py:24-26"], "confidence": "high"}

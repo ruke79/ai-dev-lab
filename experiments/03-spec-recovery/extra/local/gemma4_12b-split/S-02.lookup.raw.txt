@@ -1,0 +1,27 @@
+{"n": 1, "kind": "invariant", "rule": "usernameは[A-Za-z0-9_-]{3,32}のパターンに従う必要がある", "where": ["lookups.py:4", "player_app.py:19"], "confidence": "high"}
+{"n": 2, "kind": "invariant", "rule": "titleの長さは1から100文字である必要がある", "where": ["player_app.py:20"], "confidence": "high"}
+{"n": 3, "kind": "invariant", "rule": "storeItemIdは1以上である必要がある", "where": ["player_app.py:23"], "confidence": "high"}
+{"n": 4, "kind": "invariant", "rule": "paymentMethodは^[a-z_]{3,32}$のパターンに従う必要がある", "where": ["player_app.py:24"], "confidence": "high"}
+{"n": 5, "kind": "invariant", "rule": "RefundRequestのreasonは10から500文字である必要がある", "where": ["player_app.py:27"], "confidence": "high"}
+{"n": 6, "kind": "invariant", "rule": "DecisionRequestのdecisionはactionedまたはdismissedである必要がある", "where": ["player_app.py:32"], "confidence": "high"}
+{"n": 7, "kind": "invariant", "rule": "DecisionRequestのnoteは10から2000文字である必要がある", "where": ["player_app.py:34"], "confidence": "high"}
+{"n": 8, "kind": "state", "rule": "lookupリクエストにおいて、CATALOGに名前が存在しない場合は404を返す", "where": ["player_app.py:62", "player_app.py:63"], "confidence": "high"}
+{"n": 9, "kind": "authz", "rule": "lookupリクエストにおいて、user_roleがCATALOGのrolesに含まれていない場合は403を返す", "where": ["player_app.py:64", "player_app.py:65"], "confidence": "high"}
+{"n": 10, "kind": "invariant", "rule": "reportsのstatusはopen, reviewing, actioned, dismissedのいずれかである必要がある", "where": ["player_app.py:87", "player_app.py:88"], "confidence": "high"}
+{"n": 11, "kind": "invariant", "rule": "reports取得時のlimitは1から200の範囲に制限される", "where": ["player_app.py:91"], "confidence": "high"}
+{"n": 12, "kind": "authz", "rule": "decisionリクエストにおいて、user_idが数値でない場合は400を返す", "where": ["player_app.py:113", "player_app.py:114"], "confidence": "high"}
+{"n": 13, "kind": "invariant", "rule": "decisionがactionedのとき、resolutionはNoneであってはならない", "where": ["player_app.py:115", "player_app.py:116"], "confidence": "high"}
+{"n": 14, "kind": "invariant", "rule": "resolutionはRESOLUTIONS（warning, 7day_suspension, 30day_suspension, permanent_ban）のいずれかである必要がある", "where": ["player_app.py:115", "player_app.py:116", "lookups.py:6"], "confidence": "high"}
+{"n": 15, "kind": "state", "rule": "decisionの更新は、現在のstatusがopenまたはreviewingのときのみ実行可能", "where": ["player_app.py:118"], "confidence": "high"}
+{"n": 16, "kind": "state", "rule": "decisionの更新に失敗（status条件不一致）した場合、409を返す", "where": ["player_app.py:121", "player_app.py:122"], "confidence": "high"}
+{"n": 17, "kind": "idempotency", "rule": "purchaseリクエストには、[A-Za-z0-9_-]{8,64}のパターンに一致するidempotency_keyヘッダーが必要", "where": ["player_app.py:139", "player_app.py:140"], "confidence": "high"}
+{"n": 18, "kind": "authz", "rule": "purchaseの取得および確認は、tx.player_idがリクエスト者のplayer_idと一致する場合のみ可能", "where": ["player_app.py:149", "player_app.py:159"], "confidence": "high"}
+{"n": 19, "kind": "authz", "rule": "purchaseリクエストのplayer_idは、user_roleにPLAYERが含まれ、user_idが数値である必要がある", "where": ["player_app.py:129"], "confidence": "high"}
+{"n": 20, "kind": "authz", "rule": "refundリクエストにおいて、user_idが数値でない場合は400を返す", "where": ["player_app.py:166", "player_app.py:167"], "confidence": "high"}
+{"n": 21, "kind": "audit", "rule": "lookup実行時、name, username, user_id, rows数をログに記録する", "where": ["player_app.py:73"], "confidence": "high"}
+{"n": 22, "kind": "audit", "rule": "report取得時、report_idとuser_idをログに記録する", "where": ["player_app.py:107"], "confidence": "high"}
+{"n": 23, "kind": "audit", "rule": "decision実行時、report_id, status, resolution, user_idをログに記録する", "where": ["player_app.py:123"], "confidence": "high"}
+{"n": 24, "kind": "audit", "rule": "purchase実行時、tx.id, player_id, item_id, tx.statusをログに記録する", "where": ["player_app.py:144"], "confidence": "high"}
+{"n": 25, "kind": "audit", "rule": "purchase_confirm実行時、tx.id, tx.statusをログに記録する", "where": ["player_app.py:160"], "confidence": "high"}
+{"n": 26, "kind": "audit", "rule": "refund実行時、tx_id, user_id, reasonをログに記録する", "where": ["player_app.py:169"], "confidence": "high"}
+{"n": 27, "kind": "invariant", "rule": "取得する行数はMAX_ROWS(50)に制限される", "where": ["player_app.py:70", "player_app.py:102", "lookups.py:5"], "confidence": "high"}

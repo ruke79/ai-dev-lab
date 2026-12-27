@@ -1,0 +1,38 @@
+{"n": 1, "kind": "invariant", "rule": "storeItemId は 1 以上である必要がある", "where": ["player_app.py:23"], "confidence": "high"}
+{"n": 2, "kind": "invariant", "rule": "paymentMethod は正規表現 ^[a-z_]{3,32}$ に一致する必要がある", "where": ["player_app.py:24"], "confidence": "high"}
+{"n": 3, "kind": "invariant", "rule": "RefundRequest の reason は 10 文字以上 500 文字以下である必要がある", "where": ["player_app.py:27"], "confidence": "high"}
+{"n": 4, "kind": "invariant", "rule": "DecisionRequest の decision は actioned または dismissed である必要がある", "where": ["player_app.py:32"], "confidence": "high"}
+{"n": 5, "kind": "invariant", "rule": "DecisionRequest の note は 10 文字以上 2000 文字以下である必要がある", "where": ["player_app.py:34"], "confidence": "high"}
+{"n": 6, "kind": "authz", "rule": "lookup を実行するには、カタログに定義された許可ロールのいずれかを持っている必要がある", "where": ["player_app.py:64-65"], "confidence": "high"}
+{"n": 7, "kind": "state", "rule": "lookup 名がカタログに存在しない場合、404 エラーを返す", "where": ["player_app.py:62-63"], "confidence": "high"}
+{"n": 8, "kind": "state", "rule": "reports の status は open, reviewing, actioned, dismissed のいずれかである必要がある", "where": ["player_app.py:87-88"], "confidence": "high"}
+{"n": 9, "kind": "invariant", "rule": "reports の取得件数は最大 200 件に制限される", "where": ["player_app.py:91"], "confidence": "high"}
+{"n": 10, "kind": "authz", "rule": "report_id が存在しない場合、404 エラーを返す", "where": ["player_app.py:105-106"], "confidence": "high"}
+{"n": 11, "kind": "authz", "rule": "decide を実行するには、user_id が数値である必要がある", "where": ["player_app.py:113-114"], "confidence": "high"}
+{"n": 12, "kind": "invariant", "rule": "decision が actioned の場合、resolution は null でなく RESOLUTIONS に含まれる必要がある", "where": ["player_app.py:115-116"], "confidence": "high"}
+{"n": 13, "kind": "state", "rule": "decide は status が open または reviewing のレコードのみを更新できる", "where": ["player_app.py:118"], "confidence": "high"}
+{"n": 14, "kind": "state", "rule": "decide の更新に失敗し、かつレコードが存在する場合は 409 エラーを返す", "where": ["player_app.py:121-122"], "confidence": "high"}
+{"n": 15, "kind": "authz", "rule": "purchase を実行するには、PLAYER ロールを持ち、かつ user_id が数値である必要がある", "where": ["player_app.py:129-130"], "confidence": "high"}
+{"n": 16, "kind": "idempotency", "rule": "purchase には idempotency_key が必須であり、正規表現 [A-Za-z0-9_-]{8,64} に一致する必要がある", "where": ["player_app.py:139", "player_app.py:28"], "confidence": "high"}
+{"n": 17, "kind": "authz", "rule": "purchase のステータス確認は、その所有者であるプレイヤーのみが行える", "where": ["player_app.py:149"], "confidence": "high"}
+{"n": 18, "kind": "state", "rule": "purchase_confirm は status が pending のトランザクションに対してのみ実行可能である", "where": ["purchase.py:92"], "confidence": "high"}
+{"n": 19, "kind": "authz", "rule": "refund を実行するには、user_id が数値である必要がある", "where": ["player_app.py:166-167"], "confidence": "high"}
+{"n": 20, "kind": "state", "rule": "refund は status が completed のトランザクションに対してのみ実行可能である", "where": ["player_app.py:164", "purchase.py:120"], "confidence": "high"}
+{"n": 21, "kind": "invariant", "rule": "販売可能なアイテムは game または dlc である必要がある", "where": ["purchase.py:7"], "confidence": "high"}
+{"n": 22, "kind": "state", "rule": "purchase はプレイヤーの status が active のときのみ開始できる", "where": ["purchase.py:46"], "confidence": "high"}
+{"n": 23, "kind": "idempotency", "rule": "同じ idempotency_key を再利用する場合、store_item_id が一致している必要がある", "where": ["purchase.py:50-51"], "confidence": "high"}
+{"n": 24, "kind": "state", "rule": "プレイヤーがすでに該当アイテムの所有権（revoked_at が NULL）を持っている場合、purchase は実行できない", "where": ["purchase.py:58"], "confidence": "high"}
+{"n": 25, "kind": "failure", "rule": "決済ゲートウェイが応答しない場合、トランザクションは pending のまま維持される", "where": ["purchase.py:86-88"], "confidence": "high"}
+{"n": 26, "kind": "state", "rule": "決済ゲートウェイが approved を返した場合、status は completed に更新される", "where": ["purchase.py:100-101"], "confidence": "high"}
+{"n": 27, "kind": "state", "rule": "決済ゲートウェイが declined を返した場合、status は failed に更新される", "where": ["purchase.py:100-101"], "confidence": "high"}
+{"n": 28, "kind": "state", "rule": "refund が成功した場合、status は refunded になり、所有権の revoked_at が現在時刻に更新される", "where": ["purchase.py:128-129"], "confidence": "high"}
+{"n": 29, "kind": "state", "rule": "reconcile は、pending かつ作成から 120 秒以上経過したトランザクションのみを対象とする", "where": ["purchase.py:106"], "confidence": "high"}
+{"n": 30, "kind": "invariant", "rule": "プレイヤーは特定のストアアイテムに対して 1 つの pending トランザクションしか持てない", "where": ["sql/player/003_purchase.sql:4"], "confidence": "high"}
+{"n": 31, "kind": "invariant", "rule": "プレイヤーは特定のストアアイテムに対して 1 つの有効な（revoked_at が NULL の）所有権しか持てない", "where": ["sql/player/003_purchase.sql:5"], "confidence": "high"}
+{"n": 32, "kind": "idempotency", "rule": "player_id と idempotency_key の組み合わせは、transactions テーブル内で一意である必要がある", "where": ["sql/player/003_purchase.sql:2"], "confidence": "high"}
+{"n": 33, "kind": "audit", "rule": "lookup 操作は、名前、ユーザー名、ロール、行数とともに記録される", "where": ["player_app.py:73"], "confidence": "high"}
+{"n": 34, "kind": "audit", "rule": "report の閲覧は、report ID とユーザー ID とともに記録される", "where": ["player_app.py:107"], "confidence": "high"}
+{"n": 35, "kind": "audit", "rule": "decide 操作は、report ID、status、resolution、ユーザー ID とともに記録される", "where": ["player_app.py:123"], "confidence": "high"}
+{"n": 36, "kind": "audit", "rule": "purchase 操作は、transaction ID、プレイヤー ID、アイテム ID、status とともに記録される", "where": ["player_app.py:144"], "confidence": "high"}
+{"n": 37, "kind": "audit", "rule": "confirm 操作は、transaction ID と status とともに記録される", "where": ["player_app.py:160"], "confidence": "high"}
+{"n": 38, "kind": "audit", "rule": "refund 操作は、transaction ID、ユーザー ID、理由 とともに記録される", "where": ["player_app.py:169"], "confidence": "high"}

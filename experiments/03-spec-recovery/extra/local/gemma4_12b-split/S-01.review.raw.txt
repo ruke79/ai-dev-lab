@@ -1,0 +1,30 @@
+```json
+{"n": 1, "kind": "invariant", "rule": "reports API の status パラメータは open, reviewing, actioned, dismissed のいずれかである必要がある", "where": ["review_app.py:45"], "confidence": "high"}
+{"n": 2, "kind": "invariant", "rule": "decision API における user_id は数値である必要がある", "where": ["review_app.py:55"], "confidence": "high"}
+{"n": 3, "kind": "invariant", "rule": "decision API において decision が actioned のとき、resolution は必須である", "where": ["review_app.py:57"], "confidence": "high"}
+{"n": 4, "kind": "invariant", "rule": "decision API において resolution が提供される場合、それは RESOLUTIONS リストに含まれている必要がある", "where": ["review_app.py:57"], "confidence": "high"}
+{"n": 5, "kind": "invariant", "rule": "stats API における days パラメータは 1 以上 365 以下である必要がある", "where": ["review_app.py:62"], "confidence": "high"}
+{"n": 6, "kind": "exposure", "rule": "suggestion API における user_id は最大 64 文字まで許容される", "where": ["review_app.py:50"], "confidence": "high"}
+{"n": 7, "kind": "authz", "rule": "API を利用するには ROLES (CS または ADMIN) のいずれかの権限が必要である", "where": ["review_app.py:38-41"], "confidence": "high"}
+{"n": 8, "kind": "invariant", "rule": "Decision モデルの decision フィールドは actioned または dismissed のいずれかである必要がある", "where": ["review_app.py:16"], "confidence": "high"}
+{"n": 9, "kind": "invariant", "rule": "Decision モデルの note フィールドは 10 文字以上 2000 文字以下である必要がある", "where": ["review_app.py:18"], "confidence": "high"}
+{"n": 10, "kind": "state", "rule": "suggestion を作成できるのは、report の status が open または reviewing のときのみである", "where": ["review.py:81-82"], "confidence": "high"}
+{"n": 11, "kind": "failure", "rule": "player サービスで report が見つからない場合、NotFound 例外が発生する", "where": ["review.py:69-70"], "confidence": "high"}
+{"n": 12, "kind": "failure", "rule": "player サービスが応答しない場合、Unavailable 例外が発生する", "where": ["review.py:66-68", "review.py:76-77"], "confidence": "high"}
+{"n": 13, "kind": "failure", "rule": "player サービスのレスポンスが 200 以外の場合、Invalid 例外が発生する", "where": ["review.py:136"], "confidence": "high"}
+{"n": 14, "kind": "invariant", "rule": "判定が行われた際、agreed フラグは最終的な decision と resolution が提案と一致する場合のみ true となる", "where": ["review.py:140"], "confidence": "high"}
+{"n": 15, "kind": "state", "rule": "判定が行われた際、同一 report_id の他の PENDING 状態の提案は SUPERSEDED に更新される", "where": ["review.py:141"], "confidence": "high"}
+{"n": 16, "kind": "invariant", "rule": "stats の計算において、decision が actioned 以外の場合は severity を 0 とみなす", "where": ["review.py:167"], "confidence": "high"}
+{"n": 17, "kind": "invariant", "rule": "stats の計算において、decision が actioned の場合は resolution の severity を採用する", "where": ["review.py:167"], "confidence": "high"}
+{"n": 18, "kind": "invariant", "rule": "LLM の提案が insufficient である場合、警告に INSUFFICIENT を追加する", "where": ["review.py:112-113"], "confidence": "high"}
+{"n": 19, "kind": "invariant", "rule": "LLM の提案が存在するが引用がない場合、警告に UNCITED を追加する", "where": ["review.py:115-117"], "confidence": "high"}
+{"n": 20, "kind": "invariant", "rule": "LLM の提案が「有効な提案」とみなされるのは、decision が insufficient ではないときのみである", "where": ["review.py:118"], "confidence": "high"}
+{"n": 21, "kind": "invariant", "rule": "LLM 提案内の checks 配列は最大 5 件まで許容される", "where": ["review.py:55"], "confidence": "high"}
+{"n": 22, "kind": "invariant", "rule": "LLM 提案内の note フィールドは最大 2000 文字まで許容される", "where": ["review.py:56"], "confidence": "high"}
+{"n": 23, "kind": "invariant", "rule": "USERNAME は 3-32 文字の英数字、ハイフン、アンダースコアの組み合わせである必要がある", "where": ["lookups.py:4"], "confidence": "high"}
+{"n": 24, "kind": "authz", "rule": "CATALOG 内のデータへのアクセスはユーザーの役割に基づいて制限される", "where": ["lookups.py:20-21"], "confidence": "high"}
+{"n": 25, "kind": "state", "rule": "suggestion テーブルの status は PENDING, NO_SUGGESTION, DECIDED, SUPERSEDED のいずれかである必要がある", "where": ["sql/review/001_review.sql:6"], "confidence": "high"}
+{"n": 26, "kind": "invariant", "rule": "suggestion テーブルの suggested_decision は actioned または dismissed のいずれかである必要がある", "where": ["sql/review/001_review.sql:7"], "confidence": "high"}
+{"n": 27, "kind": "invariant", "rule": "LLM 提案において decision が actioned の場合、resolution は RESOLUTIONS リストに含まれている必要がある", "where": ["review.py:50-52"], "confidence": "high"}
+{"n": 28, "kind": "invariant", "rule": "LLM 提案において decision が actioned 以外の場合、resolution は None でなければならない", "where": ["review.py:53-54"], "confidence": "high"}
+```
