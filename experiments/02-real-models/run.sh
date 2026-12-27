@@ -48,6 +48,14 @@ if [[ "$RERANK_BACKEND" == cross-encoder ]] && ! "$MS_PY" -c 'import importlib.u
   echo "⛔ $MS_PY に sentence-transformers がない(リランクに必要) — model-serving/requirements-gpu.txt の手順で入れる" >&2; exit 1
 fi
 
+# 前の実行で Ollama に残ったモデルを下ろす — 残っていると、GPU に載る層の数が前の条件のまま引き継がれ、この条件の測定にならない。
+if [[ "$EMBED_BACKEND" == ollama || "$ASK" == 1 ]]; then
+  for m in "$EMBED_MODEL" "$LLM_MODEL"; do
+    curl -fsS -m 30 -o /dev/null "$OLLAMA_URL/api/generate" -d "{\"model\": \"$m\", \"keep_alive\": 0}" 2>/dev/null \
+      || echo "(Ollama から $m を下ろせなかった — 読み込まれていなければ問題ない)"
+  done
+fi
+
 # 毎回、空のデータベースから始める — 別の次元や別のモデルで作ったインデックスを混ぜないため。
 "$PY" - "$DB_ADMIN_URL" "$DB_NAME" <<'PYEOF'
 import sys, psycopg
@@ -110,6 +118,6 @@ if [[ -d "$DA_DIR" ]]; then
 else
   echo "(設計ドキュメントのフォルダーがない — domain-analysis の評価は飛ばした: $DA_DIR)"
 fi
-# Ollama がモデルをどれだけ GPU に載せたか(size_vram / size)— 時間の数値を読むときに要る。
+# Ollama に載っているモデル(size_vram = 0 なら CPU だけ)。LLM の大きさは実際と合わないことがある — 層の数は journalctl -u ollama の「offloaded N/M layers」で見る。
 curl -fsS -m 10 "$OLLAMA_URL/api/ps" >"$OUT/ollama-ps.json" 2>/dev/null || rm -f "$OUT/ollama-ps.json"
 echo "→ $OUT"

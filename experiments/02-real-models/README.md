@@ -11,7 +11,7 @@
 | `embed-only` | 設計ドキュメント | 1.000 | 0.963 | 0.917 | 0.892 | 20 ms |
 | `embed-rerank`(GPU) | 設計ドキュメント | 1.000 | 0.963 | 0.958 | 0.941 | 742 ms |
 
-採点の対象は、答えのある質問(8 問と 12 問)です。`full` · `full-gpu` · `full-gpu-free` の検索の指標は `embed-rerank` と同じでした。
+採点の対象は、答えのある質問(8 問と 12 問)です。`full` 系の 4 条件の検索の指標は `embed-rerank` と同じでした。
 
 | `full` の回答(`gemma4:12b`) | ストア · 通報 9 問 | 設計ドキュメント 13 問 |
 |---|---:|---:|
@@ -67,10 +67,27 @@ GPU のメモリを空けてからの再測定です(同じ日、1 回)。設定
 - **ほかのプロセスをすべて止めても、いまの設定では 3 つのモデルは同時に載らない見込みです。** LLM 7.2 GiB + `bge-m3` 1.1 GiB(Ollama の見積もり)+ リランカー 約 3.5 GiB(`full` と `full-gpu` の空きの差)= 約 11.8 GiB で、
   使えるのは 11.5 GiB です。空きを増やすより、載せるものを減らすほうが先です。
 
+### 載せるものを減らす(`full-gpu-lean`)
+
+埋め込みを CPU に移し(`EMBED_DEVICE=cpu`)、リランカーを半精度(`RERANK_DTYPE=fp16`)で GPU に載せた条件です(同じ日、1 回)。
+
+| 中央値(p50) | `full-gpu-free` | `full-gpu-lean` |
+|---|---:|---:|
+| 検索: ストア · 通報 / 設計ドキュメント | 3.9 秒 / 3.6 秒 | **0.25 秒 / 0.25 秒** |
+| 回答: ストア · 通報 / 設計ドキュメント | 9.6 秒 / 12.8 秒 | **2.9 秒 / 5.1 秒** |
+| 回答 p95(設計ドキュメント) | 33.0 秒 | 23.5 秒 |
+| 質問中のモデルの退避 | 43 回 | **0 回** |
+| LLM の生成速度 | 16.3 トークン/秒 | 17.1 トークン/秒 |
+
+- **入れ替えがなくなり、回答の中央値は 3.3 倍 / 2.5 倍速くなりました。** 質問 1 件の埋め込みは CPU で約 0.03 秒です。
+- **品質は変わりません。** 22 問とも検索結果の並びは fp32 のときと同じで、検索の指標もすべて同じ値です。回答は 20 件がこれまでのどれかの実行と一字一句同じで、残る 2 件も内容の誤りは見つかりませんでした。
+  設計ドキュメントの引用の適合率が 0.80 → 0.83 になったのは、`da-bk-02` が引用を 1 件減らしたためで、改善ではありません。
+- **この数値は、この構成の実力より遅い可能性があります。** LLM は直前の `full-gpu-free` で読み込まれたまま残っていて、GPU に載っていたのは 49 層中 12 層のままでした(生成速度がほぼ同じなのはこのため)。
+  空いたメモリは LLM にまだ使われていません。`run.sh` は、この後、開始時に Ollama のモデルを下ろすように直しました。ほかの条件は質問のたびに読み込み直していたので、影響を受けません。
+
 ## 次にすること
 
-- 載せるものを減らして測る(`full-gpu-lean`、**未測定**): 埋め込みを CPU に移し(`EMBED_DEVICE=cpu`)、リランカーを半精度で読み込む(`RERANK_DTYPE=fp16`)。
-  リランカーの重みは 2.12 GiB から半分になる計算。入れ替えがなくなるか、品質の指標が変わらないかを確かめる。
+- 直した `run.sh` で `full-gpu-lean` を測り直す(ラベルは `full-gpu-lean-fresh`)。LLM が何層載るか、長い回答がどれだけ速くなるかを見る。
 - `gns-acl-01` を、ロールなしでも聞く。答えのない質問を増やす。
 - 言い換えの質問で、リランクあり · なしを比べる(`claude/measure-real-models` に質問セットがある)。
 - 引用の正解データに、根拠になる別の資料(`also`)を足す。足すのは、次の測定の前。
@@ -88,6 +105,7 @@ CI(実験 00)が測っているのは「検索の配線が壊れていないか�
 | `embed-rerank` | 同上 | `BAAI/bge-reranker-v2-m3` | — |
 | `full` | 同上 | 同上(CPU) | Ollama `gemma4:12b`(`ASK=1`) |
 | `full-gpu` · `full-gpu-free` | 同上 | 同上(GPU) | 同上 |
+| `full-gpu-lean` | 同上(CPU) | 同上(GPU、fp16) | 同上 |
 
 質問は `ops/rag-eval/` の 2 つ(通報 · ストアのデータ 9 問、設計ドキュメント 13 問。答えのない質問を含む)。指標は実験 00 と同じ(hit@10 · recall@10 · MRR · nDCG、
 回答は拒否率 · 答えのない質問を断った率 · 引用の適合率)。**22 問は少なく、1 問の当たり外れで数値が大きく動きます** — 条件の差は質問ごとの比較(`rag-eval.py compare`)で見ます。
@@ -107,7 +125,7 @@ RERANK_BACKEND=none          experiments/02-real-models/run.sh embed-only
 RERANK_BACKEND=cross-encoder experiments/02-real-models/run.sh embed-rerank
 RERANK_DEVICE=cpu ASK=1 experiments/02-real-models/run.sh full
 ASK=1 experiments/02-real-models/run.sh full-gpu
-EMBED_DEVICE=cpu RERANK_DTYPE=fp16 ASK=1 experiments/02-real-models/run.sh full-gpu-lean
+EMBED_DEVICE=cpu RERANK_DTYPE=fp16 ASK=1 experiments/02-real-models/run.sh full-gpu-lean-fresh
 
 python3 -I ops/tools/rag-eval.py compare experiments/02-real-models/runs/embed-only/gns.jsonl experiments/02-real-models/runs/embed-rerank/gns.jsonl
 git add experiments/02-real-models/runs && git commit -m "Experiment 02: runs on the GPU host" && git push
