@@ -9,7 +9,7 @@
 # やること: 空のデータベースを作り直す → model-serving · インデックスを起動してサンプルデータを入れる →
 #           条件ごとに質問サービスを起動し直し(遮断器とスレッドを新しくするため)、load.py で検索を送り続けながら回答を重ねる →
 #           experiments/05-llm-degradation/runs/LABEL/<条件>.json と summary.md を書く。
-# 条件(STACK=stub): search-only · ask8-fast(1 秒で答える) · ask8-hang(答えない) · ask64-hang · ask64-down(接続拒否) · ask64-slow(SLOW_S 秒かけて答える)
+# 条件(STACK=stub): search-only · ask8-fast(1 秒で答える) · ask8-hang(答えない) · ask64-instant(すぐ答える — 対照) · ask64-hang · ask64-down(接続拒否) · ask64-slow(SLOW_S 秒かけて答える)
 # 条件(STACK=real): search-only · ask2 · ask8(実際の LLM)
 # 環境変数(かっこ内は既定):
 #   DURATION_S(24) LLM_TIMEOUT_S(8 — 質問サービスが LLM を待つ上限。本番の既定は 180 秒で、測定を短くするために縮めている) SLOW_S(6)
@@ -27,7 +27,7 @@ EMBED_MODEL="${EMBED_MODEL:-bge-m3}"; EMBED_DEVICE="${EMBED_DEVICE:-cpu}"; RERAN
 OUT="$HERE/runs/$LABEL"
 MS_PORT=18500; INGEST_PORT=18501; QUERY_PORT=18502; LLM_PORT=18503
 case "$STACK" in
-  stub) EMBED_DIM=64;  ALL="search-only ask8-fast ask8-hang ask64-hang ask64-down ask64-slow" ;;
+  stub) EMBED_DIM=64;  ALL="search-only ask8-fast ask8-hang ask64-instant ask64-hang ask64-down ask64-slow" ;;
   real) EMBED_DIM="${EMBED_DIM:-1024}"; ALL="search-only ask2 ask8" ;;
   *) echo "⛔ STACK は stub か real" >&2; exit 1 ;;
 esac
@@ -83,6 +83,7 @@ for cond in $CONDITIONS; do
     *:search-only) ;;
     stub:ask8-fast)  asks=8;  llm_mode=1 ;;
     stub:ask8-hang)  asks=8;  llm_mode=hang ;;
+    stub:ask64-instant) asks=64; llm_mode=0 ;;                 # 対照: LLM はすぐ答える — 64 本ぶんの検索の負荷だけを見る
     stub:ask64-hang) asks=64; llm_mode=hang ;;
     stub:ask64-down) asks=64 ;;                               # スタブを起動しない = 接続拒否
     stub:ask64-slow) asks=64; llm_mode="$SLOW_S" ;;

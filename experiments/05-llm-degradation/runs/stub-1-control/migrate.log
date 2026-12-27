@@ -1,0 +1,2 @@
+applied: ['001_player_domain.sql', '002_rag_views.sql', '003_purchase.sql']
+sample data: ok
