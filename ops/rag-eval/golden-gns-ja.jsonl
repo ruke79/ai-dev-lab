@@ -7,3 +7,22 @@
 {"id":"gns-07","kind":"fact","q":"トロフィー「無敗の夜」の獲得条件","relevant":["gns-titles:title/2"]}
 {"id":"gns-08","kind":"fact","q":"ネオン・ドリフトのオンライン対戦は最大何人ですか","relevant":["gns-titles:title/2"]}
 {"id":"gns-acl-01","kind":"unanswerable","q":"不正ツール使用の初回の利用停止は何日間ですか","relevant":[],"note":"gns-reports は CS ロールのみ — ロールなしでは見つからないこと(USER_ROLE=CS なら report/1 が出る)"}
+{"id":"gns-09","kind":"fact","q":"星降る王国の発売日はいつですか","relevant":["gns-titles:title/1"]}
+{"id":"gns-10","kind":"fact","q":"星降る王国の通常版からデラックス版へのアップグレードはいくらですか","relevant":["gns-store:store-item/2"]}
+{"id":"gns-11","kind":"fact","q":"追加シナリオ「北の灯台」のプレイ時間はどのくらいですか","relevant":["gns-store:store-item/3"]}
+{"id":"gns-12","kind":"fact","q":"ネオン・ドリフトのオンライン対戦をするには何への加入が必要ですか","relevant":["gns-store:store-item/4"],"also":["gns-store:store-item/7"]}
+{"id":"gns-13","kind":"fact","q":"ネオン・ドリフト シーズンパス 第2期の配信期間はいつからいつまでですか","relevant":["gns-store:store-item/5"]}
+{"id":"gns-14","kind":"fact","q":"ミッドナイト・ハーバーにオンライン機能はありますか","relevant":["gns-titles:title/3"]}
+{"id":"gns-15","kind":"fact","q":"星降る王国のセーブデータはクラウドにいくつまで保存できますか","relevant":["gns-titles:title/1"]}
+{"id":"gns-16","kind":"fact","q":"ネットワーク会員プランでは何が利用できますか","relevant":["gns-store:store-item/7"],"also":["gns-store:store-item/8"]}
+{"id":"gns-17","kind":"fact","q":"星降る王国のオンライン協力プレイは最大何人ですか","relevant":["gns-titles:title/1"]}
+{"id":"gns-18","kind":"fact","q":"トロフィー「灯台守」の獲得条件を教えてください","relevant":["gns-titles:title/1"]}
+{"id":"gns-19","kind":"fact","q":"ネオン・ドリフトのランキングで不正なツールの使用が確認されたらどうなりますか","relevant":["gns-titles:title/2"]}
+{"id":"gns-20","kind":"fact","q":"ウォレットにチャージした残高は返金できますか","relevant":["gns-store:store-item/9"]}
+{"id":"gns-21","kind":"fact","q":"星降る王国の予約特典の配布はいつ終了しましたか","relevant":["gns-store:store-item/1"]}
+{"id":"gns-22","kind":"fact","q":"ネットワーク会員プランの12か月プランはいくらですか","relevant":["gns-store:store-item/8"]}
+{"id":"gns-23","kind":"fact","q":"ミッドナイト・ハーバーはどんなジャンルのゲームですか","relevant":["gns-titles:title/3"]}
+{"id":"gns-24","kind":"fact","q":"トロフィー「名探偵」を獲得する条件は何ですか","relevant":["gns-titles:title/3"]}
+{"id":"gns-25","kind":"fact","q":"シーズンパス 第2期では何が配信されますか","relevant":["gns-store:store-item/5"],"also":["gns-titles:title/2"]}
+{"id":"gns-none-01","kind":"unanswerable","q":"星降る王国の開発スタジオはどこですか","relevant":[]}
+{"id":"gns-none-02","kind":"unanswerable","q":"ネオン・ドリフトの続編はいつ発売されますか","relevant":[]}
