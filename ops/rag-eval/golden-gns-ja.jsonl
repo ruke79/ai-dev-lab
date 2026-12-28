@@ -1,38 +1,38 @@
-{"id":"gns-01","kind":"fact","q":"星降る王国 デラックス版には何が含まれますか","relevant":["gns-store:store-item/2","gns-titles:title/1"]}
-{"id":"gns-02","kind":"fact","q":"追加シナリオ「北の灯台」を遊ぶには本編が必要ですか","relevant":["gns-store:store-item/3"]}
-{"id":"gns-03","kind":"fact","q":"ネットワーク会員プランはいつまでに解約すれば次回の請求が発生しませんか","relevant":["gns-store:store-item/7"]}
-{"id":"gns-04","kind":"fact","q":"12か月プランを途中で解約したら返金されますか","relevant":["gns-store:store-item/8"]}
-{"id":"gns-05","kind":"fact","q":"ウォレットチャージに有効期限はありますか","relevant":["gns-store:store-item/9"]}
-{"id":"gns-06","kind":"fact","q":"ミッドナイト・ハーバーのPS4版からPS5版へのアップグレードは有料ですか","relevant":["gns-titles:title/3","gns-store:store-item/6"]}
-{"id":"gns-07","kind":"fact","q":"トロフィー「無敗の夜」の獲得条件","relevant":["gns-titles:title/2"]}
-{"id":"gns-08","kind":"fact","q":"ネオン・ドリフトのオンライン対戦は最大何人ですか","relevant":["gns-titles:title/2"]}
+{"id":"gns-01","kind":"fact","q":"星降る王国 デラックス版には何が含まれますか","relevant":["gns-store:store-item/2","gns-titles:title/1"],"answer_in":["デジタルサウンドトラック"]}
+{"id":"gns-02","kind":"fact","q":"追加シナリオ「北の灯台」を遊ぶには本編が必要ですか","relevant":["gns-store:store-item/3"],"answer_in":["本編が必要"]}
+{"id":"gns-03","kind":"fact","q":"ネットワーク会員プランはいつまでに解約すれば次回の請求が発生しませんか","relevant":["gns-store:store-item/7"],"answer_in":["更新日の24時間前"]}
+{"id":"gns-04","kind":"fact","q":"12か月プランを途中で解約したら返金されますか","relevant":["gns-store:store-item/8"],"answer_in":["残り期間の返金はない"]}
+{"id":"gns-05","kind":"fact","q":"ウォレットチャージに有効期限はありますか","relevant":["gns-store:store-item/9"],"answer_in":["有効期限はない"]}
+{"id":"gns-06","kind":"fact","q":"ミッドナイト・ハーバーのPS4版からPS5版へのアップグレードは有料ですか","relevant":["gns-titles:title/3","gns-store:store-item/6"],"answer_in":["PS5版へ無料でアップグレード"]}
+{"id":"gns-07","kind":"fact","q":"トロフィー「無敗の夜」の獲得条件","relevant":["gns-titles:title/2"],"answer_in":["オンライン対戦で10連勝"]}
+{"id":"gns-08","kind":"fact","q":"ネオン・ドリフトのオンライン対戦は最大何人ですか","relevant":["gns-titles:title/2"],"answer_in":["最大12人"]}
 {"id":"gns-acl-01","kind":"unanswerable","q":"不正ツール使用の初回の利用停止は何日間ですか","relevant":[],"note":"gns-reports は CS ロールのみ — ロールなしでは見つからないこと(USER_ROLE=CS なら report/1 が出る)"}
-{"id":"gns-09","kind":"fact","q":"星降る王国の発売日はいつですか","relevant":["gns-titles:title/1"]}
-{"id":"gns-10","kind":"fact","q":"星降る王国の通常版からデラックス版へのアップグレードはいくらですか","relevant":["gns-store:store-item/2"]}
-{"id":"gns-11","kind":"fact","q":"追加シナリオ「北の灯台」のプレイ時間はどのくらいですか","relevant":["gns-store:store-item/3"]}
-{"id":"gns-12","kind":"fact","q":"ネオン・ドリフトのオンライン対戦をするには何への加入が必要ですか","relevant":["gns-store:store-item/4"],"also":["gns-store:store-item/7"]}
-{"id":"gns-13","kind":"fact","q":"ネオン・ドリフト シーズンパス 第2期の配信期間はいつからいつまでですか","relevant":["gns-store:store-item/5"]}
-{"id":"gns-14","kind":"fact","q":"ミッドナイト・ハーバーにオンライン機能はありますか","relevant":["gns-titles:title/3"]}
-{"id":"gns-15","kind":"fact","q":"星降る王国のセーブデータはクラウドにいくつまで保存できますか","relevant":["gns-titles:title/1"]}
-{"id":"gns-16","kind":"fact","q":"ネットワーク会員プランでは何が利用できますか","relevant":["gns-store:store-item/7"],"also":["gns-store:store-item/8"]}
-{"id":"gns-17","kind":"fact","q":"星降る王国のオンライン協力プレイは最大何人ですか","relevant":["gns-titles:title/1"]}
-{"id":"gns-18","kind":"fact","q":"トロフィー「灯台守」の獲得条件を教えてください","relevant":["gns-titles:title/1"]}
-{"id":"gns-19","kind":"fact","q":"ネオン・ドリフトのランキングで不正なツールの使用が確認されたらどうなりますか","relevant":["gns-titles:title/2"]}
-{"id":"gns-20","kind":"fact","q":"ウォレットにチャージした残高は返金できますか","relevant":["gns-store:store-item/9"]}
-{"id":"gns-21","kind":"fact","q":"星降る王国の予約特典の配布はいつ終了しましたか","relevant":["gns-store:store-item/1"]}
-{"id":"gns-22","kind":"fact","q":"ネットワーク会員プランの12か月プランはいくらですか","relevant":["gns-store:store-item/8"]}
-{"id":"gns-23","kind":"fact","q":"ミッドナイト・ハーバーはどんなジャンルのゲームですか","relevant":["gns-titles:title/3"]}
-{"id":"gns-24","kind":"fact","q":"トロフィー「名探偵」を獲得する条件は何ですか","relevant":["gns-titles:title/3"]}
-{"id":"gns-25","kind":"fact","q":"シーズンパス 第2期では何が配信されますか","relevant":["gns-store:store-item/5"],"also":["gns-titles:title/2"]}
+{"id":"gns-09","kind":"fact","q":"星降る王国の発売日はいつですか","relevant":["gns-titles:title/1"],"answer_in":["2026年3月12日"]}
+{"id":"gns-10","kind":"fact","q":"星降る王国の通常版からデラックス版へのアップグレードはいくらですか","relevant":["gns-store:store-item/2"],"answer_in":["差額アップグレードは2,000円"]}
+{"id":"gns-11","kind":"fact","q":"追加シナリオ「北の灯台」のプレイ時間はどのくらいですか","relevant":["gns-store:store-item/3"],"answer_in":["約8時間"]}
+{"id":"gns-12","kind":"fact","q":"ネオン・ドリフトのオンライン対戦をするには何への加入が必要ですか","relevant":["gns-store:store-item/4"],"also":["gns-store:store-item/7"],"answer_in":["オンライン対戦にはネットワーク会員プランへの加入が必要"]}
+{"id":"gns-13","kind":"fact","q":"ネオン・ドリフト シーズンパス 第2期の配信期間はいつからいつまでですか","relevant":["gns-store:store-item/5"],"answer_in":["2026年10月から2027年3月まで"]}
+{"id":"gns-14","kind":"fact","q":"ミッドナイト・ハーバーにオンライン機能はありますか","relevant":["gns-titles:title/3"],"answer_in":["オンライン機能はトロフィーの同期のみ"]}
+{"id":"gns-15","kind":"fact","q":"星降る王国のセーブデータはクラウドにいくつまで保存できますか","relevant":["gns-titles:title/1"],"answer_in":["3スロット"]}
+{"id":"gns-16","kind":"fact","q":"ネットワーク会員プランでは何が利用できますか","relevant":["gns-store:store-item/7"],"also":["gns-store:store-item/8"],"answer_in":["クラウドセーブ"]}
+{"id":"gns-17","kind":"fact","q":"星降る王国のオンライン協力プレイは最大何人ですか","relevant":["gns-titles:title/1"],"answer_in":["最大4人"]}
+{"id":"gns-18","kind":"fact","q":"トロフィー「灯台守」の獲得条件を教えてください","relevant":["gns-titles:title/1"],"answer_in":["追加シナリオ「北の灯台」をクリアする"]}
+{"id":"gns-19","kind":"fact","q":"ネオン・ドリフトのランキングで不正なツールの使用が確認されたらどうなりますか","relevant":["gns-titles:title/2"],"answer_in":["記録は削除される"]}
+{"id":"gns-20","kind":"fact","q":"ウォレットにチャージした残高は返金できますか","relevant":["gns-store:store-item/9"],"answer_in":["チャージ後の返金はできない"]}
+{"id":"gns-21","kind":"fact","q":"星降る王国の予約特典の配布はいつ終了しましたか","relevant":["gns-store:store-item/1"],"answer_in":["2026年3月31日で終了"]}
+{"id":"gns-22","kind":"fact","q":"ネットワーク会員プランの12か月プランはいくらですか","relevant":["gns-store:store-item/8"],"answer_in":["6,800 JPY"]}
+{"id":"gns-23","kind":"fact","q":"ミッドナイト・ハーバーはどんなジャンルのゲームですか","relevant":["gns-titles:title/3"],"answer_in":["推理アドベンチャー"]}
+{"id":"gns-24","kind":"fact","q":"トロフィー「名探偵」を獲得する条件は何ですか","relevant":["gns-titles:title/3"],"answer_in":["証拠の取りこぼしなし"]}
+{"id":"gns-25","kind":"fact","q":"シーズンパス 第2期では何が配信されますか","relevant":["gns-store:store-item/5"],"also":["gns-titles:title/2"],"answer_in":["新コース4本と車両6台"]}
 {"id":"gns-none-01","kind":"unanswerable","q":"星降る王国の開発スタジオはどこですか","relevant":[]}
 {"id":"gns-none-02","kind":"unanswerable","q":"ネオン・ドリフトの続編はいつ発売されますか","relevant":[]}
-{"id":"gns-px-01","kind":"fact","q":"王国を旅するRPGの全部入りの版を買うと、何が付いてきますか","relevant":["gns-store:store-item/2"],"note":"言い換え — ドキュメントの用語を使わない質問","also":["gns-titles:title/1"]}
-{"id":"gns-px-02","kind":"fact","q":"月額の会員をやめたいとき、いつまでに手続きすれば次の料金がかかりませんか","relevant":["gns-store:store-item/7"],"note":"言い換え — ドキュメントの用語を使わない質問"}
-{"id":"gns-px-03","kind":"fact","q":"1年分の会員をまとめて買って途中でやめたら、お金は戻りますか","relevant":["gns-store:store-item/8"],"note":"言い換え — ドキュメントの用語を使わない質問"}
-{"id":"gns-px-04","kind":"fact","q":"ストアに入金した残高に、使える期限はありますか","relevant":["gns-store:store-item/9"],"note":"言い換え — ドキュメントの用語を使わない質問"}
-{"id":"gns-px-05","kind":"fact","q":"港町の推理ゲームの古い機種版を持っている人は、新しい機種版を追加料金なしで遊べますか","relevant":["gns-titles:title/3"],"note":"言い換え — ドキュメントの用語を使わない質問","also":["gns-store:store-item/6"]}
-{"id":"gns-px-06","kind":"fact","q":"レースゲームでは、ネット越しに何人まで一緒に走れますか","relevant":["gns-titles:title/2"],"note":"言い換え — ドキュメントの用語を使わない質問"}
-{"id":"gns-px-07","kind":"fact","q":"10回続けて勝つともらえる実績は何ですか","relevant":["gns-titles:title/2"],"note":"言い換え — ドキュメントの用語を使わない質問"}
-{"id":"gns-px-08","kind":"fact","q":"港町の推理ゲームは、ネットにつながなくても遊べますか","relevant":["gns-titles:title/3"],"note":"言い換え — ドキュメントの用語を使わない質問"}
-{"id":"gns-px-09","kind":"fact","q":"王国を旅するRPGは、友達と一緒に遊べますか","relevant":["gns-titles:title/1"],"note":"言い換え — ドキュメントの用語を使わない質問"}
-{"id":"gns-px-10","kind":"fact","q":"灯台の追加の物語だけを買っても遊べますか","relevant":["gns-store:store-item/3"],"note":"言い換え — ドキュメントの用語を使わない質問","also":["gns-store:store-item/2","gns-titles:title/1"]}
+{"id":"gns-px-01","kind":"fact","q":"王国を旅するRPGの全部入りの版を買うと、何が付いてきますか","relevant":["gns-store:store-item/2"],"also":["gns-titles:title/1"],"answer_in":["デジタルサウンドトラック"],"note":"言い換え — ドキュメントの用語を使わない質問"}
+{"id":"gns-px-02","kind":"fact","q":"月額の会員をやめたいとき、いつまでに手続きすれば次の料金がかかりませんか","relevant":["gns-store:store-item/7"],"answer_in":["更新日の24時間前"],"note":"言い換え — ドキュメントの用語を使わない質問"}
+{"id":"gns-px-03","kind":"fact","q":"1年分の会員をまとめて買って途中でやめたら、お金は戻りますか","relevant":["gns-store:store-item/8"],"answer_in":["残り期間の返金はない"],"note":"言い換え — ドキュメントの用語を使わない質問"}
+{"id":"gns-px-04","kind":"fact","q":"ストアに入金した残高に、使える期限はありますか","relevant":["gns-store:store-item/9"],"answer_in":["有効期限はない"],"note":"言い換え — ドキュメントの用語を使わない質問"}
+{"id":"gns-px-05","kind":"fact","q":"港町の推理ゲームの古い機種版を持っている人は、新しい機種版を追加料金なしで遊べますか","relevant":["gns-titles:title/3"],"also":["gns-store:store-item/6"],"answer_in":["PS5版へ無料でアップグレード"],"note":"言い換え — ドキュメントの用語を使わない質問"}
+{"id":"gns-px-06","kind":"fact","q":"レースゲームでは、ネット越しに何人まで一緒に走れますか","relevant":["gns-titles:title/2"],"answer_in":["最大12人"],"note":"言い換え — ドキュメントの用語を使わない質問"}
+{"id":"gns-px-07","kind":"fact","q":"10回続けて勝つともらえる実績は何ですか","relevant":["gns-titles:title/2"],"answer_in":["オンライン対戦で10連勝"],"note":"言い換え — ドキュメントの用語を使わない質問"}
+{"id":"gns-px-08","kind":"fact","q":"港町の推理ゲームは、ネットにつながなくても遊べますか","relevant":["gns-titles:title/3"],"answer_in":["オフライン専用"],"note":"言い換え — ドキュメントの用語を使わない質問"}
+{"id":"gns-px-09","kind":"fact","q":"王国を旅するRPGは、友達と一緒に遊べますか","relevant":["gns-titles:title/1"],"answer_in":["最大4人のオンライン協力プレイ"],"note":"言い換え — ドキュメントの用語を使わない質問"}
+{"id":"gns-px-10","kind":"fact","q":"灯台の追加の物語だけを買っても遊べますか","relevant":["gns-store:store-item/3"],"also":["gns-store:store-item/2","gns-titles:title/1"],"answer_in":["本編が必要"],"note":"言い換え — ドキュメントの用語を使わない質問"}

@@ -5,6 +5,10 @@
 変わらない。検索結果のチャンクをドキュメントに畳み(最初の順位だけを残す)、ドキュメントの順位で測る。
   relevant = 答えのあるドキュメント(グレード 2) · also = 一緒に出ても正しいドキュメント(グレード 1) · relevant が [] なら「答えのない質問」(kind=unanswerable)
 
+ドキュメントの順位だけでは「正解のドキュメントの、答えが書かれていない別のチャンク」が出ても正解に見える(2026-12-28: リランクの
+最大長を縮めたときに、これで 2 問の取りこぼしを見逃した)。質問に answer_in(答えの文に出てくる語句のリスト)があれば、
+**そのどれかを含むチャンク**の順位も測る — ctx_hit@N は、LLM に渡す上位 N 件(CTX_K、サービスの top_k と同じ 6)に答えのチャンクが入った割合。
+
   validate  [GOLDEN]                 質問ファイルの検査(形式 · 重複 id) — ネットワーク不要
   run       [GOLDEN]                 BASE の /api/rag/search を質問ごとに 1 回 → OUT(jsonl、質問ごとに 1 行)
                                      ASK=1 なら /api/rag/ask も(LLM — 質問ごとに数秒〜数十秒)
@@ -15,7 +19,7 @@
                                      呼び出しに失敗した質問がある、のいずれかで終了コード 1(CI のゲート)
   selftest                           指標の計算を固定の例で確認
 
-環境変数: BASE(http://localhost:8102) · OUT(build/rag-eval/run-<UTC>.jsonl) · K(10) · ASK(0) · TIMEOUT_S(60、ASK なら 300) · GAP_MS(0)
+環境変数: BASE(http://localhost:8102) · OUT(build/rag-eval/run-<UTC>.jsonl) · K(10) · CTX_K(6) · ASK(0) · TIMEOUT_S(60、ASK なら 300) · GAP_MS(0)
 外部パッケージ不要 — `python3 -I ops/tools/rag-eval.py run` で実行する。
 """
 import datetime
@@ -86,6 +90,12 @@ def validate(rows):
                 errors.append(f"{rid}: '{key}' は source:path の形式でなければならない")
         if (r.get("kind") == "unanswerable") != (len(rel) == 0):
             errors.append(f"{rid}: relevant が [] であることと kind=unanswerable はセット")
+        ain = r.get("answer_in")
+        if ain is not None:
+            if not isinstance(ain, list) or not ain or not all(isinstance(x, str) and squash(x) for x in ain):
+                errors.append(f"{rid}: answer_in は空でない文字列のリスト")
+            elif not rel:
+                errors.append(f"{rid}: 答えのない質問に answer_in は付けない")
     return errors
 
 
@@ -127,6 +137,21 @@ def metrics(docs, row, k):
     }
 
 
+def squash(text):
+    """空白を除いた文字列 — チャンクの改行 · 表の桁揃えで語句が切れても一致させる。"""
+    return "".join(text.split())
+
+
+def chunk_rank(hits, answer_in):
+    """answer_in のどれかを含む最初のチャンクの順位(1 始まり)。なければ None。"""
+    keys = [squash(x) for x in answer_in]
+    for i, h in enumerate(hits):
+        body = squash(h.get("content") or "")
+        if any(k in body for k in keys):
+            return i + 1
+    return None
+
+
 def percentile(values, p):
     if not values:
         return None
@@ -143,11 +168,24 @@ def summarize(results, k):
     out["search_p50_ms"], out["search_p95_ms"] = percentile(lat, 50), percentile(lat, 95)
     degraded = sum(1 for r in results if r.get("degraded"))
     out["degraded"] = degraded
+    ctx = [r for r in results if "chunk_rank" in r]
+    if ctx:
+        n = int(ctx[0].get("ctx_k", 6))
+        ranks = [r["chunk_rank"] for r in ctx]
+        out["ctx_scored"] = len(ctx)
+        out[f"ctx_hit@{n}"] = round(sum(1 for x in ranks if x is not None and x <= n) / len(ctx), 4)
+        out[f"chunk_mrr@{k}"] = round(statistics.fmean(1 / x if x is not None and x <= k else 0.0 for x in ranks), 4)
     asked = [r for r in results if "answer" in r]
     if asked:
         ans = [r for r in asked if r["relevant"]]
         una = [r for r in asked if not r["relevant"]]
         out["answer_refusal_rate"] = round(sum(r["refused"] for r in ans) / len(ans), 4) if ans else None
+        if ctx:
+            # 拒否の内訳 — 答えのチャンクが LLM に渡っていたか(渡っていれば生成側、いなければ検索側の問題)。
+            n = int(ctx[0].get("ctx_k", 6))
+            ref = [r for r in ans if r["refused"] and "chunk_rank" in r]
+            out["refused_ctx_hit"] = sum(1 for r in ref if r["chunk_rank"] is not None and r["chunk_rank"] <= n)
+            out["refused_ctx_miss"] = len(ref) - out["refused_ctx_hit"]
         out["unanswerable_refused"] = round(sum(r["refused"] for r in una) / len(una), 4) if una else None
         cited = [c for r in ans for c in r.get("cited", [])]
         ok = [c for r in ans for c in r.get("cited", []) if c in r["relevant"] or c in r.get("also", [])]
@@ -174,6 +212,7 @@ def run(golden_path):
         die("質問ファイルのエラー:\n  " + "\n  ".join(errs))
     base = ENV.get("BASE", "http://localhost:8102")
     k = int(ENV.get("K", "10"))
+    ctx_k = int(ENV.get("CTX_K", "6"))
     ask = ENV.get("ASK", "0") == "1"
     timeout = float(ENV.get("TIMEOUT_S", "300" if ask else "60"))
     gap = int(ENV.get("GAP_MS", "0")) / 1000
@@ -187,10 +226,19 @@ def run(golden_path):
         for row in rows:
             r = {"id": row["id"], "kind": row["kind"], "q": row["q"], "relevant": row["relevant"], "also": row.get("also", [])}
             try:
-                data, ms = post(base, "/api/rag/search", {"question": row["q"], "topK": k}, timeout)
-                docs = fold_documents(data.get("hits", []))
+                want = row.get("answer_in")
+                body = {"question": row["q"], "topK": max(k, ctx_k)}
+                if want:
+                    body["includeContent"] = True
+                data, ms = post(base, "/api/rag/search", body, timeout)
+                hits = data.get("hits", [])
+                docs = fold_documents(hits)
                 r.update(search_ms=ms, docs=docs, terms=data.get("terms"), degraded=data.get("degraded", []),
                          reranked=data.get("reranked"), metrics=metrics(docs, row, k))
+                if want:
+                    if hits and "content" not in hits[0]:
+                        raise ValueError("サービスが includeContent に対応していない — チャンクの順位を測れない")
+                    r.update(chunk_rank=chunk_rank(hits, want), ctx_k=ctx_k)
                 if ask:
                     a, ams = post(base, "/api/rag/ask", {"question": row["q"]}, timeout)
                     answer = a.get("answer") or ""
@@ -230,6 +278,14 @@ def print_report(results, k):
         ks = summarize(rs, k)
         fmt = lambda v: "-" if v is None else f"{v:.3f}"
         print(f"{kind:<14}{len(rs):>4}{fmt(ks[f'hit@{k}']):>9}{fmt(ks[f'mrr@{k}']):>8}{fmt(ks[f'ndcg@{k}']):>8}")
+    ctx = [r for r in results if "chunk_rank" in r]
+    if ctx:
+        n = int(ctx[0].get("ctx_k", 6))
+        hidden = [r for r in ctx if (r["chunk_rank"] is None or r["chunk_rank"] > n) and r.get("metrics") and r["metrics"]["hit"]]
+        if hidden:
+            print(f"\nドキュメントは出たが、答えのチャンクが上位 {n} 件にない質問:")
+            for r in hidden:
+                print(f"  {r['id']}: {r['q']}\n    ドキュメントの順位 {r['metrics']['rank']} · 答えのチャンクの順位 {r['chunk_rank']}")
     misses = [r for r in results if r.get("metrics") and not r["metrics"]["hit"]]
     if misses:
         print("\n取りこぼした質問(上位 3 ドキュメント):")
@@ -359,6 +415,18 @@ def selftest():
                     "refused": True, "cited": []}], 10)
     assert s["hit@10"] == 1.0 and s["citation_precision"] == 0.5 and s["unanswerable_refused"] == 1.0, s
     assert s["answer_refusal_rate"] == 0.0 and s["search_p95_ms"] == 20, s
+    # チャンクの順位 — 空白 · 改行をまたいで一致する。ドキュメントは出ても答えのチャンクが下なら ctx_hit は 0。
+    hits = [{"content": "図だけ"}, {"content": "発行時点の\n revision を固定"}]
+    assert chunk_rank(hits, ["発行時点のrevision"]) == 2 and chunk_rank(hits, ["ない語句"]) is None
+    assert chunk_rank(hits, ["ない語句", "図だけ"]) == 1
+    c = summarize([{"kind": "fact", "relevant": ["s:a"], "metrics": m, "chunk_rank": 2, "ctx_k": 1, "answer": REFUSALS[0], "refused": True},
+                   {"kind": "fact", "relevant": ["s:a"], "metrics": m, "chunk_rank": 1, "ctx_k": 1, "answer": "A", "refused": False},
+                   {"kind": "fact", "relevant": ["s:a"], "metrics": m, "chunk_rank": None, "ctx_k": 1, "answer": "A", "refused": False}], 10)
+    assert c["ctx_scored"] == 3 and c["ctx_hit@1"] == round(1 / 3, 4) and c["chunk_mrr@10"] == 0.5, c
+    assert c["refused_ctx_miss"] == 1 and c["refused_ctx_hit"] == 0, c
+    assert "ctx_scored" not in s
+    assert validate([dict(row, answer_in=[])]) and validate([dict(row, answer_in=[" "])]) and not validate([dict(row, answer_in=["x"])])
+    assert validate([{"id": "u", "kind": "unanswerable", "q": "q", "relevant": [], "answer_in": ["x"]}])
     meta = {"k": 10, "golden": "g.jsonl"}
     good = [{"id": "a", "q": "q", "kind": "fact", "relevant": ["s:a"], "metrics": metrics(["s:a"], row, 10)},
             {"id": "b", "q": "q", "kind": "fact", "relevant": ["s:a"], "metrics": metrics(["s:c", "s:a"], row, 10)}]
