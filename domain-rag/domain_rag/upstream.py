@@ -15,13 +15,20 @@ class CircuitOpen(RuntimeError):
     pass
 
 
+class Saturated(CircuitOpen):
+    """同時に呼べる数の上限に達している — 上流の失敗ではないので、遮断器の失敗には数えない。"""
+
+
 class CircuitBreaker:
     """直近 window 回のうち min_calls 回以上を観測し、失敗が半数以上なら open_s 秒間は呼び出さない。
-    その後、試験呼び出し probes 回がすべて成功すれば閉じ、1 回でも失敗すれば再び開く。"""
+    その後、試験呼び出し probes 回がすべて成功すれば閉じ、1 回でも失敗すれば再び開く。
+    max_concurrent(0 = 上限なし)を超える同時の呼び出しは、待たせずに Saturated で断る — 遅い上流を待つ呼び出しが
+    スレッドを使い切ると、その上流を使わないリクエストまで止まるため(experiments/05-llm-degradation)。"""
 
     def __init__(self, name: str, *, window: int = 20, min_calls: int = 10, failure_rate: float = 0.5,
-                 open_s: float = 30.0, probes: int = 3, clock: Callable[[], float] = time.monotonic):
+                 open_s: float = 30.0, probes: int = 3, max_concurrent: int = 0, clock: Callable[[], float] = time.monotonic):
         self.name, self.min_calls, self.failure_rate, self.open_s, self.probes = name, min_calls, failure_rate, open_s, probes
+        self.max_concurrent, self._in_flight = max_concurrent, 0
         self._clock = clock
         self._lock = threading.Lock()
         self._calls: deque[bool] = deque(maxlen=window)
@@ -39,6 +46,8 @@ class CircuitBreaker:
 
     def call(self, fn: Callable[[], T]) -> T:
         with self._lock:
+            if self.max_concurrent and self._in_flight >= self.max_concurrent:
+                raise Saturated(self.name)
             if self._state == "open":
                 if self._clock() - self._opened_at < self.open_s:
                     raise CircuitOpen(self.name)
@@ -47,11 +56,15 @@ class CircuitBreaker:
                 if self._probe_started >= self.probes:
                     raise CircuitOpen(self.name)
                 self._probe_started += 1
+            self._in_flight += 1
         try:
             result = fn()
         except Exception:
             self._record(False)
             raise
+        finally:
+            with self._lock:
+                self._in_flight -= 1
         self._record(True)
         return result
 

@@ -63,7 +63,7 @@ def create_app(settings: Settings | None = None, *, retriever: Retriever | None 
             ms = ModelServing(s.model_serving_url)
             state["retriever"] = Retriever(s, pool, ms, CircuitBreaker("model-serving"))
             llm = Ollama(s.ollama_url, s.llm_model, num_ctx=s.llm_num_ctx, timeout_s=s.llm_timeout_s)
-            llm_breaker = CircuitBreaker("ollama")
+            llm_breaker = CircuitBreaker("ollama", max_concurrent=s.llm_max_concurrent)
             structured = {"router": Router(llm, llm_breaker), "player": PlayerData(s.player_url),
                           "player_breaker": CircuitBreaker("player")} if s.player_url else {}
             state["answerer"] = Answerer(s, state["retriever"], llm, llm_breaker, **structured)

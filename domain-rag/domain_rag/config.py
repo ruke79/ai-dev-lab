@@ -32,6 +32,9 @@ class Settings(BaseSettings):
     llm_model: str = "qwen3:14b"
     llm_num_ctx: int = 8192
     llm_timeout_s: float = 180.0
+    # LLM を同時に呼ぶ数の上限。超えた分は待たせずに「回答を作成できません」で返す(degraded: llm_busy)。0 = 上限なし。
+    # サーバーのスレッド(40 本)より十分小さくする — LLM を待つリクエストがスレッドを使い切ると、検索だけのリクエストも止まる。
+    llm_max_concurrent: int = 4
 
     chunk_max_chars: int = 1200
     embed_batch: int = 32

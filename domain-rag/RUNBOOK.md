@@ -84,6 +84,7 @@ curl -s -X POST localhost:8102/api/rag/ask -H 'Content-Type: application/json' -
 | 症状 | 意味 | 確認 | 措置 |
 |---|---|---|---|
 | 回答の `degraded: [embedding, rerank]` | model-serving に到達できない | `curl localhost:8000/health` | model-serving を再起動。30 秒後に試行呼び出し 3 回が成功すれば自動的に復帰 |
+| `degraded: [llm_busy]` | 回答の同時リクエストが `DR_LLM_MAX_CONCURRENT`(既定 4)を超えた。LLM は動いている | `/api/rag/ask` の同時数、LLM の応答時間 | 一時的なら対応不要(検索結果は返っている)。続くなら LLM が遅い — 下の行と同じ確認をする。上限を上げる場合もスレッド数(40)より十分小さくする |
 | `degraded: [llm]` · 審査の `LLM_UNAVAILABLE` | Ollama に到達できない、または遅い | `curl localhost:11434/api/tags` | Ollama を再起動 · モデルのロードを確認。`DR_LLM_TIMEOUT_S` |
 | `degraded: [lookup]` | player サービスの障害 | `curl localhost:8103/health` · player のログ | player を再起動。その間、回答はドキュメントだけで返される |
 | `degraded: [router]` | 照会を選ぶ LLM の呼び出しに失敗 | Ollama と同じ | 上と同じ |

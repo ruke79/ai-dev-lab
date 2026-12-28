@@ -48,7 +48,8 @@ def main(out: str, golden: str) -> None:
             status, body = call("/api/rag/search" if kind == "search" else "/api/rag/ask", questions[i % len(questions)])
             rec = {"kind": kind, "t": round(begin, 3), "ms": int((time.monotonic() - t0 - begin) * 1000), "status": status}
             if kind == "ask" and status == "ok":
-                rec["llm"] = "degraded" if "llm" in (body.get("degraded") or []) else "answered"
+                d = body.get("degraded") or []
+                rec["llm"] = "busy" if "llm_busy" in d else "degraded" if "llm" in d else "answered"
             with lock:
                 records.append(rec)
             i += 1
@@ -80,6 +81,7 @@ def main(out: str, golden: str) -> None:
     summary = {"search": part("search"), "search_after_asks_start": part("search", ASK_START) if ASK_CLIENTS else None,
                "search_longest_silence_s": round(max(gaps), 2), "ask": part("ask") | {
                    "answered": sum(1 for r in asks if r.get("llm") == "answered"), "degraded": sum(1 for r in asks if r.get("llm") == "degraded"),
+                   "busy": sum(1 for r in asks if r.get("llm") == "busy"),
                    "errors": sum(1 for r in asks if r["status"] != "ok")},
                "requests_still_waiting_at_end": stuck}
     json.dump({"duration_s": DURATION, "search_workers": SEARCH_WORKERS, "ask_clients": ASK_CLIENTS, "ask_start_s": ASK_START,

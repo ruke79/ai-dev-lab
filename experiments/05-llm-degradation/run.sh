@@ -12,6 +12,7 @@
 # 条件(STACK=stub): search-only · ask8-fast(1 秒で答える) · ask8-hang(答えない) · ask64-instant(すぐ答える — 対照) · ask64-hang · ask64-down(接続拒否) · ask64-slow(SLOW_S 秒かけて答える)
 # 条件(STACK=real): search-only · ask2 · ask8(実際の LLM)
 # 環境変数(かっこ内は既定):
+#   LLM_MAX_CONCURRENT(空 = 質問サービスの既定。0 = 上限なし)
 #   DURATION_S(24) LLM_TIMEOUT_S(8 — 質問サービスが LLM を待つ上限。本番の既定は 180 秒で、測定を短くするために縮めている) SLOW_S(6)
 #   CONDITIONS(空 = 全部。空白区切りで一部だけ実行できる) PYTHON(python3 — domain-rag の環境) MS_PYTHON(PYTHON と同じ)
 #   DB_ADMIN_URL(postgresql://postgres:postgres@127.0.0.1:5432/postgres) DB_NAME(rag_e05 — 毎回作り直す)
@@ -95,7 +96,8 @@ for cond in $CONDITIONS; do
     "$PY" -I "$HERE/slow_llm.py" $LLM_PORT "$llm_mode" & llm_pid=$!
     sleep 0.5
   fi
-  DR_OLLAMA_URL="$llm_url" DR_LLM_MODEL="$LLM_MODEL" DR_LLM_TIMEOUT_S="$timeout" \
+  ${LLM_MAX_CONCURRENT:+env DR_LLM_MAX_CONCURRENT="$LLM_MAX_CONCURRENT"} \
+  env DR_OLLAMA_URL="$llm_url" DR_LLM_MODEL="$LLM_MODEL" DR_LLM_TIMEOUT_S="$timeout" \
     "$PY" -m uvicorn domain_rag.query_app:app --host 127.0.0.1 --port $QUERY_PORT >"$OUT/query-$cond.log" 2>&1 & query_pid=$!
   wait_http "http://127.0.0.1:$QUERY_PORT/health" "query-$cond"
   [[ "$STACK" == real ]] && curl -fsS -m 300 -o /dev/null -X POST "http://127.0.0.1:$QUERY_PORT/api/rag/search" \
@@ -112,12 +114,12 @@ import datetime, json, sys
 out, stack, label, timeout, slow, commit, llm, *conds = sys.argv[1:]
 print(f"<!-- {label} · STACK={stack} · {datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds')} · コミット {commit}"
       + (f" · LLM の待ち時間の上限 {timeout} 秒 · ask64-slow は {slow} 秒" if stack == "stub" else f" · {llm}") + " -->")
-print("| 条件 | 検索 成功/送信 | 検索 p50 ms | p95 ms | 最大 ms | 検索が返らなかった最長の時間(秒) | 回答 答えた/縮退/エラー | 回答 p50 ms | 終了時に待っていたリクエスト |")
+print("| 条件 | 検索 成功/送信 | 検索 p50 ms | p95 ms | 最大 ms | 検索が返らなかった最長の時間(秒) | 回答 答えた/縮退/上限で断った/エラー | 回答 p50 ms | 終了時に待っていたリクエスト |")
 print("|---|---|---|---|---|---|---|---|---|")
 for c in conds:
     d = json.load(open(f"{out}/{c}.json"))
     s, se, a = d["summary"], (d["summary"]["search_after_asks_start"] or d["summary"]["search"]), d["summary"]["ask"]
     print(f"| {c} | {se['ok']}/{se['sent']} | {se['p50_ms']} | {se['p95_ms']} | {se['max_ms']} | {s['search_longest_silence_s']} | "
-          f"{a['answered']}/{a['degraded']}/{a['errors']} | {a['p50_ms'] if a['sent'] else '—'} | {s['requests_still_waiting_at_end']} |")
+          f"{a['answered']}/{a['degraded']}/{a.get('busy', 0)}/{a['errors']} | {a['p50_ms'] if a['sent'] else '—'} | {s['requests_still_waiting_at_end']} |")
 PYEOF
 echo "→ $OUT"
