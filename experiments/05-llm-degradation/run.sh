@@ -14,6 +14,7 @@
 # 環境変数(かっこ内は既定):
 #   LLM_MAX_CONCURRENT(空 = 質問サービスの既定。0 = 上限なし) LLM_KEEP_LOADED(1 — STACK=real のとき。0 = 最初の回答のときに載せる)
 #   DURATION_S(24) LLM_TIMEOUT_S(8 — 質問サービスが LLM を待つ上限。本番の既定は 180 秒で、測定を短くするために縮めている) SLOW_S(6)
+#   REPEAT(1 — 2 以上なら条件ごとに繰り返し、結果は <条件>-1.json, -2.json, …)
 #   CONDITIONS(空 = 全部。空白区切りで一部だけ実行できる) PYTHON(python3 — domain-rag の環境) MS_PYTHON(PYTHON と同じ)
 #   DB_ADMIN_URL(postgresql://postgres:postgres@127.0.0.1:5432/postgres) DB_NAME(rag_e05 — 毎回作り直す)
 #   MAX_OTHER_GPU_MIB(3000 — STACK=real のとき。始める前にほかのプロセスがこれより多く GPU メモリを使っていたら止める)
@@ -33,10 +34,11 @@ case "$STACK" in
   real) EMBED_DIM="${EMBED_DIM:-1024}"; ALL="search-only ask2 ask4 ask8" ;;
   *) echo "⛔ STACK は stub か real" >&2; exit 1 ;;
 esac
-CONDITIONS="${CONDITIONS:-$ALL}"
+CONDITIONS="${CONDITIONS:-$ALL}"; REPEAT="${REPEAT:-1}"
+names=(); for c in $CONDITIONS; do for ((i=1; i<=REPEAT; i++)); do if (( REPEAT > 1 )); then names+=("$c-$i"); else names+=("$c"); fi; done; done
 mkdir -p "$OUT"
-pids=(); query_pid=""; llm_pid=""
-cleanup() { for p in "${pids[@]:-}" $query_pid $llm_pid; do kill "$p" 2>/dev/null || true; done; }
+pids=(); query_pid=""; llm_pid=""; top_pid=""
+cleanup() { for p in "${pids[@]:-}" $query_pid $llm_pid $top_pid; do kill "$p" 2>/dev/null || true; done; }
 trap cleanup EXIT
 wait_http() { # URL 名前 回数
   for _ in $(seq 1 "${3:-120}"); do curl -fsS -o /dev/null "$1" 2>/dev/null && return 0; sleep 0.5; done
@@ -87,7 +89,8 @@ wait_http "http://127.0.0.1:$INGEST_PORT/health" ingest
 curl -fsS -m 3600 -X POST "http://127.0.0.1:$INGEST_PORT/api/admin/ingest" >"$OUT/ingest-result.json"
 "$PY" -I -c 'import json,sys; s=[x for x in json.load(open(sys.argv[1]))["sources"] if x["source"]!="domain-analysis"]; sys.exit("⛔ インデックス作成に失敗 — ingest.log を見る" if any(x["failed"] or not x["documents"] for x in s) else 0)' "$OUT/ingest-result.json"
 
-for cond in $CONDITIONS; do
+for name in "${names[@]}"; do
+  cond="$name"; (( REPEAT > 1 )) && cond="${name%-*}"
   asks=0; llm_mode=""; llm_url="http://127.0.0.1:$LLM_PORT"; timeout="$LLM_TIMEOUT_S"
   case "$STACK:$cond" in
     stub:search-only) ;;
@@ -109,26 +112,31 @@ for cond in $CONDITIONS; do
   fi
   ${LLM_MAX_CONCURRENT:+env DR_LLM_MAX_CONCURRENT="$LLM_MAX_CONCURRENT"} \
   env DR_LLM_KEEP_LOADED="$([[ "$STACK" == real ]] && echo "${LLM_KEEP_LOADED:-1}" || echo 0)" DR_OLLAMA_URL="$llm_url" DR_LLM_MODEL="$LLM_MODEL" DR_LLM_TIMEOUT_S="$timeout" \
-    "$PY" -m uvicorn domain_rag.query_app:app --host 127.0.0.1 --port $QUERY_PORT >"$OUT/query-$cond.log" 2>&1 & query_pid=$!
-  wait_http "http://127.0.0.1:$QUERY_PORT/health" "query-$cond"
+    "$PY" -m uvicorn domain_rag.query_app:app --host 127.0.0.1 --port $QUERY_PORT >"$OUT/query-$name.log" 2>&1 & query_pid=$!
+  wait_http "http://127.0.0.1:$QUERY_PORT/health" "query-$name"
   if [[ "$STACK" == real ]]; then      # 起動時に LLM を載せる設定なら、載せ終わるまで待つ(実際の運用でも、起動のときに済んでいる)
     for _ in $(seq 1 240); do curl -fsS "http://127.0.0.1:$QUERY_PORT/health" | grep -q '"loading"' || break; sleep 0.5; done
     echo "LLM: $(curl -fsS "http://127.0.0.1:$QUERY_PORT/health")"
   fi
   [[ "$STACK" == real ]] && curl -fsS -m 300 -o /dev/null -X POST "http://127.0.0.1:$QUERY_PORT/api/rag/search" \
     -H 'Content-Type: application/json' -H 'User-Role: CS' -d '{"question":"ウォームアップ"}' || true     # モデルの読み込みを測定に入れない
-  echo "== $cond(回答のクライアント $asks)"
+  echo "== $name(回答のクライアント $asks)"
+  # 遅い区間が出たときに、そのとき CPU を使っていたプロセスを見るため(*.log なのでコミットされない)。
+  if [[ "$STACK" == real ]] && command -v top >/dev/null; then
+    (exec top -b -d 1 -o %CPU -w 160) 2>/dev/null > >(awk '/^top -/{n=0; print} /^ *[0-9]+ /{if (n++ < 8) print}' >"$OUT/top-$name.log") & top_pid=$!
+  fi
   BASE="http://127.0.0.1:$QUERY_PORT" DURATION_S="$DURATION_S" ASK_CLIENTS="$asks" \
-    "$PY" -I "$HERE/load.py" "$OUT/$cond.json" "$ROOT/ops/rag-eval/golden-gns-ja.jsonl"
+    "$PY" -I "$HERE/load.py" "$OUT/$name.json" "$ROOT/ops/rag-eval/golden-gns-ja.jsonl"
+  if [[ -n "$top_pid" ]]; then kill "$top_pid" 2>/dev/null || true; wait "$top_pid" 2>/dev/null || true; top_pid=""; fi
   # 載せたままにしたはずの LLM が、ほかの作業のリクエストで載せ直されていないか。載せ直されていれば、この条件の数値は使えない。
   if [[ "$STACK" == real && "${LLM_KEEP_LOADED:-1}" == 1 ]] && ! "$PY" -I "$HERE/guard.py" held "$OLLAMA_URL" "$LLM_MODEL"; then
-    echo "⚠️ $cond: LLM が載せ直された — ほかの作業と重なった可能性が高い。この条件の数値は使わない" >&2; disturbed="$disturbed $cond"
+    echo "⚠️ $name: LLM が載せ直された — ほかの作業と重なった可能性が高い。この条件の数値は使わない" >&2; disturbed="$disturbed $name"
   fi
   kill "$query_pid" 2>/dev/null || true; wait "$query_pid" 2>/dev/null || true; query_pid=""
   if [[ -n "$llm_pid" ]]; then kill "$llm_pid" 2>/dev/null || true; wait "$llm_pid" 2>/dev/null || true; llm_pid=""; fi
 done
 
-"$PY" -I - "$OUT" "$STACK" "$LABEL" "$LLM_TIMEOUT_S" "$SLOW_S" "$(git -C "$ROOT" rev-parse --short HEAD)" "$LLM_MODEL" $CONDITIONS <<'PYEOF' | tee "$OUT/summary.md"
+"$PY" -I - "$OUT" "$STACK" "$LABEL" "$LLM_TIMEOUT_S" "$SLOW_S" "$(git -C "$ROOT" rev-parse --short HEAD)" "$LLM_MODEL" "${names[@]}" <<'PYEOF' | tee "$OUT/summary.md"
 import datetime, json, sys
 out, stack, label, timeout, slow, commit, llm, *conds = sys.argv[1:]
 print(f"<!-- {label} · STACK={stack} · {datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds')} · コミット {commit}"
