@@ -5,7 +5,7 @@ from domain_rag.answer import build_prompt, citations, language
 from domain_rag.config import Source, load_sources, roles_from_header
 from domain_rag.ingest import row_markdown
 from domain_rag.search import Hit, rrf
-from domain_rag.upstream import CircuitBreaker, CircuitOpen
+from domain_rag.upstream import CircuitBreaker, CircuitOpen, Saturated
 
 from .fakes import Clock
 
@@ -94,6 +94,29 @@ def test_breaker_opens_probes_and_closes():
     clock.now += 30
     assert [b.call(lambda: "ok") for _ in range(3)] == ["ok"] * 3
     assert b.state == "closed"
+
+
+def test_breaker_refuses_calls_over_the_concurrency_limit():
+    import threading
+    b = CircuitBreaker("x", max_concurrent=2, clock=Clock())
+    inside, release = threading.Semaphore(0), threading.Event()
+
+    def slow():
+        inside.release()
+        release.wait(5)
+        return "ok"
+    threads = [threading.Thread(target=lambda: b.call(slow)) for _ in range(2)]
+    for t in threads:
+        t.start()
+    assert inside.acquire(timeout=5) and inside.acquire(timeout=5)
+    for _ in range(30):                     # 断った分は失敗に数えない — 何回断っても開かない
+        with pytest.raises(Saturated):
+            b.call(lambda: "never")
+    assert b.state == "closed"
+    release.set()
+    for t in threads:
+        t.join(5)
+    assert b.call(lambda: "ok") == "ok"     # 空けば、また呼べる
 
 
 def test_breaker_stays_closed_under_occasional_failures():

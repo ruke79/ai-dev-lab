@@ -1,0 +1,35 @@
+{
+ "duration_s": 24.0,
+ "search_workers": 4,
+ "ask_clients": 64,
+ "ask_start_s": 4.0,
+ "summary": {
+  "search": {
+   "sent": 287,
+   "ok": 287,
+   "p50_ms": 357,
+   "p95_ms": 530,
+   "max_ms": 782
+  },
+  "search_after_asks_start": {
+   "sent": 146,
+   "ok": 146,
+   "p50_ms": 442,
+   "p95_ms": 577,
+   "max_ms": 782
+  },
+  "search_longest_silence_s": 0.43,
+  "ask": {
+   "sent": 2824,
+   "ok": 2824,
+   "p50_ms": 450,
+   "p95_ms": 571,
+   "max_ms": 799,
+   "answered": 2824,
+   "degraded": 0,
+   "busy": 0,
+   "errors": 0
+  },
+  "requests_still_waiting_at_end": 0
+ }
+}

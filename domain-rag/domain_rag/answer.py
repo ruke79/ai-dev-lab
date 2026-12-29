@@ -10,7 +10,7 @@ from .config import Settings
 from .search import Hit, Retriever, Scope
 from . import lookups
 from .router import Router
-from .upstream import CircuitBreaker, Ollama, PlayerData
+from .upstream import CircuitBreaker, Ollama, PlayerData, Saturated
 
 log = logging.getLogger(__name__)
 CITE = re.compile(r"\[(\d{1,2})]")
@@ -151,6 +151,9 @@ class Answerer:
         model = None
         try:
             model, text = self._breaker.call(lambda: self._llm.chat(system, user))
+        except Saturated:
+            degraded.append("llm_busy")         # LLM は動いているが、同時に呼べる数の上限 — 待たせずに関連ドキュメントだけを返す
+            text = t["llm_unavailable"]
         except Exception as e:  # noqa: BLE001
             log.warning("LLM に失敗 — 関連ドキュメントだけを返す: %r", e)
             degraded.append("llm")

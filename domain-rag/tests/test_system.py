@@ -235,6 +235,18 @@ def test_model_serving_down_then_back(env):
     assert env.ms_breaker.state == "closed" and r.degraded == [] and r.reranked and r.vector_hits > 0
 
 
+def test_llm_busy_returns_documents_without_waiting(env):
+    """LLM を同時に呼べる数の上限に達していたら、待たずに関連ドキュメントだけを返す。LLM の失敗には数えない。"""
+    env.ingestor.run()
+    env.llm_breaker.max_concurrent, env.llm_breaker._in_flight = 1, 1
+    calls = env.llm.calls
+    a = env.answerer.ask("ウォレットチャージに有効期限はありますか", None, Scope())
+    assert a.degraded == ["llm_busy"] and a.model is None and a.sources and a.answer.startswith("現在、回答を作成できません")
+    assert env.llm.calls == calls and env.llm_breaker.state == "closed"
+    env.llm_breaker._in_flight = 0
+    assert env.answerer.ask("ウォレットチャージに有効期限はありますか", None, Scope()).degraded == []
+
+
 def test_llm_down_then_back(env):
     env.ingestor.run()
     env.llm.down = True
