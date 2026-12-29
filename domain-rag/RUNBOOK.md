@@ -243,8 +243,38 @@ curl -X POST localhost:8103/api/player/transactions/<id>/refund -H 'Content-Type
 | インデックス作成 | 設計ドキュメント · 商品が変わったとき、最低でも 1 日 1 回 | `POST /api/admin/ingest` |
 | 判定事例のインデックス作成 | 審査がある日は頻繁に | `POST /api/admin/ingest?source=gns-reports` |
 | pending の整理 | 1〜5 分 | `python -m domain_rag.player reconcile 120` |
+| 証拠画像の保存期間 | 1 日 1 回 | `python -m domain_rag.retention` — 先に日数を決める。下の「証拠画像の削除」 |
 | 審査の一致率 | 週 1 回 | `GET /api/review/stats?days=7` — 低すぎる、または 100% に近い場合は調べる |
 | 検索の評価 | モデル · チャンクの設定を変えるとき | 下の「検索 · 回答の評価」 |
+
+### 証拠画像の削除
+
+**1 枚だけ消すとき**(関係のない人の個人情報が写っていた、など)は、`http://localhost:8104/` で通報を開き、画像の「画像を削除」を押して理由を入れます。元に戻せません。
+判定済みの通報は画面に出ないので、API で消します(番号は `GET localhost:8103/api/player/reports/<通報>` の `attachments`):
+
+```bash
+curl -X POST localhost:8104/api/review/reports/4/attachments/1/delete -H 'User-Role: CS' -H 'User-Id: 9001' -H 'Content-Type: application/json' -d '{"reason":"第三者の氏名が写っていた"}'
+```
+
+`readingsDeleted` が `false` なら、画像は消えましたが AI の読み取りが残っています。同じコマンドをもう一度実行するか、下の定期の削除に任せます。
+理由は記録と監査ログに残るので、写っていた個人情報そのものは書きません。
+
+**保存期間で消すとき**は、`domain-rag/` で、まず件数だけを見ます。90 は例です — 日数は法務 · 個人情報の担当と決めてください:
+
+```bash
+DR_ATTACHMENT_RETENTION_DAYS=90 python3 -m domain_rag.retention --dry-run
+```
+
+`images` が消える画像の数です。よければ `--dry-run` を外します(元に戻せません):
+
+```bash
+DR_ATTACHMENT_RETENTION_DAYS=90 python3 -m domain_rag.retention
+```
+
+cron などで 1 日 1 回実行します。日数を指定しなくても、消した画像の読み取りが残っていれば片付けるので、実行する意味があります(通報者が自分で消した画像の読み取りは、このコマンドで消えます)。
+両方のスキーマに書くので、`player_service` ではなく、`migrate` と同じ DB アカウントで実行します。
+
+消す前に取った DB のバックアップには画像が残っています。バックアップの保存期間も合わせて決めます。DB のファイルからも、`VACUUM` が領域を使い回すまで消えません。
 
 ### 検索 · 回答の評価
 
@@ -349,6 +379,22 @@ curl -s -X POST localhost:8104/api/review/reports/4/suggestion -H 'User-Role: CS
 
 `screenshots` の `status` が `read` で、`lines` に画像の中の文字が出ていれば動いています。**読み取りが画像と合っているかは、`http://localhost:8104/` で元の画像と見比べて確かめます。**
 1 枚目の読み取りには数十秒かかることがあります(2 回目からは控えを使います)。
+
+### 画像の削除を入れた版に上げるとき
+
+`domain-rag/` で、**サービスを新しい版に替える前に**テーブルを変更します(古い版のサービスは、変更後もそのまま動きます):
+
+```bash
+python3 -m domain_rag.player migrate
+```
+
+player サービスのアカウントに、画像の中身を消す権限を付けます。実行しないと、画像の削除が失敗します(画面では 503):
+
+```bash
+docker exec -i rag-pgvector psql -U postgres -d rag -v service_password='<今の値>' < domain_rag/sql/player_service_role.sql
+```
+
+そのあと 8103 と 8104 を再起動します。
 
 ### テスト用バックエンドから bge-m3 に切り替えるとき
 
@@ -487,7 +533,7 @@ curl -s -X POST localhost:8000/rerank -H 'Content-Type: application/json' -d '{"
 | ロガー | 何を | 注意 |
 |---|---|---|
 | `audit.rag` | 誰がどのロールでどのドキュメントを受け取ったか | 質問の本文は記録しない |
-| `audit.player` | 定型照会 · 通報の閲覧 · 画像の添付と閲覧 · 判定 · 購入 · 返金 | 対象のユーザー名 · 社員番号が含まれる — アクセスを制限する |
+| `audit.player` | 定型照会 · 通報の閲覧 · 画像の添付 · 閲覧 · 削除 · 判定 · 購入 · 返金 | 対象のユーザー名 · 社員番号が含まれる — アクセスを制限する |
 
 どちらも stderr に出力されます。収集 · 保存期間は運用側で決めます。
 
@@ -504,6 +550,7 @@ curl -s -X POST localhost:8000/rerank -H 'Content-Type: application/json' -d '{"
 - この手順どおりに起動すると、審査アシスト · インデックスのサービスと `migrate` は DB の既定のユーザー(`postgres`)で動きます。専用の DB アカウントは `player_service` と `drag_reader` だけです。
 - 返金でゲートウェイは成功し DB への記録に失敗した場合、それを見つける仕組みがありません(監査ログの返金の記録は成功後にしか書かれません)。
 - スクリーンショットの読み取りは証拠の確認ではありません。加工された画像を見分けられず、読み間違えます。動画 · PNG と JPEG 以外の画像は扱いません。
-  画像と読み取り(`player.report_attachments` · `review.screenshot_reading`)には保存期間の定めも削除の手段もありません。ウイルス検査もしません。
+  ウイルス検査もしません。
+- 証拠画像の保存期間の日数は決まっていません(`DR_ATTACHMENT_RETENTION_DAYS` の既定は 0 = 期間では消さない)。画像を消しても、それを材料に AI が書いた提案の文章、人が書いた判定の根拠、DB のバックアップには内容が残りえます。
 - 個人情報のマスクは形と名前の一覧で見分けられるものだけです。本名 · 詳しい住所 · SNS の ID は残ります([README.md](README.md) の「個人情報のマスク」)。
 - 実際の埋め込みモデルと実際の LLM での測定は評価セット 2 つ(110 問)だけです。回答は拒否と引用だけを数え、文章の正しさは測っていません([README.md](README.md) の「検証状況」)。

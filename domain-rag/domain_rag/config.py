@@ -7,6 +7,7 @@ import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ROLE = re.compile(r"[A-Z0-9_-]{1,64}")
@@ -44,6 +45,7 @@ class Settings(BaseSettings):
     attachment_max_pixels: int = 25_000_000     # 展開したときの画素数の上限(小さなファイルが巨大な画像に展開されるのを防ぐ)
     attachment_max_bytes: int = 5_000_000
     attachment_max_per_report: int = 5
+    attachment_retention_days: int = Field(0, ge=0)   # 判定から何日で証拠画像を消すか(retention.py)。0 = 決めていない — 期間では消さない
 
     chunk_max_chars: int = 1200
     embed_batch: int = 32

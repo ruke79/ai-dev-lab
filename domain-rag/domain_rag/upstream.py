@@ -203,6 +203,16 @@ class PlayerData:
         r.raise_for_status()
         return r.headers.get("content-type", "application/octet-stream"), r.content
 
+    def delete_attachment(self, report_id: int, attachment_id: int, reason: str, roles, user_id: str | None) -> dict | None:
+        """証拠画像の中身を消す。{id, sha256, deletedAt}。なければ None。もう消えていても同じ結果が返る。"""
+        r = self._http.post(f"/api/player/reports/{report_id}/attachments/{attachment_id}/delete", json={"reason": reason},
+                            headers=self._headers(roles, user_id))
+        if r.status_code == 404:
+            return None
+        self._refused(r)
+        r.raise_for_status()
+        return r.json()
+
     def decide(self, report_id: int, decision: str, resolution: str | None, note: str, roles, user_id: str | None) -> int:
         """判定を書き込み、HTTP ステータスを返す(200 · 400 · 404 · 409 · 422)。403 は PlayerRefused、それ以外は例外。"""
         r = self._http.post(f"/api/player/reports/{report_id}/decision",
