@@ -124,6 +124,12 @@ def for_prompt(readings: list[dict], reporter: str | None, reported: str | None)
     return "\n".join(blocks)
 
 
+def without_reading(shots: list[dict], attachment_ids) -> list[dict]:
+    """提案の記録から、消された画像の読み取り(種類 · 要約 · 文字)を除く。画像があったことだけを残す。"""
+    return [{k: x[k] for k in ("attachmentId", "sha256", "model") if k in x} | {"status": "deleted"}
+            if x.get("attachmentId") in attachment_ids else x for x in shots]
+
+
 class ScreenshotReader:
     def __init__(self, settings: Settings, pool: ConnectionPool, player: PlayerData, vision: Ollama, model: str, *,
                  breaker: CircuitBreaker):

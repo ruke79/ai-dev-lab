@@ -66,6 +66,10 @@ class DecisionRequest(BaseModel):
     note: str = Field(min_length=10, max_length=2000)   # 判定は次の審査の事例になる — 根拠なしに閉じない
 
 
+class DeleteRequest(BaseModel):
+    reason: str | None = Field(default=None, max_length=200)   # 担当者は必須
+
+
 def _plain(v):
     if isinstance(v, Decimal):
         return format(v.normalize(), "f") if v == v.to_integral() else str(v)
@@ -164,7 +168,11 @@ def create_app(settings: Settings | None = None, *, pool=None, gateway=None) -> 
                     "SELECT r.id, r.reason, r.status, r.resolution, r.created_at FROM player.reports r"
                     " WHERE r.reported_id = %s AND r.id <> %s ORDER BY r.created_at DESC, r.id DESC LIMIT %s",
                     (r[10], report_id, MAX_ROWS)).fetchall()
-                files = [] if r is None else conn.execute(ATTACHMENTS + " WHERE report_id = %s ORDER BY id", (report_id,)).fetchall()
+                files = [] if r is None else conn.execute(ATTACHMENTS + " WHERE report_id = %s AND deleted_at IS NULL ORDER BY id",
+                                                          (report_id,)).fetchall()
+                gone = [] if r is None else conn.execute(
+                    "SELECT id, deleted_at, deleted_by, delete_reason FROM player.report_attachments"
+                    " WHERE report_id = %s AND deleted_at IS NOT NULL ORDER BY id", (report_id,)).fetchall()
             finally:
                 conn.rollback()
         if r is None:
@@ -172,7 +180,8 @@ def create_app(settings: Settings | None = None, *, pool=None, gateway=None) -> 
         audit.info("report=%d by=%s", report_id, (user_id or "-").replace("\n", " ")[:64])
         return {**report_row(r), "prior": [{"id": p[0], "reason": p[1], "status": p[2], "resolution": p[3],
                                             "createdAt": _plain(p[4])} for p in prior],
-                "attachments": [attachment_row(f) for f in files]}
+                "attachments": [attachment_row(f) for f in files],
+                "deletedAttachments": [{"id": g[0], "deletedAt": _plain(g[1]), "deletedBy": g[2], "reason": g[3]} for g in gone]}
 
     ATTACHMENTS = "SELECT id, content_type, byte_size, sha256, created_at FROM player.report_attachments"
 
@@ -188,10 +197,11 @@ def create_app(settings: Settings | None = None, *, pool=None, gateway=None) -> 
                 raise HTTPException(status_code=404)
             if r[1] not in ("open", "reviewing"):
                 raise HTTPException(status_code=409, detail="report is already decided")
-            same = conn.execute(ATTACHMENTS + " WHERE report_id = %s AND sha256 = %s", (report_id, digest)).fetchone()
+            same = conn.execute(ATTACHMENTS + " WHERE report_id = %s AND sha256 = %s AND deleted_at IS NULL", (report_id, digest)).fetchone()
             if same:                                               # 同じ画像の再送 — 増やさない
                 return attachment_row(same), False
-            n = conn.execute("SELECT count(*) FROM player.report_attachments WHERE report_id = %s", (report_id,)).fetchone()[0]
+            n = conn.execute("SELECT count(*) FROM player.report_attachments WHERE report_id = %s AND deleted_at IS NULL",
+                             (report_id,)).fetchone()[0]
             if n >= s.attachment_max_per_report:
                 raise HTTPException(status_code=409, detail=f"at most {s.attachment_max_per_report} attachments per report")
             row = conn.execute(
@@ -232,8 +242,8 @@ def create_app(settings: Settings | None = None, *, pool=None, gateway=None) -> 
         cs(user_role)
         with state["pool"].connection() as conn:
             try:
-                r = conn.execute("SELECT content_type, content FROM player.report_attachments WHERE id = %s AND report_id = %s",
-                                 (attachment_id, report_id)).fetchone()
+                r = conn.execute("SELECT content_type, content FROM player.report_attachments"
+                                 " WHERE id = %s AND report_id = %s AND deleted_at IS NULL", (attachment_id, report_id)).fetchone()
             finally:
                 conn.rollback()
         if r is None:
@@ -242,6 +252,39 @@ def create_app(settings: Settings | None = None, *, pool=None, gateway=None) -> 
         # プレイヤーが送ったバイト列である — ブラウザーに種類を推測させず、保存もさせない。
         return Response(bytes(r[1]), media_type=r[0], headers={
             "X-Content-Type-Options": "nosniff", "Cache-Control": "private, no-store", "Content-Security-Policy": "default-src 'none'; sandbox"})
+
+    @app.post("/api/player/reports/{report_id}/attachments/{attachment_id}/delete")
+    def delete_attachment(report_id: int, attachment_id: int, req: DeleteRequest, user_role: Annotated[str | None, Header()] = None,
+                          user_id: Annotated[str | None, Header()] = None):
+        """証拠画像の中身を消す。CS · ADMIN は理由を付けていつでも、通報した本人は自分が送った画像を判定前だけ。
+
+        消した記録は残る。もう消えている画像には同じ結果を返す — 呼び出し側が途中で失敗しても、やり直せるように。
+        """
+        roles, uid = roles_from_header(user_role), (user_id or "").strip()
+        staff = bool(set(ROLES) & set(roles))
+        if not uid.isdigit() or not (staff or "PLAYER" in roles):
+            raise HTTPException(status_code=403)
+        reason = " ".join((req.reason or "").split())
+        if staff and len(reason) < 5:
+            raise HTTPException(status_code=422, detail="reason is required")
+        by = ("staff:" if staff else "player:") + uid
+        with state["pool"].connection() as conn:
+            # 判定 · 添付と同じく、通報の行をロックする — 判定と同時に本人が消せないように。
+            r = conn.execute("SELECT reporter_id, status FROM player.reports WHERE id = %s FOR UPDATE", (report_id,)).fetchone()
+            a = r and conn.execute("SELECT uploaded_by, sha256, deleted_at FROM player.report_attachments WHERE id = %s AND report_id = %s",
+                                   (attachment_id, report_id)).fetchone()
+            if not a or (not staff and (r[0] != int(uid) or a[0] != by)):       # 他人のものには「存在しない」と答える
+                raise HTTPException(status_code=404)
+            deleted_at = a[2]
+            if deleted_at is None:
+                if not staff and r[1] not in ("open", "reviewing"):
+                    raise HTTPException(status_code=409, detail="report is already decided")
+                deleted_at = conn.execute(
+                    "UPDATE player.report_attachments SET content = NULL, deleted_at = now(), deleted_by = %s, delete_reason = %s"
+                    " WHERE id = %s RETURNING deleted_at", (by, reason or None, attachment_id)).fetchone()[0]
+                conn.commit()
+                audit.info("attachment-delete report=%d id=%d by=%s reason=%s", report_id, attachment_id, by, reason or "-")
+        return {"id": attachment_id, "sha256": a[1], "deletedAt": _plain(deleted_at)}
 
     @app.post("/api/player/reports/{report_id}/decision")
     def decide(report_id: int, req: DecisionRequest, user_role: Annotated[str | None, Header()] = None,
