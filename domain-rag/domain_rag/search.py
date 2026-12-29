@@ -73,8 +73,12 @@ def rrf(*rankings: list[Hit]) -> list[Hit]:
 
 
 class Retriever:
-    def __init__(self, settings: Settings, pool: ConnectionPool, ms: ModelServing, breaker: CircuitBreaker):
+    def __init__(self, settings: Settings, pool: ConnectionPool, ms: ModelServing, breaker: CircuitBreaker,
+                 rerank_breaker: CircuitBreaker | None = None):
+        """rerank_breaker: リランク専用のブレーカー。同じサーバーでも、リランクは GPU · 埋め込みは Ollama と壊れ方が違う —
+        1 つを共有すると、リランクが GPU メモリ不足で失敗しただけで埋め込みまで止まり、キーワード検索だけになる。"""
         self._s, self._pool, self._ms, self._breaker = settings, pool, ms, breaker
+        self._rerank_breaker = rerank_breaker or breaker
 
     def _query(self, sql: str, params: dict) -> list[Hit]:
         with self._pool.connection() as conn:
@@ -140,7 +144,7 @@ class Retriever:
         if len(fused) > 1:
             t = time.monotonic()
             try:
-                order = self._breaker.call(lambda: self._ms.rerank(question, [h.content for h in fused]))
+                order = self._rerank_breaker.call(lambda: self._ms.rerank(question, [h.content for h in fused]))
                 fused = [replace(fused[i], score=s) for i, s in sorted(order, key=lambda x: -x[1]) if 0 <= i < len(fused)]
                 reranked = True
             except Exception as e:  # noqa: BLE001

@@ -141,12 +141,12 @@ import datetime, json, sys
 out, stack, label, timeout, slow, commit, llm, *conds = sys.argv[1:]
 print(f"<!-- {label} · STACK={stack} · {datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds')} · コミット {commit}"
       + (f" · LLM の待ち時間の上限 {timeout} 秒 · ask64-slow は {slow} 秒" if stack == "stub" else f" · {llm}") + " -->")
-print("| 条件 | 検索 成功/送信 | 検索 p50 ms | p95 ms | 最大 ms | 検索が返らなかった最長の時間(秒) | 回答 答えた/縮退/上限で断った/エラー | 答えた回答の p50 ms | 終了時に待っていたリクエスト |")
+print("| 条件 | 検索 成功/送信(うち縮退) | 検索 p50 ms | p95 ms | 最大 ms | 検索が返らなかった最長の時間(秒) | 回答 答えた/縮退/上限で断った/エラー | 答えた回答の p50 ms | 終了時に待っていたリクエスト |")
 print("|---|---|---|---|---|---|---|---|---|")
 for c in conds:
     d = json.load(open(f"{out}/{c}.json"))
     s, se, a = d["summary"], (d["summary"]["search_after_asks_start"] or d["summary"]["search"]), d["summary"]["ask"]
-    print(f"| {c} | {se['ok']}/{se['sent']} | {se['p50_ms']} | {se['p95_ms']} | {se['max_ms']} | {s['search_longest_silence_s']} | "
+    print(f"| {c} | {se['ok']}/{se['sent']}({se.get('degraded', 0)}) | {se['p50_ms']} | {se['p95_ms']} | {se['max_ms']} | {s['search_longest_silence_s']} | "
           f"{a['answered']}/{a['degraded']}/{a.get('busy', 0)}/{a['errors']} | {a['answered_p50_ms'] if a['answered'] else '—'} | {s['requests_still_waiting_at_end']} |")
 PYEOF
 [[ -z "$disturbed" ]] || echo "⚠️ ほかの作業と重なった条件(使わない):$disturbed" | tee -a "$OUT/summary.md"

@@ -71,7 +71,7 @@ def create_app(settings: Settings | None = None, *, retriever: Retriever | None 
         if state["retriever"] is None:
             pool = db.pool(s.db_url, read_only=True)
             ms = ModelServing(s.model_serving_url)
-            state["retriever"] = Retriever(s, pool, ms, CircuitBreaker("model-serving"))
+            state["retriever"] = Retriever(s, pool, ms, CircuitBreaker("embedding"), CircuitBreaker("rerank"))
             llm = Ollama(s.ollama_url, s.llm_model, num_ctx=s.llm_num_ctx, timeout_s=s.llm_timeout_s, num_gpu=s.llm_num_gpu,
                          keep_loaded=s.llm_keep_loaded)
             llm_breaker = CircuitBreaker("ollama", max_concurrent=s.llm_max_concurrent)
