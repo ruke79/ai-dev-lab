@@ -336,17 +336,17 @@ def test_player_service_lookups(env):
     cs = {"User-Role": "ROLE_CS", "User-Id": "agent-7"}
     own = c.post("/api/player/lookups/entitlements", json={"username": "sample_player_01"}, headers=cs).json()
     assert own["found"] and [r[0] for r in own["rows"]] == ["ミッドナイト・ハーバー", "星降る王国 通常版"]
-    assert own["rows"][0][2:] == ["giveaway", "2026-05-31T15:00+00:00", None, None]      # 決済なしで生じた所有権
+    assert own["rows"][0][2:] == ["推理アドベンチャー", "giveaway", "2026-05-31T15:00+00:00", None, None]      # 決済なしで生じた所有権
     one = c.post("/api/player/lookups/entitlements", json={"username": "sample_player_01", "title": "星降る王国"}, headers=cs).json()
-    assert [r[0] for r in one["rows"]] == ["星降る王国 通常版"] and one["rows"][0][5] == "completed"
+    assert [r[0] for r in one["rows"]] == ["星降る王国 通常版"] and one["rows"][0][6] == "completed"
     revoked = c.post("/api/player/lookups/entitlements", json={"username": "sample_player_02"}, headers=cs).json()["rows"][0]
-    assert revoked[4] is not None and revoked[5] == "refunded"                           # 返金 — 削除せず revoked_at
-    assert c.post("/api/player/lookups/transactions", json={"username": "sample_player_04"}, headers=cs).json()["rows"][0][2:6] == [
+    assert revoked[2] == "レースゲーム" and revoked[5] is not None and revoked[6] == "refunded"                           # 返金 — 削除せず revoked_at
+    assert c.post("/api/player/lookups/transactions", json={"username": "sample_player_04"}, headers=cs).json()["rows"][0][3:7] == [
         "2480", "JPY", "credit_card", "failed"]
     assert c.post("/api/player/lookups/subscriptions", json={"username": "sample_player_01"}, headers=cs).json()["rows"] == [
         ["ネットワーク会員プラン(1か月)", "active", "2026-03-01", None, True]]
     assert len(c.post("/api/player/lookups/reports_against", json={"username": "sample_player_03"}, headers=cs).json()["rows"]) == 2
-    assert c.post("/api/player/lookups/trophies", json={"username": "sample_player_01"}, headers=cs).json()["rows"][0][1] == "最初の一歩"
+    assert c.post("/api/player/lookups/trophies", json={"username": "sample_player_01"}, headers=cs).json()["rows"][0][1:3] == ["アクションRPG", "最初の一歩"]
     assert c.post("/api/player/lookups/entitlements", json={"username": "ghost_99"}, headers=cs).json() == {
         "found": False, "columns": own["columns"], "rows": [], "truncated": False}
     # LIKE の特殊文字は文字として扱う — '%' はどの名前にも当たらない。
@@ -797,7 +797,7 @@ def test_purchase_grants_entitlement(env):
     # 定型照会(CS)にもすぐ反映される。
     own = env.player_client.post("/api/player/lookups/entitlements", json={"username": "sample_player_04"},
                                  headers={"User-Role": "CS"}).json()["rows"]
-    assert own[0][2] == "purchase" and own[0][5] == "completed"
+    assert own[0][3] == "purchase" and own[0][6] == "completed"
 
 
 def test_idempotency_key_is_bound_to_the_whole_request(env):

@@ -56,6 +56,10 @@ def test_router_reports_the_other_names():
 
 
 def test_render_says_when_the_title_was_not_used():
+    listed = lookups.render(lookups.CATALOG["entitlements"], "p_1", "レースゲーム", {"found": True, "titleIgnored": True, "rows": [
+        ["通常版", "星降る王国", "アクションRPG", "purchase", "2026-03-12T10:00+09:00", None, "completed"]]})
+    # 一般名詞で聞かれたとき、モデルが行と結び付ける手がかりはジャンルの列と、この見出しだけ。
+    assert "ジャンル: アクションRPG" in listed and "各行のジャンルで判断" in listed and "持っていない" in listed
     text = lookups.render(lookups.CATALOG["entitlements"], "p_1", "レースゲーム", {"found": True, "rows": [], "titleIgnored": True})
     assert "絞り込み: なし(「レースゲーム」" in text
 
@@ -66,5 +70,5 @@ def test_render_says_when_there_is_nothing():
     empty = lookups.render(spec, "sample_player_04", "星降る王国", {"found": True, "rows": []})
     assert "件数: 0" in empty and "絞り込み: 星降る王国" in empty and "該当するデータはありません" in empty
     text = lookups.render(spec, "p_1", None, {"found": True, "truncated": True,
-                                              "rows": [["通常版", "星降る王国", "purchase", "2026-03-12T10:00+09:00", None, "completed"]]})
-    assert "1. 商品: 通常版 / 対象タイトル: 星降る王国 / 取得方法: purchase" in text and "取消日時: なし" in text and "一部だけ" in text
+                                              "rows": [["通常版", "星降る王国", "アクションRPG", "purchase", "2026-03-12T10:00+09:00", None, "completed"]]})
+    assert "1. 商品: 通常版 / 対象タイトル: 星降る王国 / ジャンル: アクションRPG / 取得方法: purchase" in text and "取消日時: なし" in text and "一部だけ" in text

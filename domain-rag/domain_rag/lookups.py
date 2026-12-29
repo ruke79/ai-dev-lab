@@ -23,6 +23,7 @@ class Lookup:
     label: str                  # 回答の資料の見出し
     columns: tuple[str, ...]    # 結果の列名(資料にそのまま出る)
     sql: str                    # %(username)s · %(title)s(ILIKE パターンまたは NULL)だけを使う
+    # タイトルのある照会はジャンルも出す — 質問が「レースゲーム」のような一般名詞のとき、モデルが行と結び付ける手がかりはこの列だけ。
     roles: tuple[str, ...] = ROLES
 
 
@@ -30,8 +31,8 @@ TITLE = "(%(title)s::text IS NULL OR t.title_name ILIKE %(title)s OR si.item_nam
 
 CATALOG: dict[str, Lookup] = {x.name: x for x in (
     Lookup("entitlements", "プレイヤーが持っている所有権(ゲーム・DLCを持っているか、いつ・どう取得したか、返金で取り消されたか)",
-           "所有権(Entitlement)", ("商品", "対象タイトル", "取得方法", "取得日時", "取消日時", "決済の状態"), f"""
-        SELECT si.item_name, t.title_name, e.acquisition_type, e.acquired_at, e.revoked_at, tx.status
+           "所有権(Entitlement)", ("商品", "対象タイトル", "ジャンル", "取得方法", "取得日時", "取消日時", "決済の状態"), f"""
+        SELECT si.item_name, t.title_name, t.genre, e.acquisition_type, e.acquired_at, e.revoked_at, tx.status
           FROM player.entitlements e
           JOIN player.players p ON p.id = e.player_id
           JOIN player.store_items si ON si.id = e.store_item_id
@@ -40,8 +41,8 @@ CATALOG: dict[str, Lookup] = {x.name: x for x in (
          WHERE p.username = %(username)s AND {TITLE}
          ORDER BY e.acquired_at DESC, e.id DESC"""),
     Lookup("transactions", "プレイヤーの決済履歴(購入・決済の失敗・返金、金額、支払い方法)",
-           "決済履歴(Transaction)", ("商品", "対象タイトル", "金額", "通貨", "支払い方法", "状態", "日時"), f"""
-        SELECT si.item_name, t.title_name, tx.amount, tx.currency, tx.payment_method, tx.status, tx.created_at
+           "決済履歴(Transaction)", ("商品", "対象タイトル", "ジャンル", "金額", "通貨", "支払い方法", "状態", "日時"), f"""
+        SELECT si.item_name, t.title_name, t.genre, tx.amount, tx.currency, tx.payment_method, tx.status, tx.created_at
           FROM player.transactions tx
           JOIN player.players p ON p.id = tx.player_id
           JOIN player.store_items si ON si.id = tx.store_item_id
@@ -57,16 +58,16 @@ CATALOG: dict[str, Lookup] = {x.name: x for x in (
          WHERE p.username = %(username)s AND (%(title)s::text IS NULL OR si.item_name ILIKE %(title)s)
          ORDER BY s.start_date DESC, s.id DESC"""),
     Lookup("reports_against", "プレイヤーが受けた通報(件数、理由、審査の状態、措置)",
-           "このプレイヤーに対する通報(Report)", ("通報番号", "理由の分類", "状態", "措置", "対象タイトル", "通報日時", "審査日時"), """
-        SELECT r.id, r.reason, r.status, r.resolution, t.title_name, r.created_at, r.reviewed_at
+           "このプレイヤーに対する通報(Report)", ("通報番号", "理由の分類", "状態", "措置", "対象タイトル", "ジャンル", "通報日時", "審査日時"), """
+        SELECT r.id, r.reason, r.status, r.resolution, t.title_name, t.genre, r.created_at, r.reviewed_at
           FROM player.reports r
           JOIN player.players p ON p.id = r.reported_id
           LEFT JOIN player.titles t ON t.id = r.title_id
          WHERE p.username = %(username)s AND (%(title)s::text IS NULL OR t.title_name ILIKE %(title)s)
          ORDER BY r.created_at DESC, r.id DESC"""),
     Lookup("trophies", "プレイヤーが獲得したトロフィー",
-           "獲得トロフィー(PlayerTrophy)", ("対象タイトル", "トロフィー", "レア度", "獲得日時"), """
-        SELECT t.title_name, tr.trophy_name, tr.rarity, pt.earned_at
+           "獲得トロフィー(PlayerTrophy)", ("対象タイトル", "ジャンル", "トロフィー", "レア度", "獲得日時"), """
+        SELECT t.title_name, t.genre, tr.trophy_name, tr.rarity, pt.earned_at
           FROM player.player_trophies pt
           JOIN player.players p ON p.id = pt.player_id
           JOIN player.trophies tr ON tr.id = pt.trophy_id
@@ -84,7 +85,9 @@ def render(lookup: Lookup, username: str, title: str | None, result: dict) -> st
     """照会結果 → 回答の資料。なければ、ないと書く — 空の結果も答えである(「持っていない」)。"""
     head = f"[業務データ: {lookup.label}]\n- 対象プレイヤー: {username}"
     if title:
-        head += (f"\n- 絞り込み: なし(「{title}」というタイトル · 商品は登録されていないため、すべてを表示)" if result.get("titleIgnored")
+        head += (f"\n- 絞り込み: なし(「{title}」というタイトル · 商品は登録されていないため、すべてを表示。"
+                 f"ジャンルを指す言葉なら、下の各行のジャンルで判断する。どの行のジャンルにも当てはまらなければ、"
+                 f"このプレイヤーは「{title}」に当たるものを持っていない)" if result.get("titleIgnored")
                  else f"\n- 絞り込み: {title}")
     if not result["found"]:
         return head + f"\n\nプレイヤー「{username}」は登録されていません。"
