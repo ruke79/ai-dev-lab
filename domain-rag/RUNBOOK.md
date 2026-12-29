@@ -455,6 +455,7 @@ uvicorn app.main:app --port 8000
 | `MS_RERANK_DEVICE` | `auto`(デフォルト、あれば GPU) · `cpu` · `cuda`。`cpu` は検索 1 回が約 19 秒かかる(12 コアで測定) — メモリが足りないときは先に下の 2 つを使う |
 | `MS_RERANK_MAX_LENGTH` | リランクに渡す長さの上限(トークン、デフォルト 512)。長いチャンクは後ろが切られる。256 に縮めると、本文が後ろにあるチャンクが上位から外れ、110 問のうち 2 問で回答を拒否した(ドキュメント単位の指標には出ない)。VRAM を空けるなら `MS_RERANK_DTYPE=fp16` を使う |
 | `MS_EMBED_DEVICE` | `auto`(デフォルト、Ollama に任せる) · `cpu`(Ollama に `num_gpu=0` を渡す)。LLM と bge-m3 が VRAM に一緒に載らないときは `cpu` — 質問 1 件の埋め込みは CPU でも約 0.02 秒の差 |
+| `DR_LLM_NUM_GPU` | (未設定) | LLM を GPU に載せる層の数。未設定なら Ollama が空き VRAM で決め、回答の文面と速さが読み込みごとに変わりうる。測定を比べるときは固定する |
 
 **4. 切り替わったことを確認する**
 

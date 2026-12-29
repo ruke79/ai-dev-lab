@@ -32,6 +32,9 @@ class Settings(BaseSettings):
     llm_model: str = "qwen3:14b"
     llm_num_ctx: int = 8192
     llm_timeout_s: float = 180.0
+    # GPU に載せる層の数(Ollama の num_gpu)。None なら Ollama が読み込み時の空き VRAM で決める — 同じ質問でも、載った層の数が
+    # 変わると回答の文面と速さが変わる(2026-12-29: 49 層のうち 37 · 43 · 44 層で 3 通りの回答)。測定を比べるなら固定する。
+    llm_num_gpu: int | None = None              # DR_LLM_MODEL だけに使う(画像用のモデルは層の数が違う)
     # 通報のスクリーンショットを読むモデル(画像を扱えるもの)。空なら DR_LLM_MODEL — 画像を扱えないモデルなら読み取りをしない。
     vision_model: str = ""
     review_max_screenshots: int = 3            # 1 件の通報で読み取る枚数(0 で読み取りをしない)。残りは人が見る

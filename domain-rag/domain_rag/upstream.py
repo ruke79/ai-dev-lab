@@ -101,9 +101,10 @@ class ModelServing:
 
 class Ollama:
     def __init__(self, base_url: str, model: str, *, num_ctx: int = 8192, timeout_s: float = 180.0,
-                 transport: httpx.BaseTransport | None = None):
+                 num_gpu: int | None = None, transport: httpx.BaseTransport | None = None):
         self._http = httpx.Client(base_url=base_url, timeout=httpx.Timeout(timeout_s, connect=2.0), transport=transport)
-        self._model, self._num_ctx = model, num_ctx
+        self._model = model
+        self._options = {"num_ctx": num_ctx, "temperature": 0, **({} if num_gpu is None else {"num_gpu": num_gpu})}
         self._vision = False
 
     def chat(self, system: str, user: str) -> tuple[str, str]:
@@ -125,7 +126,7 @@ class Ollama:
 
     def _chat(self, system: str, user: str, schema: dict | None, images: list[str] | None) -> tuple[str, str]:
         body = {"model": self._model, "stream": False, "think": False,
-                "options": {"num_ctx": self._num_ctx, "temperature": 0},
+                "options": self._options,
                 "messages": [{"role": "system", "content": system},
                              {"role": "user", "content": user, **({"images": images} if images else {})}]}
         if schema is not None:

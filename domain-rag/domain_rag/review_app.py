@@ -54,7 +54,7 @@ def create_app(settings: Settings | None = None, *, reviewer: Reviewer | None = 
                 breaker=CircuitBreaker("ollama-vision"))
             state["reviewer"] = Reviewer(
                 s, pool, player, RagSearch(s.query_url),
-                Ollama(s.ollama_url, s.llm_model, num_ctx=s.llm_num_ctx, timeout_s=s.llm_timeout_s),
+                Ollama(s.ollama_url, s.llm_model, num_ctx=s.llm_num_ctx, timeout_s=s.llm_timeout_s, num_gpu=s.llm_num_gpu),
                 search_breaker=CircuitBreaker("rag-query"), llm_breaker=CircuitBreaker("ollama"), screenshots=reader)
         yield
         if pool is not None:
