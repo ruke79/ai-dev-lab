@@ -250,6 +250,10 @@ QUERY_URL=http://localhost:8102 USER_ROLE=CS ops/03-ask.sh "不正ツール使�
 BASE=http://localhost:8102 python3 -I ops/tools/rag-eval.py run ops/rag-eval/golden-gns-ja.jsonl
 ```
 
+**PDF** は、ソースの `include` に `"*.pdf"` を足すと取り込めます。1 ページが 1 ドキュメントになり、引用に `rules/01.pdf#page=4` のようにページが出ます。
+読むのは文字情報だけです。スキャンのページは取り込み結果の `noText` に出ます(OCR はしません)。開けない PDF は `failed` に数え、前に入れたページを残します。
+上限は `DR_PDF_MAX_BYTES`(50 MB)· `DR_PDF_MAX_PAGES`(2000)。日本語の業務 PDF での検索の測定は [実験 02](../experiments/02-real-models/README.md) にあります。
+
 設定は環境変数 `DR_*`(`domain_rag/config.py`)、ソースは `domain_rag/sources.toml`(`DR_SOURCES_FILE` で変更できます)。
 
 ## テスト

@@ -39,7 +39,8 @@ ENV = os.environ
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 DEFAULT_GOLDEN = os.path.join(ROOT, "ops", "rag-eval", "golden-domain-analysis-ja.jsonl")
-KINDS = {"howto", "fact", "concept", "incident", "decision", "unanswerable"}
+KINDS = {"howto", "fact", "concept", "incident", "decision", "unanswerable",
+         "paragraph", "table", "image"}      # 後ろの 3 つは公開データ(ops/tools/allganize-ja.py) — 答えがページのどこにあるか
 # 質問応答サービスの固定文言(domain_rag/answer.py) — 拒否として数える。
 def _headers():
     """USER_ROLE があれば、ゲートウェイが付けるロールヘッダーを模倣する — 閲覧権限のかかったソースを評価するとき。"""

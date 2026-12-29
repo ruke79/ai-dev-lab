@@ -16,7 +16,7 @@ from pathlib import Path
 
 from psycopg_pool import ConnectionPool
 
-from . import chunker, pii
+from . import chunker, pdf, pii
 from .config import Settings, Source
 from .db import vector_literal
 from .upstream import ModelServing
@@ -132,7 +132,21 @@ class Ingestor:
                 return f.read_text(encoding="utf-8-sig")
             return read
 
-        return str(root), [(f.relative_to(root).as_posix(), reader(f)) for f in files]
+        items = []
+        for f in files:
+            key = f.relative_to(root).as_posix()
+            if f.suffix.lower() != ".pdf":
+                items.append((key, reader(f)))
+                continue
+            try:
+                found = pdf.pages(f, max_bytes=self._s.pdf_max_bytes, max_pages=self._s.pdf_max_pages)
+            except Exception as e:  # noqa: BLE001 — 開けない PDF は、その PDF だけを失敗として数える
+                def broken(e=e):
+                    raise e
+                items.append((key, broken))
+                continue
+            items += [(f"{key}#page={n}", (lambda t=text: t)) for n, text in found]
+        return str(root), items
 
     def _source(self, s: Source) -> SourceReport:
         try:
@@ -181,7 +195,8 @@ class Ingestor:
             except Exception as e:  # noqa: BLE001
                 log.warning("インデックス作成に失敗 %s:%s — %r", s.name, key, e)
                 rep.failed.append(key)
-                keep.add(key)       # 以前のインデックスはそのまま残す
+                # 以前のインデックスはそのまま残す。開けなかった PDF は、そのページすべてを残す。
+                keep.update(p for p in indexed if p == key or p.startswith(key + "#page="))
         gone = [p for p in indexed if p not in keep]
         if gone:
             with self._pool.connection() as conn:

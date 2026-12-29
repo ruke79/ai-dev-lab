@@ -29,6 +29,7 @@ from domain_rag.search import Retriever, Scope, SearchUnavailable
 from domain_rag.upstream import CircuitBreaker, PlayerData, RagSearch
 
 from .fakes import FakeGateway, DIM, Clock, Down, FakeModelServing, FakeOllama
+from .test_pdf import make_pdf
 
 URL = os.environ.get("DR_TEST_DB_URL")
 pytestmark = pytest.mark.skipif(not URL, reason="DR_TEST_DB_URL が未設定")
@@ -330,6 +331,25 @@ def test_ingest_failures_keep_old_index_and_retry(env):
     assert rep["gns-titles"]["failed"] == []
     stats = by_source(env.ingestor.stats())
     assert stats["gns-store"]["documents"] == 9 and stats["domain-analysis"]["documents"] == 2
+
+
+def test_pdf_pages_survive_a_broken_file(env, tmp_path):
+    """PDF は 1 ページが 1 ドキュメント。開けなくなっても、前に入れたページを「消えた」と解釈して消さない。"""
+    f = tmp_path / "rules.pdf"
+    f.write_bytes(make_pdf(["Refund within 14 days", "", "Appendix table"]))
+    ing = Ingestor(env.s, env.pool, env.ms, [Source("manuals", root=str(tmp_path), include=("*.pdf",))])
+    r = by_source(ing.run())["manuals"]
+    assert (r["documents"], r["indexed"], r["noText"], r["failed"]) == (3, 2, ["rules.pdf#page=2"], [])
+    hit = env.retriever.retrieve("Refund within 14 days", 1, Scope(sources=("manuals",))).hits[0]
+    assert hit.path == "rules.pdf#page=1" and hit.heading == "rules > 1 ページ"
+    f.write_bytes(b"broken")
+    r = by_source(ing.run())["manuals"]
+    assert (r["failed"], r["deleted"]) == (["rules.pdf"], 0) and by_source(ing.stats())["manuals"]["documents"] == 2
+    f.write_bytes(make_pdf(["Refund within 14 days"]))                     # ページが減った — 残りは消える
+    r = by_source(ing.run())["manuals"]
+    assert (r["skipped"], r["deleted"]) == (1, 1)
+    f.unlink()
+    assert by_source(ing.run())["manuals"]["deleted"] == 1
 
 
 # ---------------------------------------------------------------- API
