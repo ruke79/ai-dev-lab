@@ -5,7 +5,7 @@
 
 環境変数: DURATION_S(24) · SEARCH_WORKERS(4 — 1 件終わったら 0.1 秒おいて次を送る) · ASK_CLIENTS(0) · ASK_START_S(4) ·
           CLIENT_TIMEOUT_S(60) · USER_ROLE(CS)
-出力: 1 リクエスト 1 件の記録(開始時刻 · 所要時間 · 結果)と要約。要約の「検索が返らなかった最長の時間」は、
+出力: OUT.json に要約、OUT.records.jsonl に 1 リクエスト 1 件の記録(開始時刻 · 所要時間 · 結果)。要約の「検索が返らなかった最長の時間」は、
       検索の完了と完了のあいだのいちばん長い間隔(測定の終わりまで返らなかった分も含む)。
 """
 import json
@@ -85,7 +85,9 @@ def main(out: str, golden: str) -> None:
                    "errors": sum(1 for r in asks if r["status"] != "ok")},
                "requests_still_waiting_at_end": stuck}
     json.dump({"duration_s": DURATION, "search_workers": SEARCH_WORKERS, "ask_clients": ASK_CLIENTS, "ask_start_s": ASK_START,
-               "summary": summary, "records": done}, open(out, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+               "summary": summary}, open(out, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    with open(out.removesuffix(".json") + ".records.jsonl", "w", encoding="utf-8") as f:      # 大きいのでコミットしない(.gitignore)
+        f.writelines(json.dumps(r, ensure_ascii=False) + "\n" for r in done)
     print(json.dumps(summary, ensure_ascii=False))
 
 

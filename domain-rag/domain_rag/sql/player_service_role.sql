@@ -12,3 +12,5 @@ GRANT UPDATE (status, reviewed_by, reviewed_at, resolution, resolution_note) ON 
 GRANT INSERT ON player.transactions, player.entitlements TO player_service;
 GRANT UPDATE (status) ON player.transactions TO player_service;
 GRANT UPDATE (revoked_at) ON player.entitlements TO player_service;
+-- 通報の証拠画像: 追加だけ。書き換え · 削除の権限はない。
+GRANT INSERT ON player.report_attachments TO player_service;

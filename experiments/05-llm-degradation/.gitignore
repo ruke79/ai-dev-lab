@@ -1,2 +1,3 @@
-# サービスのログは大きいのでコミットしない(結果は <条件>.json と summary.md)
+# サービスのログと 1 リクエストごとの記録は大きいのでコミットしない(結果は <条件>.json の要約と summary.md)
 runs/*/*.log
+runs/*/*.records.jsonl

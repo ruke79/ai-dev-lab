@@ -27,6 +27,7 @@ class Settings(BaseSettings):
     rerank_model: str = "BAAI/bge-reranker-v2-m3"
     # auto = あれば cuda。12GB の VRAM を LLM と分け合うなら、cpu に移すのではなく rerank_dtype=fp16 と embed_device=cpu を使う —
     # CPU では候補 30 件で 20 秒以上かかった(experiments/02-real-models)。
+    # rerank_max_length は下げない — 256 では本文が後ろにあるチャンクが切られ、110 問のうち 2 問で回答を拒否した(2026-12-28)。
     rerank_device: str = "auto"
     # auto = モデルの既定(bge-reranker-v2-m3 は fp32) · fp16 = 半精度(重みのメモリが半分)。fp16 は GPU 専用 — CPU ではかえって遅い。
     rerank_dtype: Literal["auto", "fp16"] = "auto"
