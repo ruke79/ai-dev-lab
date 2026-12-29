@@ -6,6 +6,7 @@
     POST /api/review/reports/{id}/suggestion          判定事例 · 履歴を集めて提案を作る(何も判定しない)
     POST /api/review/reports/{id}/decision            人の判定 {decision, resolution, note}
     GET  /api/review/reports/{id}/attachments/{n}     通報の証拠画像(元の画像)
+    POST /api/review/reports/{id}/attachments/{n}/delete   証拠画像とその読み取りを消す {reason}
     GET  /api/review/stats[?days=30]                  提案と人の判定の突き合わせ(一致率 · 食い違いの向き · 判定までの時間 · 警告ごと。
                                                       担当者ごとの内訳は ADMIN のみ)
 
@@ -35,6 +36,10 @@ class Decision(BaseModel):
     decision: str = Field(pattern="^(actioned|dismissed)$")
     resolution: str | None = None
     note: str = Field(min_length=10, max_length=2000)
+
+
+class Deletion(BaseModel):
+    reason: str = Field(min_length=5, max_length=200)
 
 
 def create_app(settings: Settings | None = None, *, reviewer: Reviewer | None = None) -> FastAPI:
@@ -104,6 +109,16 @@ def create_app(settings: Settings | None = None, *, reviewer: Reviewer | None = 
             raise HTTPException(status_code=502)
         return Response(data, media_type=kind, headers={
             "X-Content-Type-Options": "nosniff", "Cache-Control": "private, no-store", "Content-Security-Policy": "default-src 'none'; sandbox"})
+
+    @app.post("/api/review/reports/{report_id}/attachments/{attachment_id}/delete")
+    def delete_attachment(report_id: int, attachment_id: int, req: Deletion, user_role: Annotated[str | None, Header()] = None,
+                          user_id: Annotated[str | None, Header()] = None):
+        roles = staff(user_role)
+        if not (user_id or "").strip().isdigit():
+            raise HTTPException(status_code=400, detail="User-Id must be an employee id")
+        if len(" ".join(req.reason.split())) < 5:
+            raise HTTPException(status_code=422, detail="reason is required")
+        return state["reviewer"].delete_attachment(report_id, attachment_id, req.reason, roles, user_id.strip())
 
     @app.get("/api/review/stats")
     def stats(days: int = Query(30, ge=1, le=365), user_role: Annotated[str | None, Header()] = None):

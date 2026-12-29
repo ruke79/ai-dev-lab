@@ -6,15 +6,17 @@ DR_TEST_DB_URL が指すデータベースの drag · player スキーマを削�
 from __future__ import annotations
 
 import io
+import json
 import os
 from pathlib import Path
 
 import httpx
+import psycopg
 import pytest
 from PIL import Image
 from fastapi.testclient import TestClient
 
-from domain_rag import db
+from domain_rag import db, retention
 from domain_rag.answer import Answerer
 from domain_rag.config import Settings, Source, load_sources
 from domain_rag.ingest import Ingestor, ModelServingDown
@@ -54,7 +56,7 @@ def env(tmp_path):
     assert db.migrate(pool, "drag", "rag", embedding_dim=DIM) == ["001_index.sql"]
     assert db.migrate(pool, "drag", "rag", embedding_dim=DIM) == []          # 2回目は何もしない
     assert db.migrate(pool, "player", "player") == ["001_player_domain.sql", "002_rag_views.sql", "003_purchase.sql", "004_mask_names.sql",
-                                                  "005_report_attachments.sql"]
+                                                  "005_report_attachments.sql", "006_attachment_deletion.sql"]
     db.run_file(pool, "player", "sample_data.sql")
     db.run_file(pool, "player", "sample_data.sql")                            # 再実行しても同じ
     docs = tmp_path / "docs"
@@ -1230,6 +1232,139 @@ def test_review_reads_screenshots_as_material_not_evidence(review):
     assert "原本の画像とマッチ記録" in indexed and "わざと落としてやる" not in indexed
 
 
+def _delete(env, aid, headers=P1, report=4, **body):
+    return env.player_client.post(f"/api/player/reports/{report}/attachments/{aid}/delete", headers=headers, json=body)
+
+
+def test_attachment_deletion_rules(env):
+    mine, staffs = attach(env).json()["id"], attach(env, JPEG, "image/jpeg", STAFF).json()["id"]
+    for headers in ({}, {"User-Role": "PLAYER"}, {"User-Role": "USER", "User-Id": "1"}):
+        assert _delete(env, mine, headers).status_code == 403
+    # 他人の通報 · 担当者が足した画像 · 別の通報の番号には「存在しない」。担当者は理由が必要。
+    assert _delete(env, mine, P4).status_code == 404 and _delete(env, staffs).status_code == 404
+    assert _delete(env, mine, report=1).status_code == 404 and _delete(env, 9999, STAFF, reason="誤って添付").status_code == 404
+    assert _delete(env, mine, STAFF).status_code == 422 and _delete(env, mine, STAFF, reason="  あ    い  ").status_code == 422
+
+    first = _delete(env, mine)
+    assert first.status_code == 200 and _delete(env, mine).json() == first.json()          # やり直しても同じ
+    assert env.player_client.get(f"/api/player/reports/4/attachments/{mine}", headers=STAFF).status_code == 404
+    d = env.player_client.get("/api/player/reports/4", headers=STAFF).json()
+    assert [a["id"] for a in d["attachments"]] == [staffs]
+    assert [(g["id"], g["deletedBy"]) for g in d["deletedAttachments"]] == [(mine, "player:1")]
+    with env.pool.connection() as c:
+        assert c.execute("SELECT content, byte_size FROM player.report_attachments WHERE id = %s", (mine,)).fetchone() == (None, len(PNG))
+        c.rollback()
+
+    # 消した画像は送り直せる(別の番号になる)。消した分は枚数に数えない。
+    again = attach(env)
+    assert again.status_code == 201 and again.json()["id"] != mine
+    for i in range(env.s.attachment_max_per_report - 2):
+        assert attach(env, PNG + bytes([i])).status_code == 201
+    assert attach(env, PNG + b"one more").status_code == 409
+
+    # 判定のあとは、本人は消せない(判定の根拠だから)。担当者は理由を付けて消せる。
+    assert env.player_client.post("/api/player/reports/4/decision", headers=STAFF, json={
+        "decision": "actioned", "resolution": "warning", "note": "マッチ記録と画像で確認した。"}).status_code == 200
+    assert _delete(env, again.json()["id"]).status_code == 409
+    assert _delete(env, again.json()["id"], STAFF, reason="第三者の氏名が写っていた").status_code == 200
+
+
+def test_attachment_cannot_be_replaced_or_restored(env):
+    aid = attach(env).json()["id"]
+    def refused(sql):
+        with env.pool.connection() as c:
+            with pytest.raises(psycopg.errors.DatabaseError):
+                c.execute(sql, (aid,))
+            c.rollback()
+    refused("UPDATE player.report_attachments SET content = decode(repeat('00', byte_size), 'hex') WHERE id = %s")      # 差し替え
+    refused("UPDATE player.report_attachments SET content = NULL WHERE id = %s")                                        # 記録なしの削除
+    assert _delete(env, aid).status_code == 200
+    refused("UPDATE player.report_attachments SET deleted_by = 'staff:1' WHERE id = %s")                               # 記録の改変
+    refused("UPDATE player.report_attachments SET deleted_at = NULL, deleted_by = NULL, content = '\\x00' WHERE id = %s")
+
+
+def _review_text(env):
+    with env.pool.connection() as c:
+        out = str(c.execute("SELECT * FROM review.screenshot_reading").fetchall()) + str(
+            c.execute("SELECT screenshots FROM review.suggestion ORDER BY id").fetchall())
+        c.rollback()
+    return out
+
+
+def test_deleting_from_the_review_screen_removes_the_reading_too(review):
+    env = review
+    attach(env), attach(env, JPEG, "image/jpeg")
+    texts = iter(("消す画像の会話", "残す画像の会話"))
+    env.vision.chat_json = lambda *a, **k: json.dumps({"kind": "chat", "summary": next(texts), "lines": []}, ensure_ascii=False)
+    shots = env.review.post("/api/review/reports/4/suggestion", headers=STAFF).json()["screenshots"]
+    env.review.post("/api/review/reports/4/suggestion", headers=STAFF)
+    assert _review_text(env).count("消す画像の会話") == 3                       # 控え + 提案 2 件
+    url = f"/api/review/reports/4/attachments/{shots[0]['attachmentId']}/delete"
+    ok = {"reason": "第三者の氏名が写っていた"}
+    assert env.review.post(url, json=ok).status_code == 403
+    assert env.review.post(url, headers={"User-Role": "CS"}, json=ok).status_code == 400
+    assert env.review.post(url, headers=STAFF, json={"reason": "       "}).status_code == 422
+    assert env.review.post("/api/review/reports/4/attachments/9999/delete", headers=STAFF, json=ok).status_code == 404
+    assert "消す画像の会話" in _review_text(env)
+
+    r = env.review.post(url, headers=STAFF, json=ok)
+    assert r.status_code == 200 and r.json()["readingsDeleted"] is True
+    left = _review_text(env)
+    assert "消す画像の会話" not in left and left.count("残す画像の会話") == 3 and "'status': 'deleted'" in left
+    s = env.review.post("/api/review/reports/4/suggestion", headers=STAFF).json()              # 次の提案の材料にもならない
+    assert [x["attachmentId"] for x in s["screenshots"]] == [shots[1]["attachmentId"]]
+    assert "消す画像の会話" not in env.llm.last_review[1] and s["report"]["deletedAttachments"][0]["reason"] == ok["reason"]
+
+
+def test_readings_left_behind_are_swept(review):
+    env = review
+    aid = attach(env).json()["id"]
+    env.review.post("/api/review/reports/4/suggestion", headers=STAFF)
+    # review の DB に書けない間に消した — 画像は消え、読み取りが残ったことを伝える。
+    pool, env.reviewer._pool = env.reviewer._pool, None
+    r = env.review.post(f"/api/review/reports/4/attachments/{aid}/delete", headers=STAFF, json={"reason": "誤って添付された"})
+    env.reviewer._pool = pool
+    assert r.status_code == 200 and r.json()["readingsDeleted"] is False and "わざと落としてやる" in _review_text(env)
+    dry = retention.run(env.pool, 0, dry_run=True)
+    assert (dry["images"], dry["readings"], dry["suggestions"]) == (0, 1, 1) and "わざと落としてやる" in _review_text(env)
+    assert retention.run(env.pool, 0) == {**dry, "dryRun": False} and "わざと落としてやる" not in _review_text(env)
+    again = retention.run(env.pool, 0)
+    assert (again["readings"], again["suggestions"]) == (0, 0)
+
+
+def test_retention_deletes_only_old_decided_reports(review):
+    env = review
+    attach(env)
+    env.review.post("/api/review/reports/4/suggestion", headers=STAFF)
+    def live():
+        with env.pool.connection() as c:
+            n = c.execute("SELECT count(*) FROM player.report_attachments WHERE content IS NOT NULL").fetchone()[0]
+            c.rollback()
+        return n
+    def sql(q):
+        with env.pool.connection() as c:
+            c.execute(q)
+            c.commit()
+    sql("UPDATE player.reports SET created_at = now() - interval '900 days' WHERE id = 4")
+    assert retention.run(env.pool, 30)["images"] == 0 and live() == 1                        # 未判定なら、古くても消さない
+    env.review.post("/api/review/reports/4/decision", headers=STAFF, json={
+        "decision": "actioned", "resolution": "warning", "note": "マッチ記録と画像で確認した。"})
+    sql("UPDATE player.reports SET reviewed_at = now() - interval '29 days' WHERE id = 4")
+    assert retention.run(env.pool, 30)["images"] == 0
+    sql("UPDATE player.reports SET reviewed_at = now() - interval '31 days' WHERE id = 4")
+    assert retention.run(env.pool, 0)["images"] == 0 and live() == 1                         # 日数を決めていなければ消さない
+    assert retention.run(env.pool, 30, dry_run=True)["images"] == 1 and live() == 1
+    assert retention.run(env.pool, 30) == {"retentionDays": 30, "dryRun": False, "images": 1, "readings": 1, "suggestions": 1}
+    assert live() == 0 and "わざと落としてやる" not in _review_text(env)
+    gone = env.player_client.get("/api/player/reports/4", headers=STAFF).json()["deletedAttachments"]
+    assert [g["deletedBy"] for g in gone] == ["retention"]
+    with pytest.raises(ValueError):
+        retention.run(env.pool, -1)
+    # 審査アシストを使っていない DB でも動く。
+    sql("DROP SCHEMA review CASCADE")
+    assert retention.run(env.pool, 30)["readings"] == 0
+
+
 def test_review_survives_unreadable_screenshots(review):
     env = review
     for i in range(4):
@@ -1319,8 +1454,10 @@ def test_a_bad_image_does_not_stop_other_readings(review):
     # 受付で検査する前に保存されていた壊れた画像は、モデルに送らない。
     import hashlib
     with env.pool.connection() as c:
+        c.execute("ALTER TABLE player.report_attachments DISABLE TRIGGER USER")      # 差し替えは DB が断る — 検査の導入前に保存された画像を作る
         c.execute("UPDATE player.report_attachments SET content = %s, byte_size = %s, sha256 = %s",
                   (BROKEN, len(BROKEN), hashlib.sha256(BROKEN).hexdigest()))
+        c.execute("ALTER TABLE player.report_attachments ENABLE TRIGGER USER")
         c.commit()
     calls = getattr(env.vision, "vision_calls", 0)
     assert reason() == "BROKEN" and getattr(env.vision, "vision_calls", 0) == calls

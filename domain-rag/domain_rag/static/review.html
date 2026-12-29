@@ -51,7 +51,8 @@ async function open(id){
   <br><small>通報者 ${esc(r.reporter)} → 対象 ${esc(r.reported)} / ${esc(r.createdAt)}</small><pre>${esc(r.detail)}</pre>
   <h2>対象プレイヤーの過去の通報</h2>${r.prior.map(p=>`<div><small>${esc(p.createdAt.slice(0,10))}</small> ${esc(p.reason)} → ${esc(p.status)} ${esc(p.resolution||'')}</div>`).join('')||'なし'}</div>
   ${d.screenshots.length?`<div class="card"><h2>添付スクリーンショット(${d.screenshots.length})</h2>${d.screenshots.map((x,i)=>`<div class="shot"><a target="_blank" rel="noopener" data-att="${x.attachmentId}"><img alt="スクリーンショット ${i+1}" data-att="${x.attachmentId}"></a>
-   <div class="ai"><small>AIの読み取り(参考) — 原本の画像で確認してください</small>${x.status==='read'?`<br><span class="tag">${esc(x.kind)}</span>${esc(x.summary)}${x.lines.length?'<ul>'+x.lines.map(l=>`<li>${esc(l)}</li>`).join('')+'</ul>':''}`:`<br>${esc(x.status==='skipped'?'読み取っていません(枚数の上限)':UNREAD[x.reason]||x.reason)}`}</div></div>`).join('')}</div>`:''}
+   <div class="ai"><small>AIの読み取り(参考) — 原本の画像で確認してください</small>${x.status==='read'?`<br><span class="tag">${esc(x.kind)}</span>${esc(x.summary)}${x.lines.length?'<ul>'+x.lines.map(l=>`<li>${esc(l)}</li>`).join('')+'</ul>':''}`:`<br>${esc(x.status==='skipped'?'読み取っていません(枚数の上限)':UNREAD[x.reason]||x.reason)}`}<p><button class="ghost" data-del="${x.attachmentId}">画像を削除</button></p></div></div>`).join('')}</div>`:''}
+  ${(r.deletedAttachments||[]).length?`<div class="card"><h2>削除された画像(${r.deletedAttachments.length})</h2>${r.deletedAttachments.map(x=>`<div><small>${esc(x.deletedAt.slice(0,10))} ${esc(x.deletedBy)}</small> ${esc(x.reason||'')}</div>`).join('')}</div>`:''}
   ${d.warnings.map(w=>`<div class="card warn">${esc(WARN[w]||w)}</div>`).join('')}
   <div class="card ai"><h2>AIの提案(参考)</h2>${d.decision?`<b>${esc(d.decision)}</b> ${esc(d.resolution||'')}`:'提案なし'}<pre>${esc(d.note||'')}</pre>
   ${d.checks.length?'<h2>担当者が確認すること</h2><ul>'+d.checks.map(c=>`<li>${esc(c)}</li>`).join('')+'</ul>':''}</div>
@@ -64,6 +65,12 @@ async function open(id){
  // 画像はヘッダー付きで取得する(<img src> ではロールを渡せない)。
  document.querySelectorAll('img[data-att]').forEach(async img=>{try{const r=await fetch(`/api/review/reports/${id}/attachments/${img.dataset.att}`,{headers:{'User-Role':$('role').value,'User-Id':$('uid').value}});
   if(!r.ok)throw new Error(r.status);const u=URL.createObjectURL(await r.blob());img.src=u;img.parentElement.href=u}catch(e){img.alt='画像を読み込めません ('+e.message+')'}});
+ document.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{const reason=prompt('画像とAIの読み取りを削除します。元に戻せません。\n理由(5文字以上。記録に残ります — 個人情報は書かないでください)');
+  if(reason==null)return;b.disabled=true;const box=b.closest('.shot');
+  try{const x=await api(`/api/review/reports/${id}/attachments/${b.dataset.del}/delete`,{method:'POST',body:JSON.stringify({reason})});
+   const img=box.querySelector('img');if(img.src)URL.revokeObjectURL(img.src);
+   box.textContent=x.readingsDeleted?'画像と読み取りを削除しました。下の提案は、削除前の読み取りを材料にしている場合があります。':'画像は削除しましたが、読み取りの記録を消せませんでした(定期の片付けで消えます)。'}
+  catch(e){b.disabled=false;alert({422:'理由を5文字以上、200文字以内で入力してください',400:'社員番号が必要です',403:'権限がありません',404:'画像が見つかりません'}[e.message]||'削除できませんでした ('+e.message+')')}});
  // 提案をあらかじめ入力しておかない — 人が自分で選び、根拠を書く。
  $('go').onclick=async()=>{const body={decision:$('dec').value,resolution:$('res').value||null,note:$('note').value};
   try{const x=await api(`/api/review/reports/${id}/decision`,{method:'POST',body:JSON.stringify(body)});

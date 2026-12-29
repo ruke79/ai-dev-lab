@@ -12,5 +12,6 @@ GRANT UPDATE (status, reviewed_by, reviewed_at, resolution, resolution_note) ON 
 GRANT INSERT ON player.transactions, player.entitlements TO player_service;
 GRANT UPDATE (status) ON player.transactions TO player_service;
 GRANT UPDATE (revoked_at) ON player.entitlements TO player_service;
--- 通報の証拠画像: 追加だけ。書き換え · 削除の権限はない。
+-- 通報の証拠画像: 追加と、中身を消すことだけ。行の削除の権限はなく、差し替えはトリガーが断る(006_attachment_deletion.sql)。
 GRANT INSERT ON player.report_attachments TO player_service;
+GRANT UPDATE (content, deleted_at, deleted_by, delete_reason) ON player.report_attachments TO player_service;

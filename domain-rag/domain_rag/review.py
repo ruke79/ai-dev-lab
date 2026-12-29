@@ -221,6 +221,32 @@ class Reviewer:
             raise NotFound()
         return got
 
+    def delete_attachment(self, report_id: int, attachment_id: int, reason: str, roles, user_id: str) -> dict:
+        """証拠画像と、その読み取りを消す。画像は player サービスが消し(正はそちら)、読み取りはここで消す。"""
+        try:
+            got = self._player.delete_attachment(report_id, attachment_id, reason, roles, user_id)
+        except PlayerRefused as e:
+            raise Forbidden() from e
+        except Exception as e:  # noqa: BLE001
+            raise Unavailable("player") from e
+        if got is None:
+            raise NotFound()
+        try:
+            with self._pool.connection() as conn:
+                # 控えは画像ごと — 同じ画像が別の通報に残っていても、次に開いたときに読み直すだけである。
+                conn.execute("DELETE FROM review.screenshot_reading WHERE sha256 = %s", (got["sha256"],))
+                rows = conn.execute("SELECT id, screenshots FROM review.suggestion WHERE report_id = %s AND screenshots @> %s FOR UPDATE",
+                                    (report_id, Jsonb([{"attachmentId": attachment_id}]))).fetchall()
+                for sid, shots in rows:
+                    conn.execute("UPDATE review.suggestion SET screenshots = %s WHERE id = %s",
+                                 (Jsonb(screenshot.without_reading(shots, [attachment_id])), sid))
+                conn.commit()
+            done = True
+        except Exception as e:  # noqa: BLE001 — 画像はもう消えている。残った読み取りは retention が片付ける
+            log.error("画像は消したが、読み取りを消せなかった report=%s attachment=%s: %r", report_id, attachment_id, e)
+            done = False
+        return {"reportId": report_id, "attachmentId": attachment_id, "deletedAt": got["deletedAt"], "readingsDeleted": done}
+
     def decide(self, report_id: int, decision: str, resolution: str | None, note: str, roles, user_id: str | None) -> dict:
         """人の判定 — player サービスが書き込む(正はそちら)。その後、最後の提案と一致したかを記録する。"""
         try:
