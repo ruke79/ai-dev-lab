@@ -81,6 +81,7 @@ def main(out: str, golden: str) -> None:
     summary = {"search": part("search"), "search_after_asks_start": part("search", ASK_START) if ASK_CLIENTS else None,
                "search_longest_silence_s": round(max(gaps), 2), "ask": part("ask") | {
                    "answered": sum(1 for r in asks if r.get("llm") == "answered"), "degraded": sum(1 for r in asks if r.get("llm") == "degraded"),
+                   "answered_p50_ms": pct([r["ms"] for r in asks if r.get("llm") == "answered"], 0.5),
                    "busy": sum(1 for r in asks if r.get("llm") == "busy"),
                    "errors": sum(1 for r in asks if r["status"] != "ok")},
                "requests_still_waiting_at_end": stuck}

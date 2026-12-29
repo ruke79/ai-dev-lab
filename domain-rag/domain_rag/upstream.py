@@ -114,9 +114,11 @@ class ModelServing:
 
 class Ollama:
     def __init__(self, base_url: str, model: str, *, num_ctx: int = 8192, timeout_s: float = 180.0,
-                 num_gpu: int | None = None, transport: httpx.BaseTransport | None = None):
+                 num_gpu: int | None = None, keep_loaded: bool = False, transport: httpx.BaseTransport | None = None):
         self._http = httpx.Client(base_url=base_url, timeout=httpx.Timeout(timeout_s, connect=2.0), transport=transport)
         self._model = model
+        # keep_alive はリクエストごとに上書きされる — 1 つでも付け忘れると、そのあと既定の 5 分で下ろされる。
+        self._keep = {"keep_alive": -1} if keep_loaded else {}
         self._options = {"num_ctx": num_ctx, "temperature": 0, **({} if num_gpu is None else {"num_gpu": num_gpu})}
         self._vision = False
 
@@ -127,6 +129,16 @@ class Ollama:
     def chat_json(self, system: str, user: str, schema: dict, *, images: list[str] | None = None) -> str:
         """JSON スキーマで出力を制約した回答(Ollama の structured outputs)。images: base64 の画像(画像を扱えるモデルのみ)。"""
         return self._chat(system, user, schema, images)[1]
+
+    def load(self) -> None:
+        """モデルを載せて、下ろされないようにする。options は回答のときと同じにする — 違うと Ollama が載せ直す。"""
+        self._http.post("/api/chat", json={"model": self._model, "messages": [], "stream": False, "options": self._options,
+                                           "keep_alive": -1}).raise_for_status()
+
+    def unload(self) -> None:
+        """モデルを下ろして GPU メモリを返す。"""
+        self._http.post("/api/chat", json={"model": self._model, "messages": [], "stream": False, "keep_alive": 0},
+                        timeout=5.0).raise_for_status()
 
     def supports_vision(self) -> bool:
         """このモデルが画像を扱えるか(/api/show の capabilities)。分からなければ「扱えない」とする。"""
@@ -139,7 +151,7 @@ class Ollama:
 
     def _chat(self, system: str, user: str, schema: dict | None, images: list[str] | None) -> tuple[str, str]:
         body = {"model": self._model, "stream": False, "think": False,
-                "options": self._options,
+                "options": self._options, **self._keep,
                 "messages": [{"role": "system", "content": system},
                              {"role": "user", "content": user, **({"images": images} if images else {})}]}
         if schema is not None:

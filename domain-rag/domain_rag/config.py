@@ -34,7 +34,11 @@ class Settings(BaseSettings):
     llm_timeout_s: float = 180.0
     # LLM を同時に呼ぶ数の上限。超えた分は待たせずに「回答を作成できません」で返す(degraded: llm_busy)。0 = 上限なし。
     # サーバーのスレッド(40 本)より十分小さくする — LLM を待つリクエストがスレッドを使い切ると、検索だけのリクエストも止まる。
-    llm_max_concurrent: int = 4
+    # GPU 1 枚の Ollama は 1 件ずつ生成するので、増やしても答えられる数は増えず、待つ時間だけが延びる(experiments/05-llm-degradation)。
+    llm_max_concurrent: int = 2
+    # LLM を載せたままにする: クエリサービスの起動時に載せ、終了時に下ろす。載っていないと、最初の回答のときに Ollama が
+    # 埋め込みモデルを下ろして LLM を載せ、そのあいだ検索も止まる(約 7 秒)。その代わり、動いているあいだ GPU メモリを使い続ける。
+    llm_keep_loaded: bool = True
     # GPU に載せる層の数(Ollama の num_gpu)。None なら Ollama が読み込み時の空き VRAM で決める — 同じ質問でも、載った層の数が
     # 変わると回答の文面と速さが変わる(2026-12-29: 49 層のうち 37 · 43 · 44 層で 3 通りの回答)。測定を比べるなら固定する。
     llm_num_gpu: int | None = None              # DR_LLM_MODEL だけに使う(画像用のモデルは層の数が違う)

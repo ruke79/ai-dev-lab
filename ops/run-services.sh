@@ -11,6 +11,7 @@
 #   QUERY_DB_URL=postgresql://drag_reader:<値>@localhost:5432/rag       # 8102(読み取り専用アカウント)
 #   PLAYER_DB_URL=postgresql://player_service:<値>@localhost:5432/rag   # 8103
 #   DR_LLM_MODEL=gemma4:12b                                              # 任意
+#   DR_LLM_KEEP_LOADED=0                                                 # 任意。LLM を GPU に載せたままにしない(既定は 8102 の起動で載せ、停止で下ろす)
 #   DR_LLM_NUM_GPU=40                                                    # 任意。GPU に載せる層の数を固定する(測定を比べるとき)
 #   DR_DOMAIN_ANALYSIS_DIR=$HOME/domain-analysis                         # 任意(8101)
 #   MS_VENV=/path/to/model-serving/.venv                                 # 任意(別の場所の仮想環境を使うとき)
