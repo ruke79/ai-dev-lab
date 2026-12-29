@@ -18,6 +18,9 @@ class Settings(BaseSettings):
     # auto = バックエンドに任せる(GPU があれば GPU) · cpu = GPU を使わない。GPU メモリが足りないと Ollama は埋め込みモデルと LLM を
     # 質問のたびに入れ替える — 質問 1 件の埋め込みは軽いので、CPU に移せば LLM を GPU に載せたままにできる。一括インデックスは遅くなる。
     embed_device: Literal["auto", "cpu"] = "auto"
+    # 埋め込みに使う CPU スレッドの数(Ollama の num_thread)。None なら Ollama が決める(物理コアの数)。LLM の一部の層も CPU で動く構成では、
+    # 両方が全部のコアを使おうとして取り合う(experiments/05-llm-degradation)。
+    embed_num_thread: int | None = None
     # e5 系のように、クエリ · ドキュメントのプレフィックスが必要なモデルのみ(bge-m3 では空にしておく)。
     query_prefix: str = ""
     passage_prefix: str = ""

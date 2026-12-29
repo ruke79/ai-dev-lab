@@ -233,10 +233,10 @@ def test_screenshot_reader_shares_the_llm_settings_only_for_the_same_model(monke
 
     class Spy(review_app.Ollama):
         def __init__(self, url, model, **kw):
-            made.append((model, kw.get("num_gpu"), kw.get("keep_loaded")))
+            made.append((model, kw.get("num_gpu"), kw.get("keep_loaded"), kw.get("num_thread")))
             super().__init__(url, model, **kw)
     monkeypatch.setattr(review_app, "Ollama", Spy)
     monkeypatch.setattr(review_app.db, "migrate", lambda *a: [])
-    with TestClient(review_app.create_app(Settings(llm_model="m", llm_num_gpu=40, vision_model=vision, llm_keep_loaded=True))):
+    with TestClient(review_app.create_app(Settings(llm_model="m", llm_num_gpu=40, llm_num_thread=6, vision_model=vision, llm_keep_loaded=True))):
         pass
-    assert made == [(vision or "m", num_gpu, keep), ("m", 40, True)]
+    assert made == [(vision or "m", num_gpu, keep, 6 if keep else None), ("m", 40, True, 6)]

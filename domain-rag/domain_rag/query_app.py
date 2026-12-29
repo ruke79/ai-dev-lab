@@ -73,7 +73,7 @@ def create_app(settings: Settings | None = None, *, retriever: Retriever | None 
             ms = ModelServing(s.model_serving_url)
             state["retriever"] = Retriever(s, pool, ms, CircuitBreaker("embedding"), CircuitBreaker("rerank"))
             llm = Ollama(s.ollama_url, s.llm_model, num_ctx=s.llm_num_ctx, timeout_s=s.llm_timeout_s, num_gpu=s.llm_num_gpu,
-                         keep_loaded=s.llm_keep_loaded)
+                         num_thread=s.llm_num_thread, keep_loaded=s.llm_keep_loaded)
             llm_breaker = CircuitBreaker("ollama", max_concurrent=s.llm_max_concurrent)
             structured = {"router": Router(llm, llm_breaker), "player": PlayerData(s.player_url),
                           "player_breaker": CircuitBreaker("player")} if s.player_url else {}

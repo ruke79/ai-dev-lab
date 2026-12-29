@@ -137,10 +137,11 @@ for name in "${names[@]}"; do
 done
 
 "$PY" -I - "$OUT" "$STACK" "$LABEL" "$LLM_TIMEOUT_S" "$SLOW_S" "$(git -C "$ROOT" rev-parse --short HEAD)" "$LLM_MODEL" "${names[@]}" <<'PYEOF' | tee "$OUT/summary.md"
-import datetime, json, sys
+import datetime, json, os, sys
+settings = " · ".join(f"{k}={os.environ[k]}" for k in ("DR_LLM_NUM_GPU", "DR_LLM_NUM_THREAD", "MS_EMBED_NUM_THREAD") if os.environ.get(k)) or "設定の指定なし"
 out, stack, label, timeout, slow, commit, llm, *conds = sys.argv[1:]
 print(f"<!-- {label} · STACK={stack} · {datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds')} · コミット {commit}"
-      + (f" · LLM の待ち時間の上限 {timeout} 秒 · ask64-slow は {slow} 秒" if stack == "stub" else f" · {llm}") + " -->")
+      + (f" · LLM の待ち時間の上限 {timeout} 秒 · ask64-slow は {slow} 秒" if stack == "stub" else f" · {llm} · {settings}") + " -->")
 print("| 条件 | 検索 成功/送信(うち縮退) | 検索 p50 ms | p95 ms | 最大 ms | 検索が返らなかった最長の時間(秒) | 回答 答えた/縮退/上限で断った/エラー | 答えた回答の p50 ms | 終了時に待っていたリクエスト |")
 print("|---|---|---|---|---|---|---|---|---|")
 for c in conds:

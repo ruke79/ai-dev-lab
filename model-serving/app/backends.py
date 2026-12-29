@@ -45,7 +45,10 @@ class OllamaEmbedder:
         self.name = f"ollama:{s.embed_model}"
         self.dim = s.embed_dim
         self._model = s.embed_model
-        self._options = {"options": {"num_gpu": 0}} if s.embed_device == "cpu" else {}      # num_gpu = GPU に載せる層の数
+        options = {"num_gpu": 0} if s.embed_device == "cpu" else {}      # num_gpu = GPU に載せる層の数
+        if s.embed_num_thread is not None:
+            options["num_thread"] = s.embed_num_thread
+        self._options = {"options": options} if options else {}
         self._client = httpx.Client(base_url=s.ollama_url, timeout=s.request_timeout_s)
 
     def embed(self, texts: list[str]) -> list[list[float]]:
