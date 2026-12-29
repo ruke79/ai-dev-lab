@@ -52,6 +52,8 @@ def create_app(settings: Settings | None = None, *, reviewer: Reviewer | None = 
             reader = ScreenshotReader(
                 s, pool, player, Ollama(
                     s.ollama_url, vision_model, num_ctx=s.llm_num_ctx, timeout_s=s.llm_timeout_s,
+                    # 同じモデルを違う設定で呼ぶと、Ollama はそのたびに載せ直す(そのあいだ検索も止まる)。別のモデルなら層の数が違うので渡さない。
+                    num_gpu=s.llm_num_gpu if vision_model == s.llm_model else None,
                     keep_loaded=s.llm_keep_loaded and vision_model == s.llm_model), vision_model,
                 breaker=CircuitBreaker("ollama-vision"))
             state["reviewer"] = Reviewer(

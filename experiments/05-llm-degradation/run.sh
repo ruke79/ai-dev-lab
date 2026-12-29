@@ -16,6 +16,7 @@
 #   DURATION_S(24) LLM_TIMEOUT_S(8 — 質問サービスが LLM を待つ上限。本番の既定は 180 秒で、測定を短くするために縮めている) SLOW_S(6)
 #   CONDITIONS(空 = 全部。空白区切りで一部だけ実行できる) PYTHON(python3 — domain-rag の環境) MS_PYTHON(PYTHON と同じ)
 #   DB_ADMIN_URL(postgresql://postgres:postgres@127.0.0.1:5432/postgres) DB_NAME(rag_e05 — 毎回作り直す)
+#   MAX_OTHER_GPU_MIB(3000 — STACK=real のとき。始める前にほかのプロセスがこれより多く GPU メモリを使っていたら止める)
 #   STACK=real のとき: EMBED_MODEL(bge-m3) EMBED_DIM(1024) EMBED_DEVICE(cpu) RERANK_DTYPE(fp16) OLLAMA_URL(http://localhost:11434) LLM_MODEL(gemma4:12b)
 set -euo pipefail
 LABEL="${1:?LABEL を指定する(例: stub-1)}"
@@ -25,7 +26,7 @@ STACK="${STACK:-stub}"; DURATION_S="${DURATION_S:-24}"; LLM_TIMEOUT_S="${LLM_TIM
 DB_ADMIN_URL="${DB_ADMIN_URL:-postgresql://postgres:postgres@127.0.0.1:5432/postgres}"; DB_NAME="${DB_NAME:-rag_e05}"
 OLLAMA_URL="${OLLAMA_URL:-http://localhost:11434}"; LLM_MODEL="${LLM_MODEL:-gemma4:12b}"
 EMBED_MODEL="${EMBED_MODEL:-bge-m3}"; EMBED_DEVICE="${EMBED_DEVICE:-cpu}"; RERANK_DTYPE="${RERANK_DTYPE:-fp16}"
-OUT="$HERE/runs/$LABEL"
+OUT="$HERE/runs/$LABEL"; MAX_OTHER_GPU_MIB="${MAX_OTHER_GPU_MIB:-3000}"; disturbed=""
 MS_PORT=18500; INGEST_PORT=18501; QUERY_PORT=18502; LLM_PORT=18503
 case "$STACK" in
   stub) EMBED_DIM=64;  ALL="search-only ask8-fast ask8-hang ask64-instant ask64-hang ask64-down ask64-slow" ;;
@@ -45,9 +46,17 @@ wait_http() { # URL 名前 回数
 if [[ "$STACK" == real ]]; then
   "$MS_PY" -c 'import importlib.util as u, sys; sys.exit(u.find_spec("sentence_transformers") is None)' \
     || { echo "⛔ $MS_PY に sentence-transformers がない — model-serving/requirements-gpu.txt の手順で入れる" >&2; exit 1; }
+  "$PY" -I "$HERE/guard.py" busy "$OLLAMA_URL" || exit 1
   for m in "$EMBED_MODEL" "$LLM_MODEL"; do      # 前の実行で残ったモデルを下ろす(実験 02 と同じ理由)
     curl -fsS -m 30 -o /dev/null "$OLLAMA_URL/api/generate" -d "{\"model\": \"$m\", \"keep_alive\": 0}" 2>/dev/null || true
   done
+  if command -v nvidia-smi >/dev/null; then
+    sleep 3
+    used="$(nvidia-smi --query-gpu=memory.used --format=csv,noheader,nounits 2>/dev/null | head -n 1 || true)"
+    if [[ "$used" =~ ^[0-9]+$ ]] && (( used > MAX_OTHER_GPU_MIB )); then
+      echo "⛔ ほかのプロセスが GPU メモリを $used MiB 使っている(上限 $MAX_OTHER_GPU_MIB)— nvidia-smi で確かめて、止めてから実行する" >&2; exit 1
+    fi
+  fi
 fi
 
 "$PY" - "$DB_ADMIN_URL" "$DB_NAME" <<'PYEOF'
@@ -111,6 +120,10 @@ for cond in $CONDITIONS; do
   echo "== $cond(回答のクライアント $asks)"
   BASE="http://127.0.0.1:$QUERY_PORT" DURATION_S="$DURATION_S" ASK_CLIENTS="$asks" \
     "$PY" -I "$HERE/load.py" "$OUT/$cond.json" "$ROOT/ops/rag-eval/golden-gns-ja.jsonl"
+  # 載せたままにしたはずの LLM が、ほかの作業のリクエストで載せ直されていないか。載せ直されていれば、この条件の数値は使えない。
+  if [[ "$STACK" == real && "${LLM_KEEP_LOADED:-1}" == 1 ]] && ! "$PY" -I "$HERE/guard.py" held "$OLLAMA_URL" "$LLM_MODEL"; then
+    echo "⚠️ $cond: LLM が載せ直された — ほかの作業と重なった可能性が高い。この条件の数値は使わない" >&2; disturbed="$disturbed $cond"
+  fi
   kill "$query_pid" 2>/dev/null || true; wait "$query_pid" 2>/dev/null || true; query_pid=""
   if [[ -n "$llm_pid" ]]; then kill "$llm_pid" 2>/dev/null || true; wait "$llm_pid" 2>/dev/null || true; llm_pid=""; fi
 done
@@ -128,4 +141,5 @@ for c in conds:
     print(f"| {c} | {se['ok']}/{se['sent']} | {se['p50_ms']} | {se['p95_ms']} | {se['max_ms']} | {s['search_longest_silence_s']} | "
           f"{a['answered']}/{a['degraded']}/{a.get('busy', 0)}/{a['errors']} | {a['answered_p50_ms'] if a['answered'] else '—'} | {s['requests_still_waiting_at_end']} |")
 PYEOF
+[[ -z "$disturbed" ]] || echo "⚠️ ほかの作業と重なった条件(使わない):$disturbed" | tee -a "$OUT/summary.md"
 echo "→ $OUT"
