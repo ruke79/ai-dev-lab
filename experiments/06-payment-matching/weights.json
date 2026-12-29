@@ -1,0 +1,16 @@
+{
+  "basic": {
+    "total": 0.8,
+    "combo": 0.0,
+    "due": 0.3,
+    "tau": 1.05,
+    "margin": 0.0
+  },
+  "hard": {
+    "total": 0.6,
+    "combo": 0.0,
+    "due": 0.2,
+    "tau": 0.6,
+    "margin": 0.15
+  }
+}
