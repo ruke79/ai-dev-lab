@@ -1,0 +1,58 @@
+INFO:     Started server process [1951116]
+INFO:     Waiting for application startup.
+2026-12-27 23:53:40,331 INFO domain_rag.db — migration drag.001_index.sql
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:18201 (Press CTRL+C to quit)
+INFO:     127.0.0.1:43266 - "GET /health HTTP/1.1" 200 OK
+2026-12-27 23:53:41,030 INFO httpx — HTTP Request: GET http://127.0.0.1:18200/health "HTTP/1.1 200 OK"
+2026-12-27 23:53:43,824 INFO httpx — HTTP Request: POST http://127.0.0.1:18200/embed "HTTP/1.1 200 OK"
+2026-12-27 23:53:46,773 INFO httpx — HTTP Request: POST http://127.0.0.1:18200/embed "HTTP/1.1 200 OK"
+2026-12-27 23:53:48,468 INFO httpx — HTTP Request: POST http://127.0.0.1:18200/embed "HTTP/1.1 200 OK"
+2026-12-27 23:53:51,047 INFO httpx — HTTP Request: POST http://127.0.0.1:18200/embed "HTTP/1.1 200 OK"
+2026-12-27 23:53:56,131 INFO httpx — HTTP Request: POST http://127.0.0.1:18200/embed "HTTP/1.1 200 OK"
+2026-12-27 23:53:58,699 INFO httpx — HTTP Request: POST http://127.0.0.1:18200/embed "HTTP/1.1 200 OK"
+2026-12-27 23:54:00,356 INFO httpx — HTTP Request: POST http://127.0.0.1:18200/embed "HTTP/1.1 200 OK"
+2026-12-27 23:54:01,497 INFO httpx — HTTP Request: POST http://127.0.0.1:18200/embed "HTTP/1.1 200 OK"
+2026-12-27 23:54:02,282 INFO httpx — HTTP Request: POST http://127.0.0.1:18200/embed "HTTP/1.1 200 OK"
+2026-12-27 23:54:03,318 INFO httpx — HTTP Request: POST http://127.0.0.1:18200/embed "HTTP/1.1 200 OK"
+2026-12-27 23:54:06,375 INFO httpx — HTTP Request: POST http://127.0.0.1:18200/embed "HTTP/1.1 200 OK"
+2026-12-27 23:54:07,993 INFO httpx — HTTP Request: POST http://127.0.0.1:18200/embed "HTTP/1.1 200 OK"
+2026-12-27 23:54:10,224 INFO httpx — HTTP Request: POST http://127.0.0.1:18200/embed "HTTP/1.1 200 OK"
+2026-12-27 23:54:12,457 INFO httpx — HTTP Request: POST http://127.0.0.1:18200/embed "HTTP/1.1 200 OK"
+2026-12-27 23:54:14,800 INFO httpx — HTTP Request: POST http://127.0.0.1:18200/embed "HTTP/1.1 200 OK"
+2026-12-27 23:54:15,518 INFO httpx — HTTP Request: POST http://127.0.0.1:18200/embed "HTTP/1.1 200 OK"
+2026-12-27 23:54:15,935 INFO httpx — HTTP Request: POST http://127.0.0.1:18200/embed "HTTP/1.1 200 OK"
+2026-12-27 23:54:16,534 INFO httpx — HTTP Request: POST http://127.0.0.1:18200/embed "HTTP/1.1 200 OK"
+2026-12-27 23:54:17,852 INFO httpx — HTTP Request: POST http://127.0.0.1:18200/embed "HTTP/1.1 200 OK"
+2026-12-27 23:54:18,389 INFO httpx — HTTP Request: POST http://127.0.0.1:18200/embed "HTTP/1.1 200 OK"
+2026-12-27 23:54:19,149 INFO httpx — HTTP Request: POST http://127.0.0.1:18200/embed "HTTP/1.1 200 OK"
+2026-12-27 23:54:19,429 INFO httpx — HTTP Request: POST http://127.0.0.1:18200/embed "HTTP/1.1 200 OK"
+2026-12-27 23:54:19,734 INFO httpx — HTTP Request: POST http://127.0.0.1:18200/embed "HTTP/1.1 200 OK"
+2026-12-27 23:54:20,120 INFO httpx — HTTP Request: POST http://127.0.0.1:18200/embed "HTTP/1.1 200 OK"
+2026-12-27 23:54:20,141 INFO domain_rag.ingest — インデックス domain-analysis — ドキュメント 24 · 再インデックス 24 (チャンク 209) · 変更なし 0 · 削除 0 · テキストなし 0 · 失敗 0
+2026-12-27 23:54:20,145 INFO httpx — HTTP Request: GET http://127.0.0.1:18200/health "HTTP/1.1 200 OK"
+2026-12-27 23:54:20,367 INFO httpx — HTTP Request: POST http://127.0.0.1:18200/embed "HTTP/1.1 200 OK"
+2026-12-27 23:54:20,576 INFO httpx — HTTP Request: POST http://127.0.0.1:18200/embed "HTTP/1.1 200 OK"
+2026-12-27 23:54:20,771 INFO httpx — HTTP Request: POST http://127.0.0.1:18200/embed "HTTP/1.1 200 OK"
+2026-12-27 23:54:20,792 INFO domain_rag.ingest — インデックス gns-titles — ドキュメント 3 · 再インデックス 3 (チャンク 12) · 変更なし 0 · 削除 0 · テキストなし 0 · 失敗 0
+2026-12-27 23:54:20,795 INFO httpx — HTTP Request: GET http://127.0.0.1:18200/health "HTTP/1.1 200 OK"
+2026-12-27 23:54:20,875 INFO httpx — HTTP Request: POST http://127.0.0.1:18200/embed "HTTP/1.1 200 OK"
+2026-12-27 23:54:20,976 INFO httpx — HTTP Request: POST http://127.0.0.1:18200/embed "HTTP/1.1 200 OK"
+2026-12-27 23:54:21,074 INFO httpx — HTTP Request: POST http://127.0.0.1:18200/embed "HTTP/1.1 200 OK"
+2026-12-27 23:54:21,157 INFO httpx — HTTP Request: POST http://127.0.0.1:18200/embed "HTTP/1.1 200 OK"
+2026-12-27 23:54:21,260 INFO httpx — HTTP Request: POST http://127.0.0.1:18200/embed "HTTP/1.1 200 OK"
+2026-12-27 23:54:21,346 INFO httpx — HTTP Request: POST http://127.0.0.1:18200/embed "HTTP/1.1 200 OK"
+2026-12-27 23:54:21,438 INFO httpx — HTTP Request: POST http://127.0.0.1:18200/embed "HTTP/1.1 200 OK"
+2026-12-27 23:54:21,523 INFO httpx — HTTP Request: POST http://127.0.0.1:18200/embed "HTTP/1.1 200 OK"
+2026-12-27 23:54:21,604 INFO httpx — HTTP Request: POST http://127.0.0.1:18200/embed "HTTP/1.1 200 OK"
+2026-12-27 23:54:21,611 INFO domain_rag.ingest — インデックス gns-store — ドキュメント 9 · 再インデックス 9 (チャンク 18) · 変更なし 0 · 削除 0 · テキストなし 0 · 失敗 0
+2026-12-27 23:54:21,614 INFO httpx — HTTP Request: GET http://127.0.0.1:18200/health "HTTP/1.1 200 OK"
+2026-12-27 23:54:21,741 INFO httpx — HTTP Request: POST http://127.0.0.1:18200/embed "HTTP/1.1 200 OK"
+2026-12-27 23:54:21,895 INFO httpx — HTTP Request: POST http://127.0.0.1:18200/embed "HTTP/1.1 200 OK"
+2026-12-27 23:54:22,065 INFO httpx — HTTP Request: POST http://127.0.0.1:18200/embed "HTTP/1.1 200 OK"
+2026-12-27 23:54:22,083 INFO domain_rag.ingest — インデックス gns-reports — ドキュメント 3 · 再インデックス 3 (チャンク 9) · 変更なし 0 · 削除 0 · テキストなし 0 · 失敗 0
+INFO:     127.0.0.1:43282 - "POST /api/admin/ingest HTTP/1.1" 200 OK
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [1951116]

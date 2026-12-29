@@ -1,0 +1,50 @@
+{
+ "label": "full-gpu-lean",
+ "date_utc": "2026-12-27T14:28:51+00:00",
+ "commit": "8640305",
+ "embed": {
+  "backend": "ollama",
+  "model": "bge-m3",
+  "dim": 1024,
+  "device": "cpu"
+ },
+ "rerank": {
+  "backend": "cross-encoder",
+  "device": "auto",
+  "dtype": "fp16"
+ },
+ "llm": "gemma4:12b",
+ "ingest_seconds": 42,
+ "sources": [
+  {
+   "source": "domain-analysis",
+   "documents": 24,
+   "indexed": 24,
+   "skipped": 0,
+   "failed": 0
+  },
+  {
+   "source": "gns-titles",
+   "documents": 3,
+   "indexed": 3,
+   "skipped": 0,
+   "failed": 0
+  },
+  {
+   "source": "gns-store",
+   "documents": 9,
+   "indexed": 9,
+   "skipped": 0,
+   "failed": 0
+  },
+  {
+   "source": "gns-reports",
+   "documents": 3,
+   "indexed": 3,
+   "skipped": 0,
+   "failed": 0
+  }
+ ],
+ "gpu": "NVIDIA GeForce RTX 5070, 12227 MiB",
+ "ollama": "ollama version is 0.40.21"
+}

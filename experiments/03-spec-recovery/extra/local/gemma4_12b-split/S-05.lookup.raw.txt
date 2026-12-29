@@ -1,0 +1,32 @@
+```json
+{"n": 1, "kind": "invariant", "rule": "usernameは[A-Za-z0-9_-]{3,32}の形式でなければならない", "where": ["lookups.py:4"], "confidence": "high"}
+{"n": 2, "kind": "invariant", "rule": "LookupRequestのtitleは1文字以上100文字以下でなければならない", "where": ["player_app.py:20"], "confidence": "high"}
+{"n": 3, "kind": "invariant", "rule": "PurchaseRequestのstoreItemIdは1以上でなければならない", "where": ["player_app.py:23"], "confidence": "high"}
+{"n": 4, "kind": "invariant", "rule": "PurchaseRequestのpaymentMethodは[a-z_]{3,32}の形式でなければならない", "where": ["player_app.py:24"], "confidence": "high"}
+{"n": 5, "kind": "invariant", "rule": "RefundRequestのreasonは10文字以上500文字以下でなければならない", "where": ["player_app.py:27"], "confidence": "high"}
+{"n": 6, "kind": "invariant", "rule": "DecisionRequestのdecisionは'actioned'または'dismissed'のいずれかである必要がある", "where": ["player_app.py:32"], "confidence": "high"}
+{"n": 7, "kind": "invariant", "rule": "DecisionRequestのnoteは10文字以上2000文字以下でなければならない", "where": ["player_app.py:34"], "confidence": "high"}
+{"n": 8, "kind": "authz", "rule": "lookupを実行するには、リクエストされたnameがCATALOGに存在する必要がある", "where": ["player_app.py:62"], "confidence": "high"}
+{"n": 9, "kind": "authz", "rule": "lookupを実行するには、ユーザーの役割がカタログ定義の許可された役割と重なっている必要がある", "where": ["player_app.py:64"], "confidence": "high"}
+{"n": 10, "kind": "state", "rule": "reportsの取得時、statusは'open', 'reviewing', 'actioned', 'dismissed'のいずれかである必要がある", "where": ["player_app.py:87"], "confidence": "high"}
+{"n": 11, "kind": "invariant", "rule": "reportsの取得時、limitは1以上200以下である必要がある", "where": ["player_app.py:91"], "confidence": "high"}
+{"n": 12, "kind": "authz", "rule": "decideを実行するには、user_idが数値である必要がある", "where": ["player_app.py:113"], "confidence": "high"}
+{"n": 13, "kind": "state", "rule": "decideにおいて、decisionが'actioned'のときはresolutionが存在しなければならない", "where": ["player_app.py:115"], "confidence": "high"}
+{"n": 14, "kind": "state", "rule": "decideにおいて、decisionが'dismissed'のときはresolutionが存在してはならない", "where": ["player_app.py:115"], "confidence": "high"}
+{"n": 15, "kind": "state", "rule": "decideにおいて、resolutionが存在する場合はRESOLUTIONSに含まれている必要がある", "where": ["player_app.py:115"], "confidence": "high"}
+{"n": 16, "kind": "state", "rule": "decideにおいて、更新対象のreportのstatusは'open'または'reviewing'である必要がある", "where": ["player_app.py:118"], "confidence": "high"}
+{"n": 17, "kind": "state", "rule": "decideにおいて、更新に失敗し、かつ対象のreportが存在する場合は409エラーを返す", "where": ["player_app.py:122"], "confidence": "high"}
+{"n": 18, "kind": "authz", "rule": "buyを実行するには、ユーザーの役割に'PLAYER'が含まれ、かつuser_idが数値である必要がある", "where": ["player_app.py:129"], "confidence": "high"}
+{"n": 19, "kind": "idempotency", "rule": "buyを実行するには、idempotency_keyヘッダーが必要で、かつ[A-Za-z0-9_-]{8,64}の形式でなければならない", "where": ["player_app.py:139"], "confidence": "high"}
+{"n": 20, "kind": "authz", "rule": "purchase_statusの取得には、ユーザーの役割に'PLAYER'が含まれ、かつuser_idが数値である必要がある", "where": ["player_app.py:154"], "confidence": "high"}
+{"n": 21, "kind": "authz", "rule": "purchase_statusの取得には、取引(tx)のplayer_idがリクエストしたプレイヤーのIDと一致する必要がある", "where": ["player_app.py:149"], "confidence": "high"}
+{"n": 22, "kind": "authz", "rule": "refundを実行するには、ユーザーの役割がROLESに含まれている必要がある", "where": ["player_app.py:165"], "confidence": "high"}
+{"n": 23, "kind": "authz", "rule": "refundを実行するには、user_idが数値である必要がある", "where": ["player_app.py:166"], "confidence": "high"}
+{"n": 24, "kind": "audit", "rule": "lookupの実行時に、name, username, user_id, rowsの件数を記録する", "where": ["player_app.py:73"], "confidence": "high"}
+{"n": 25, "kind": "audit", "rule": "reportの取得時、report_idとuser_idを記録する", "where": ["player_app.py:107"], "confidence": "high"}
+{"n": 26, "kind": "audit", "rule": "decideの実行時、report_id, decision, resolution, user_idを記録する", "where": ["player_app.py:123"], "confidence": "high"}
+{"n": 27, "kind": "audit", "rule": "purchaseの実行時、tx_id, player_id, item_id, statusを記録する", "where": ["player_app.py:144"], "confidence": "high"}
+{"n": 28, "kind": "audit", "rule": "purchase_confirmの実行時、tx_idとstatusを記録する", "where": ["player_app.py:160"], "confidence": "high"}
+{"n": 29, "kind": "audit", "rule": "refundの実行時、tx_id, user_id, reasonを記録する", "where": ["player_app.py:169"], "confidence": "high"}
+{"n": 30, "kind": "exposure", "rule": "lookupの取得結果はMAX_ROWS(50)件までに制限される", "where": ["player_app.py:74"], "confidence": "high"}
+```

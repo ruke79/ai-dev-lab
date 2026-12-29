@@ -2,6 +2,8 @@
 
 デフォルト値は、GPU(12GB 級)のホストで Ollama と同居して動く構成である。
 """
+from typing import Literal
+
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -13,6 +15,9 @@ class Settings(BaseSettings):
     embed_model: str = "bge-m3"
     # bge-m3 の次元。インデックスのスキーマ(domain-rag の DR_EMBED_DIM)と同じでなければならない — 異なれば /embed が 500 で知らせる。
     embed_dim: int = 1024
+    # auto = バックエンドに任せる(GPU があれば GPU) · cpu = GPU を使わない。GPU メモリが足りないと Ollama は埋め込みモデルと LLM を
+    # 質問のたびに入れ替える — 質問 1 件の埋め込みは軽いので、CPU に移せば LLM を GPU に載せたままにできる。一括インデックスは遅くなる。
+    embed_device: Literal["auto", "cpu"] = "auto"
     # e5 系のように、クエリ · ドキュメントのプレフィックスが必要なモデルのみ(bge-m3 では空にしておく)。
     query_prefix: str = ""
     passage_prefix: str = ""
@@ -20,8 +25,11 @@ class Settings(BaseSettings):
     # リランクバックエンド: cross-encoder(bge-reranker-v2-m3、GPU) · lexical(テスト · CI 用 — 単語の重なり) · none(入力順のまま)
     rerank_backend: str = "cross-encoder"
     rerank_model: str = "BAAI/bge-reranker-v2-m3"
-    # 12GB の VRAM を LLM と分け合う — リランカーは CPU で動かしても、候補が 30〜50 件なら十分に速い(auto = あれば cuda)。
+    # auto = あれば cuda。12GB の VRAM を LLM と分け合うなら、cpu に移すのではなく rerank_dtype=fp16 と embed_device=cpu を使う —
+    # CPU では候補 30 件で 20 秒以上かかった(experiments/02-real-models)。
     rerank_device: str = "auto"
+    # auto = モデルの既定(bge-reranker-v2-m3 は fp32) · fp16 = 半精度(重みのメモリが半分)。fp16 は GPU 専用 — CPU ではかえって遅い。
+    rerank_dtype: Literal["auto", "fp16"] = "auto"
     rerank_max_length: int = 512
 
     ollama_url: str = "http://localhost:11434"

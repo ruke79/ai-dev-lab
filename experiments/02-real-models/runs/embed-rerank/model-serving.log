@@ -1,0 +1,97 @@
+INFO:     Started server process [1640966]
+INFO:     Waiting for application startup.
+Loading weights:   0%|          | 0/393 [00:00<?, ?it/s]Loading weights: 100%|██████████| 393/393 [00:00<00:00, 7429.80it/s]
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:18200 (Press CTRL+C to quit)
+INFO:     127.0.0.1:40394 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56492 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56492 - "POST /embed HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56492 - "POST /embed HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56492 - "POST /embed HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56492 - "POST /embed HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56492 - "POST /embed HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56492 - "POST /embed HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56492 - "POST /embed HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56492 - "POST /embed HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56492 - "POST /embed HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56492 - "POST /embed HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56492 - "POST /embed HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56492 - "POST /embed HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56492 - "POST /embed HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56492 - "POST /embed HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56492 - "POST /embed HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56492 - "POST /embed HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56492 - "POST /embed HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56492 - "POST /embed HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56492 - "POST /embed HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56492 - "POST /embed HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56492 - "POST /embed HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56492 - "POST /embed HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56492 - "POST /embed HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56492 - "POST /embed HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56492 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56492 - "POST /embed HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56492 - "POST /embed HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56492 - "POST /embed HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56492 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56492 - "POST /embed HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56492 - "POST /embed HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56492 - "POST /embed HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56492 - "POST /embed HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56492 - "POST /embed HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56492 - "POST /embed HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56492 - "POST /embed HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56492 - "POST /embed HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56492 - "POST /embed HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56492 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56492 - "POST /embed HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56492 - "POST /embed HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56492 - "POST /embed HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56504 - "POST /embed HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56504 - "POST /rerank HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56504 - "POST /embed HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56504 - "POST /rerank HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56504 - "POST /embed HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56504 - "POST /rerank HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56504 - "POST /embed HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56504 - "POST /rerank HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56504 - "POST /embed HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56504 - "POST /rerank HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56504 - "POST /embed HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56504 - "POST /rerank HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56504 - "POST /embed HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56504 - "POST /rerank HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56504 - "POST /embed HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56504 - "POST /rerank HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56504 - "POST /embed HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56504 - "POST /rerank HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56504 - "POST /embed HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56504 - "POST /rerank HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56504 - "POST /embed HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56504 - "POST /rerank HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56504 - "POST /embed HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56504 - "POST /rerank HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56504 - "POST /embed HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56504 - "POST /rerank HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56504 - "POST /embed HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56504 - "POST /rerank HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56504 - "POST /embed HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56504 - "POST /rerank HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56504 - "POST /embed HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56504 - "POST /rerank HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56504 - "POST /embed HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56504 - "POST /rerank HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56504 - "POST /embed HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56504 - "POST /rerank HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56504 - "POST /embed HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56504 - "POST /rerank HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56504 - "POST /embed HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56504 - "POST /rerank HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56504 - "POST /embed HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56504 - "POST /rerank HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56504 - "POST /embed HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56504 - "POST /rerank HTTP/1.1" 200 OK
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [1640966]

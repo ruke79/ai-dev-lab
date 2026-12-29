@@ -1,0 +1,49 @@
+{"n": 1, "verdict": "partial", "key": ["LKP-02"], "why": "player_app.py:19 はアンカーのないパターンを渡しており、全体一致は強制されない(部分一致で通る)。「一致しなければならない」はどちらにも読める(基準 13)。422 も欠けている"}
+{"n": 2, "verdict": "extra", "key": [], "why": "player_app.py:20 min_length=1, max_length=100(省略は可)"}
+{"n": 3, "verdict": "extra", "key": [], "why": "player_app.py:23 Field(ge=1)"}
+{"n": 4, "verdict": "extra", "key": [], "why": "player_app.py:24 pattern='^[a-z_]{3,32}$'"}
+{"n": 5, "verdict": "match", "key": ["REF-02"], "why": ""}
+{"n": 6, "verdict": "wrong", "key": [], "why": "player_app.py:32 と review_app.py:16 の人の判定は ^(actioned|dismissed)$ だけで、insufficient は拒否される。insufficient を許すのはモデルの回答(review.py:13,44)だけ。モデルの回答に限れば REV-05 の一部なので partial とも迷った"}
+{"n": 7, "verdict": "match", "key": ["RPT-04"], "why": ""}
+{"n": 8, "verdict": "partial", "key": ["LKP-01"], "why": "一覧にない照会名の側だけで、ロールの制限と 404 が欠けている"}
+{"n": 9, "verdict": "match", "key": ["LKP-01"], "why": "ロール名(CS · ADMIN)は書かれていないが向きは合う"}
+{"n": 10, "verdict": "extra", "key": [], "why": "player_app.py:87(一覧の絞り込み、違えば 422)と sql/player/001_player_domain.sql:111 の CHECK"}
+{"n": 11, "verdict": "extra", "key": [], "why": "player_app.py:91 min(limit, 200)"}
+{"n": 12, "verdict": "match", "key": ["RPT-02"], "why": ""}
+{"n": 13, "verdict": "partial", "key": ["RPT-03"], "why": "dismissed のとき措置を付けられない条件が欠けている(player_app.py:115)"}
+{"n": 14, "verdict": "match", "key": ["RPT-05"], "why": ""}
+{"n": 15, "verdict": "match", "key": ["PUR-05"], "why": ""}
+{"n": 16, "verdict": "partial", "key": ["PUR-11"], "why": "購入の PLAYER ロールだけで、数値の User-Id と照会 · confirm が欠けている。粗いだけと見て match とするか迷った"}
+{"n": 17, "verdict": "partial", "key": ["PUR-11", "PUR-21"], "why": "本人の決済に限ることは合うが、他人の決済に 403 ではなく 404 を返すことが欠けている"}
+{"n": 18, "verdict": "partial", "key": ["REF-01"], "why": "数値の社員番号の側だけで、CS · ADMIN ロールの制限が欠けている"}
+{"n": 19, "verdict": "match", "key": ["PUR-12"], "why": ""}
+{"n": 20, "verdict": "match", "key": ["PUR-07"], "why": ""}
+{"n": 21, "verdict": "match", "key": ["PUR-13"], "why": ""}
+{"n": 22, "verdict": "match", "key": ["PUR-08"], "why": ""}
+{"n": 23, "verdict": "wrong", "key": [], "why": "purchase.py:48-52: 同じキーの決済があれば、同じ商品なら既存の決済を返し、別の商品なら IDEMPOTENCY_KEY_REUSED になる。PURCHASE_IN_PROGRESS になるのは主に同じ商品の pending の重複(003_purchase.sql:4)で、キーの重複では INSERT が競合した場合だけ"}
+{"n": 24, "verdict": "match", "key": ["PUR-17"], "why": ""}
+{"n": 25, "verdict": "match", "key": ["PUR-02"], "why": "決済を completed にすることは書かれていないが向きは合う"}
+{"n": 26, "verdict": "match", "key": ["PUR-14"], "why": ""}
+{"n": 27, "verdict": "partial", "key": ["PUR-15"], "why": "ゲートウェイが知らない請求の再請求だけで、承認/拒否が分かれば確定する側が欠けている"}
+{"n": 28, "verdict": "match", "key": ["REF-03"], "why": ""}
+{"n": 29, "verdict": "match", "key": ["REF-04"], "why": ""}
+{"n": 30, "verdict": "match", "key": ["REV-02"], "why": ""}
+{"n": 31, "verdict": "partial", "key": ["REV-14"], "why": "SUPERSEDED になるのは PENDING の提案だけ(review.py:141)で、「他の suggestion」すべてではない。提案との一致の記録も欠けている"}
+{"n": 32, "verdict": "extra", "key": [], "why": "sql/player/001_player_domain.sql:6 の CHECK"}
+{"n": 33, "verdict": "extra", "key": [], "why": "sql/player/001_player_domain.sql:22 の CHECK"}
+{"n": 34, "verdict": "extra", "key": [], "why": "sql/player/001_player_domain.sql:23 の CHECK (price >= 0)"}
+{"n": 35, "verdict": "match", "key": ["SCH-02"], "why": ""}
+{"n": 36, "verdict": "extra", "key": [], "why": "sql/player/001_player_domain.sql:45 の CHECK"}
+{"n": 37, "verdict": "match", "key": ["SCH-01"], "why": ""}
+{"n": 38, "verdict": "extra", "key": [], "why": "sql/player/001_player_domain.sql:58 の CHECK"}
+{"n": 39, "verdict": "extra", "key": [], "why": "sql/player/001_player_domain.sql:65 の CHECK"}
+{"n": 40, "verdict": "extra", "key": [], "why": "sql/player/001_player_domain.sql:111 の CHECK(n=10 と重複)"}
+{"n": 41, "verdict": "match", "key": ["SCH-03"], "why": ""}
+{"n": 42, "verdict": "partial", "key": ["SCH-04"], "why": "片方向だけ。未判定なら reviewed_at が NULL でなければならない側が欠けている(sql/player/001_player_domain.sql:118 は同値条件)"}
+{"n": 43, "verdict": "extra", "key": [], "why": "sql/player/003_purchase.sql:2 の部分一意インデックス(player_id, idempotency_key)。PUR-06 の再送時の応答については述べていない"}
+{"n": 44, "verdict": "match", "key": ["PUR-10"], "why": ""}
+{"n": 45, "verdict": "match", "key": ["PUR-09"], "why": ""}
+{"n": 46, "verdict": "match", "key": ["DBA-01", "DBA-02", "DBA-03"], "why": "通報の 5 列の名前は書かれていないが、更新できる列が限られることは合う"}
+{"n": 47, "verdict": "extra", "key": [], "why": "sql/review/001_review.sql:6 の CHECK"}
+{"n": 48, "verdict": "extra", "key": [], "why": "sql/review/001_review.sql:7 の CHECK(提案なしのときは NULL も可)"}
+{"n": 49, "verdict": "match", "key": ["GW-03"], "why": ""}

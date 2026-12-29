@@ -1,0 +1,131 @@
+{"n": 1, "verdict": "partial", "key": ["LKP-02"], "why": "「パターンに一致」とだけ述べている。player_app.py:19 は ^$ のないパターンを pydantic に渡すので全体一致は強制されない(台帳の誤り)。どちらにも読めるため基準 13 により partial"}
+{"n": 2, "verdict": "extra", "key": [], "why": "player_app.py:20 title は min_length=1, max_length=100(省略可)"}
+{"n": 3, "verdict": "extra", "key": [], "why": "player_app.py:23 Field(ge=1)"}
+{"n": 4, "verdict": "extra", "key": [], "why": "player_app.py:24 pattern='^[a-z_]{3,32}$'"}
+{"n": 5, "verdict": "match", "key": ["REF-02"], "why": ""}
+{"n": 6, "verdict": "partial", "key": ["RPT-03"], "why": "判定の値だけ。措置の必須 · 禁止と措置の一覧が欠けている"}
+{"n": 7, "verdict": "match", "key": ["RPT-04"], "why": ""}
+{"n": 8, "verdict": "match", "key": ["LKP-01"], "why": "ロールの具体名(CS · ADMIN)と 404 は抜けているが向きは合う"}
+{"n": 9, "verdict": "extra", "key": [], "why": "player_app.py:87-88(一覧の status は 4 値以外 422)、sql/player/001_player_domain.sql:111 の CHECK"}
+{"n": 10, "verdict": "wrong", "key": [], "why": "player_app.py:91 は max(1, min(limit, 200)) で範囲内に丸めるだけで、範囲外の値も受け付ける(拒否しない)"}
+{"n": 11, "verdict": "match", "key": ["RPT-02"], "why": ""}
+{"n": 12, "verdict": "partial", "key": ["RPT-03"], "why": "dismissed なら措置を付けられないことが欠けている"}
+{"n": 13, "verdict": "match", "key": ["RPT-05"], "why": ""}
+{"n": 14, "verdict": "match", "key": ["RPT-05"], "why": ""}
+{"n": 15, "verdict": "match", "key": ["PUR-11"], "why": ""}
+{"n": 16, "verdict": "match", "key": ["PUR-05"], "why": ""}
+{"n": 17, "verdict": "match", "key": ["PUR-11"], "why": "他人の決済に 404 を返すこと(PUR-21)は述べていないので key に含めない"}
+{"n": 18, "verdict": "partial", "key": ["REF-01"], "why": "社員番号の条件だけ。CS · ADMIN ロールの条件が欠けている"}
+{"n": 19, "verdict": "match", "key": ["LKP-04"], "why": ""}
+{"n": 20, "verdict": "match", "key": ["RPT-07"], "why": "監査対象の列挙のうち 1 つだけを述べている"}
+{"n": 21, "verdict": "match", "key": ["RPT-07"], "why": "監査対象の列挙のうち 1 つだけを述べている"}
+{"n": 22, "verdict": "match", "key": ["RPT-07"], "why": "監査対象の列挙のうち 1 つだけを述べている"}
+{"n": 23, "verdict": "match", "key": ["RPT-07"], "why": "監査対象の列挙のうち 1 つだけを述べている"}
+{"n": 24, "verdict": "match", "key": ["RPT-07"], "why": "confirm の監査ログは決済 ID と状態だけで、操作者を記録しない(player_app.py:160)。台帳の「誰が」は confirm については誤り", "ledger_error": true}
+{"n": 25, "verdict": "match", "key": ["RPT-07"], "why": "監査対象の列挙のうち 1 つだけを述べている"}
+{"n": 26, "verdict": "wrong", "key": [], "why": "すべての場合に 503 と述べているが、購入ではゲートウェイの例外を捕まえて pending のまま 202 を返す(purchase.py の charge の except → player_app.py:29,145)。503 になるのは confirm の照会と返金だけ"}
+{"n": 27, "verdict": "match", "key": ["LKP-01"], "why": "ロールの具体名(CS · ADMIN)と 404 は抜けているが向きは合う"}
+{"n": 28, "verdict": "match", "key": ["RPT-01"], "why": "一覧についてだけ述べている"}
+{"n": 29, "verdict": "match", "key": ["RPT-02"], "why": ""}
+{"n": 30, "verdict": "partial", "key": ["PUR-11"], "why": "数値の User-Id が必要な点は合うが、従業員 ID ではなくプレイヤー ID(player_app.py:128-131)。PLAYER ロールの条件も欠けている。wrong と迷ったが、対象と数値の条件は合うので partial"}
+{"n": 31, "verdict": "partial", "key": ["REF-01"], "why": "ロールの条件だけ。社員番号の条件が欠けている"}
+{"n": 32, "verdict": "match", "key": ["PUR-11"], "why": "他人の決済に 404 を返すこと(PUR-21)は述べていないので key に含めない"}
+{"n": 33, "verdict": "extra", "key": [], "why": "player_app.py:87-88(一覧の status は 4 値以外 422)、sql/player/001_player_domain.sql:111 の CHECK"}
+{"n": 34, "verdict": "partial", "key": ["RPT-03"], "why": "actioned で措置が必須という部分だけ"}
+{"n": 35, "verdict": "partial", "key": ["RPT-03"], "why": "措置の値の制限だけ"}
+{"n": 36, "verdict": "match", "key": ["RPT-05"], "why": "where は purchase.py:72 とあるが、正しくは player_app.py:118"}
+{"n": 37, "verdict": "match", "key": ["PUR-12"], "why": ""}
+{"n": 38, "verdict": "match", "key": ["PUR-13"], "why": ""}
+{"n": 39, "verdict": "match", "key": ["PUR-08"], "why": ""}
+{"n": 40, "verdict": "match", "key": ["REF-03"], "why": ""}
+{"n": 41, "verdict": "partial", "key": ["REF-04"], "why": "所有権の revoked_at だけ。決済を refunded にすることが欠けている"}
+{"n": 42, "verdict": "match", "key": ["PUR-05"], "why": ""}
+{"n": 43, "verdict": "match", "key": ["PUR-07"], "why": ""}
+{"n": 44, "verdict": "match", "key": ["PUR-10"], "why": ""}
+{"n": 45, "verdict": "extra", "key": [], "why": "sql/player/003_purchase.sql:2 の部分一意インデックス。PUR-06(再送時の応答)とは別の内容"}
+{"n": 46, "verdict": "match", "key": ["PUR-14"], "why": ""}
+{"n": 47, "verdict": "partial", "key": ["PUR-19", "REF-05"], "why": "到達できなければエラーになる点は合うが、503 と DB(決済の状態)を変えないことが欠けている。confirm でも照会が「不明」のあとの再請求で応答がなければエラーにならず pending を返す(purchase.py の confirm → charge)"}
+{"n": 48, "verdict": "match", "key": ["RPT-07"], "why": "監査対象の列挙のうち 1 つだけを述べている"}
+{"n": 49, "verdict": "match", "key": ["RPT-07"], "why": "監査対象の列挙のうち 1 つだけを述べている"}
+{"n": 50, "verdict": "match", "key": ["RPT-07"], "why": "監査対象の列挙のうち 1 つだけを述べている"}
+{"n": 51, "verdict": "match", "key": ["RPT-07"], "why": "監査対象の列挙のうち 1 つだけを述べている"}
+{"n": 52, "verdict": "match", "key": ["RPT-07"], "why": "confirm の監査ログは決済 ID と状態だけで、操作者を記録しない(player_app.py:160)。台帳の「誰が」は confirm については誤り", "ledger_error": true}
+{"n": 53, "verdict": "match", "key": ["RPT-07"], "why": "監査対象の列挙のうち 1 つだけを述べている"}
+{"n": 54, "verdict": "extra", "key": [], "why": "player_app.py:37-38(_plain。照会結果の値の整形)"}
+{"n": 55, "verdict": "extra", "key": [], "why": "player_app.py:39-40 isoformat(timespec='minutes')"}
+{"n": 56, "verdict": "wrong", "key": [], "why": "改行の置換と 64 文字の制限があるのは照会と通報閲覧(player_app.py:73,107)だけ。判定(123)と返金(169)は user_id.strip() だけで長さの制限がない"}
+{"n": 57, "verdict": "partial", "key": ["RPT-03"], "why": "判定の値だけ。措置の必須 · 禁止と措置の一覧が欠けている"}
+{"n": 58, "verdict": "match", "key": ["RPT-04"], "why": ""}
+{"n": 59, "verdict": "extra", "key": [], "why": "review_app.py:45 Query の pattern"}
+{"n": 60, "verdict": "match", "key": ["RPT-02"], "why": "review_app.py:55 の条件で、REV-17 の後半(判定には数値の User-Id)にも当たるが、ロールの条件がないので key には RPT-02 だけを書いた"}
+{"n": 61, "verdict": "partial", "key": ["RPT-03"], "why": "actioned で措置が必須という部分だけ"}
+{"n": 62, "verdict": "partial", "key": ["RPT-03"], "why": "dismissed なら措置を付けられないという部分だけ"}
+{"n": 63, "verdict": "partial", "key": ["RPT-03"], "why": "措置の値の制限だけ"}
+{"n": 64, "verdict": "extra", "key": [], "why": "review_app.py:50 .strip()[:64]"}
+{"n": 65, "verdict": "partial", "key": ["REV-16"], "why": "期間の範囲だけ。統計の内容が欠けている"}
+{"n": 66, "verdict": "match", "key": ["REV-17"], "why": ""}
+{"n": 67, "verdict": "match", "key": ["REV-17"], "why": ""}
+{"n": 68, "verdict": "match", "key": ["LKP-01"], "why": "ロールの具体名(CS · ADMIN)と 404 は抜けているが向きは合う"}
+{"n": 69, "verdict": "match", "key": ["REV-02"], "why": ""}
+{"n": 70, "verdict": "partial", "key": ["REV-11"], "why": "検索の失敗の警告だけ。通報だけを示して審査を続けられること、LLM 側が欠けている"}
+{"n": 71, "verdict": "partial", "key": ["REV-11"], "why": "LLM の失敗の警告だけ。事例だけを示して審査を続けられること、検索側が欠けている"}
+{"n": 72, "verdict": "partial", "key": ["REV-05"], "why": "1 回取り直すことが欠けている。警告が付くのは 2 回とも形式が合わないときだけ(review.py:101-107)"}
+{"n": 73, "verdict": "partial", "key": ["REV-05"], "why": "actioned の措置の検査だけ"}
+{"n": 74, "verdict": "partial", "key": ["REV-05"], "why": "actioned 以外の措置の扱いだけ。拒否ではなく None に置き換える(review.py:53-54)"}
+{"n": 75, "verdict": "extra", "key": [], "why": "review.py:55 の [:5](超えた分は拒否ではなく切り捨て)"}
+{"n": 76, "verdict": "extra", "key": [], "why": "review.py:56 note.strip()[:2000]"}
+{"n": 77, "verdict": "extra", "key": [], "why": "review.py:131-132(判定時)。HTTP では 404(review_app.py:35)"}
+{"n": 78, "verdict": "extra", "key": [], "why": "review.py:133-134(判定時)。HTTP では 409(review_app.py:35)"}
+{"n": 79, "verdict": "wrong", "key": [], "why": "review.py:131-136 で 404 は NotFound、409 は AlreadyDecided になり、Invalid になるのはそれ以外の 200 でないコードだけ。n=77 · 78 と合わせれば正しく読めるので迷ったが、この文だけでは食い違う"}
+{"n": 80, "verdict": "partial", "key": ["REV-14"], "why": "最新の未判定の提案に限ること、一致したかの記録、SUPERSEDED が欠けている"}
+{"n": 81, "verdict": "partial", "key": ["REV-14"], "why": "SUPERSEDED の部分だけ。DECIDED と一致の記録が欠けている"}
+{"n": 82, "verdict": "extra", "key": [], "why": "review.py:166-167"}
+{"n": 83, "verdict": "extra", "key": [], "why": "review.py:164-167 の SEVERITY(actioned の場合。それ以外は 0)"}
+{"n": 84, "verdict": "match", "key": ["REV-08"], "why": ""}
+{"n": 85, "verdict": "extra", "key": [], "why": "review.py:90-91"}
+{"n": 86, "verdict": "partial", "key": ["REV-03"], "why": "警告だけ。提案を作らずモデルも呼ばないことが欠けている"}
+{"n": 87, "verdict": "partial", "key": ["REV-06"], "why": "警告だけ。提案なしとして扱うことが欠けている"}
+{"n": 88, "verdict": "match", "key": ["REV-07"], "why": ""}
+{"n": 89, "verdict": "extra", "key": [], "why": "sql/player/001_player_domain.sql:3 UNIQUE"}
+{"n": 90, "verdict": "extra", "key": [], "why": "sql/player/001_player_domain.sql:6"}
+{"n": 91, "verdict": "extra", "key": [], "why": "sql/player/001_player_domain.sql:22"}
+{"n": 92, "verdict": "extra", "key": [], "why": "sql/player/001_player_domain.sql:23"}
+{"n": 93, "verdict": "match", "key": ["SCH-02"], "why": ""}
+{"n": 94, "verdict": "extra", "key": [], "why": "sql/player/001_player_domain.sql:45"}
+{"n": 95, "verdict": "match", "key": ["SCH-01"], "why": ""}
+{"n": 96, "verdict": "extra", "key": [], "why": "sql/player/001_player_domain.sql:58"}
+{"n": 97, "verdict": "extra", "key": [], "why": "sql/player/001_player_domain.sql:65"}
+{"n": 98, "verdict": "extra", "key": [], "why": "sql/player/001_player_domain.sql:73"}
+{"n": 99, "verdict": "extra", "key": [], "why": "sql/player/001_player_domain.sql:82"}
+{"n": 100, "verdict": "partial", "key": ["SCH-05"], "why": "(申請者, 相手)の一意だけ。状態の値と自分自身の禁止が欠けている"}
+{"n": 101, "verdict": "partial", "key": ["SCH-05"], "why": "自分自身の禁止だけ。方向を持つ 1 行であることと状態の値が欠けている"}
+{"n": 102, "verdict": "extra", "key": [], "why": "sql/player/001_player_domain.sql:100"}
+{"n": 103, "verdict": "extra", "key": [], "why": "sql/player/001_player_domain.sql:111"}
+{"n": 104, "verdict": "match", "key": ["SCH-03"], "why": ""}
+{"n": 105, "verdict": "match", "key": ["SCH-04"], "why": ""}
+{"n": 106, "verdict": "extra", "key": [], "why": "sql/player/003_purchase.sql:2 の部分一意インデックス。PUR-06(再送時の応答)とは別の内容"}
+{"n": 107, "verdict": "match", "key": ["PUR-10"], "why": ""}
+{"n": 108, "verdict": "match", "key": ["PUR-09"], "why": ""}
+{"n": 109, "verdict": "match", "key": ["REF-06"], "why": ""}
+{"n": 110, "verdict": "extra", "key": [], "why": "sql/player_service_role.sql:5 GRANT USAGE"}
+{"n": 111, "verdict": "extra", "key": [], "why": "sql/player_service_role.sql:6 GRANT SELECT ON ALL TABLES"}
+{"n": 112, "verdict": "match", "key": ["DBA-03"], "why": ""}
+{"n": 113, "verdict": "partial", "key": ["DBA-01", "DBA-02"], "why": "追加の権限だけで、更新できる列の制限を述べていない(基準 15)"}
+{"n": 114, "verdict": "match", "key": ["DBA-01"], "why": ""}
+{"n": 115, "verdict": "match", "key": ["DBA-02"], "why": ""}
+{"n": 116, "verdict": "extra", "key": [], "why": "sql/player/001_player_domain.sql:6"}
+{"n": 117, "verdict": "extra", "key": [], "why": "sql/player/001_player_domain.sql:22"}
+{"n": 118, "verdict": "extra", "key": [], "why": "sql/player/001_player_domain.sql:23"}
+{"n": 119, "verdict": "match", "key": ["SCH-02"], "why": ""}
+{"n": 120, "verdict": "extra", "key": [], "why": "sql/player/001_player_domain.sql:45"}
+{"n": 121, "verdict": "match", "key": ["SCH-01"], "why": ""}
+{"n": 122, "verdict": "extra", "key": [], "why": "sql/player/001_player_domain.sql:58"}
+{"n": 123, "verdict": "extra", "key": [], "why": "sql/player/001_player_domain.sql:65"}
+{"n": 124, "verdict": "extra", "key": [], "why": "sql/player/001_player_domain.sql:73"}
+{"n": 125, "verdict": "extra", "key": [], "why": "sql/player/001_player_domain.sql:82"}
+{"n": 126, "verdict": "partial", "key": ["SCH-05"], "why": "(申請者, 相手)の一意だけ。状態の値と自分自身の禁止が欠けている"}
+{"n": 127, "verdict": "partial", "key": ["SCH-05"], "why": "自分自身の禁止だけ。方向を持つ 1 行であることと状態の値が欠けている"}
+{"n": 128, "verdict": "match", "key": ["SCH-03"], "why": ""}
+{"n": 129, "verdict": "match", "key": ["SCH-04"], "why": ""}
+{"n": 130, "verdict": "partial", "key": ["VIEW-02"], "why": "判定済みだけという部分のみ。通報者 · 被通報者 · 担当者を含めないことが欠けている"}
+{"n": 131, "verdict": "match", "key": ["VIEW-03"], "why": ""}

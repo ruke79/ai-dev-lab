@@ -1,0 +1,53 @@
+INFO:     Started server process [1818697]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:18202 (Press CTRL+C to quit)
+INFO:     127.0.0.1:35748 - "GET /health HTTP/1.1" 200 OK
+2026-12-27 22:31:52,431 audit.rag search user=- roles=CS sources=* documents=['gns-store:store-item/1', 'gns-store:store-item/2', 'gns-store:store-item/3', 'gns-titles:title/1']
+INFO:     127.0.0.1:35756 - "POST /api/rag/search HTTP/1.1" 200 OK
+2026-12-27 22:31:52,451 audit.rag search user=- roles=CS sources=* documents=['domain-analysis:banking/requirements.md', 'domain-analysis:sony-group/player-service/usecases.md', 'gns-store:store-item/1', 'gns-store:store-item/2', 'gns-store:store-item/3', 'gns-store:store-item/4', 'gns-store:store-item/6', 'gns-titles:title/1']
+INFO:     127.0.0.1:35762 - "POST /api/rag/search HTTP/1.1" 200 OK
+2026-12-27 22:31:52,475 audit.rag search user=- roles=CS sources=* documents=['domain-analysis:banking/processes.md', 'domain-analysis:banking/requirements.md', 'domain-analysis:banking/usecases.md', 'domain-analysis:retail-wholesale/processes.md', 'gns-store:store-item/4', 'gns-store:store-item/7', 'gns-store:store-item/8']
+INFO:     127.0.0.1:35770 - "POST /api/rag/search HTTP/1.1" 200 OK
+2026-12-27 22:31:52,513 audit.rag search user=- roles=CS sources=* documents=['domain-analysis:banking/processes.md', 'domain-analysis:banking/requirements.md', 'domain-analysis:banking/usecases.md', 'gns-store:store-item/7', 'gns-store:store-item/8', 'gns-store:store-item/9']
+INFO:     127.0.0.1:35786 - "POST /api/rag/search HTTP/1.1" 200 OK
+2026-12-27 22:31:52,540 audit.rag search user=- roles=CS sources=* documents=['domain-analysis:banking/requirements.md', 'domain-analysis:banking/usecases.md', 'domain-analysis:retail-wholesale/processes.md', 'domain-analysis:retail-wholesale/usecases.md', 'gns-store:store-item/9']
+INFO:     127.0.0.1:35792 - "POST /api/rag/search HTTP/1.1" 200 OK
+2026-12-27 22:31:52,565 audit.rag search user=- roles=CS sources=* documents=['gns-store:store-item/2', 'gns-store:store-item/6', 'gns-store:store-item/7', 'gns-titles:title/1', 'gns-titles:title/2', 'gns-titles:title/3']
+INFO:     127.0.0.1:35796 - "POST /api/rag/search HTTP/1.1" 200 OK
+2026-12-27 22:31:52,584 audit.rag search user=- roles=CS sources=* documents=['domain-analysis:banking/requirements.md', 'domain-analysis:sony-group/overview.md', 'domain-analysis:sony-group/player-service/class-diagram.md', 'domain-analysis:sony-group/player-service/overview.md', 'domain-analysis:sony-group/player-service/usecases.md', 'gns-titles:title/1', 'gns-titles:title/2', 'gns-titles:title/3']
+INFO:     127.0.0.1:35808 - "POST /api/rag/search HTTP/1.1" 200 OK
+2026-12-27 22:31:52,605 audit.rag search user=- roles=CS sources=* documents=['gns-reports:report/1', 'gns-reports:report/2', 'gns-store:store-item/4', 'gns-store:store-item/5', 'gns-titles:title/2']
+INFO:     127.0.0.1:35822 - "POST /api/rag/search HTTP/1.1" 200 OK
+2026-12-27 22:31:52,632 audit.rag search user=- roles=CS sources=* documents=['domain-analysis:banking/requirements.md', 'domain-analysis:banking/usecases.md', 'domain-analysis:manufacturing/processes.md', 'gns-reports:report/1', 'gns-reports:report/2', 'gns-reports:report/3', 'gns-titles:title/2']
+INFO:     127.0.0.1:35824 - "POST /api/rag/search HTTP/1.1" 200 OK
+2026-12-27 22:31:52,759 audit.rag search user=- roles=CS sources=* documents=['domain-analysis:banking/processes.md', 'domain-analysis:banking/requirements.md', 'domain-analysis:banking/usecases.md', 'domain-analysis:sony-group/methodology.md', 'domain-analysis:sony-group/player-service/class-diagram.md', 'domain-analysis:sony-group/player-service/overview.md', 'domain-analysis:sony-group/player-service/processes.md', 'domain-analysis:sony-group/player-service/usecases.md', 'gns-store:store-item/8']
+INFO:     127.0.0.1:35826 - "POST /api/rag/search HTTP/1.1" 200 OK
+2026-12-27 22:31:52,780 audit.rag search user=- roles=CS sources=* documents=['domain-analysis:banking/usecases.md', 'domain-analysis:sony-group/corporate-oltp/class-diagram.md', 'domain-analysis:sony-group/methodology.md', 'domain-analysis:sony-group/player-service/class-diagram.md', 'domain-analysis:sony-group/player-service/overview.md', 'domain-analysis:sony-group/player-service/processes.md', 'domain-analysis:sony-group/player-service/usecases.md']
+INFO:     127.0.0.1:35838 - "POST /api/rag/search HTTP/1.1" 200 OK
+2026-12-27 22:31:52,809 audit.rag search user=- roles=CS sources=* documents=['domain-analysis:README.md', 'domain-analysis:banking/overview.md', 'domain-analysis:manufacturing/class-diagram.md', 'domain-analysis:sony-group/corporate-oltp/class-diagram.md', 'domain-analysis:sony-group/player-service/class-diagram.md', 'domain-analysis:sony-group/player-service/overview.md', 'domain-analysis:sony-group/player-service/processes.md', 'domain-analysis:sony-group/player-service/usecases.md']
+INFO:     127.0.0.1:35840 - "POST /api/rag/search HTTP/1.1" 200 OK
+2026-12-27 22:31:52,828 audit.rag search user=- roles=CS sources=* documents=['domain-analysis:README.md', 'domain-analysis:sony-group/corporate-oltp/class-diagram.md', 'domain-analysis:sony-group/corporate-oltp/overview.md', 'domain-analysis:sony-group/methodology.md', 'domain-analysis:sony-group/overview.md', 'domain-analysis:sony-group/player-service/class-diagram.md']
+INFO:     127.0.0.1:35848 - "POST /api/rag/search HTTP/1.1" 200 OK
+2026-12-27 22:31:52,853 audit.rag search user=- roles=CS sources=* documents=['domain-analysis:README.md', 'domain-analysis:banking/class-diagram.md', 'domain-analysis:banking/requirements.md', 'domain-analysis:retail-wholesale/usecases.md', 'domain-analysis:sony-group/player-service/class-diagram.md', 'domain-analysis:sony-group/player-service/overview.md']
+INFO:     127.0.0.1:35854 - "POST /api/rag/search HTTP/1.1" 200 OK
+2026-12-27 22:31:52,872 audit.rag search user=- roles=CS sources=* documents=['domain-analysis:README.md', 'domain-analysis:sony-group/corporate-oltp/overview.md', 'domain-analysis:sony-group/corporate-oltp/processes.md', 'domain-analysis:sony-group/methodology.md', 'domain-analysis:sony-group/overview.md', 'domain-analysis:sony-group/player-service/class-diagram.md', 'domain-analysis:sony-group/player-service/overview.md']
+INFO:     127.0.0.1:35868 - "POST /api/rag/search HTTP/1.1" 200 OK
+2026-12-27 22:31:52,895 audit.rag search user=- roles=CS sources=* documents=['domain-analysis:banking/processes.md', 'domain-analysis:sony-group/corporate-oltp/overview.md', 'domain-analysis:sony-group/methodology.md', 'domain-analysis:sony-group/overview.md']
+INFO:     127.0.0.1:35880 - "POST /api/rag/search HTTP/1.1" 200 OK
+2026-12-27 22:31:52,921 audit.rag search user=- roles=CS sources=* documents=['domain-analysis:README.md', 'domain-analysis:banking/class-diagram.md', 'domain-analysis:manufacturing/processes.md', 'domain-analysis:sony-group/corporate-oltp/class-diagram.md', 'domain-analysis:sony-group/corporate-oltp/overview.md', 'domain-analysis:sony-group/corporate-oltp/processes.md', 'domain-analysis:sony-group/corporate-oltp/usecases.md']
+INFO:     127.0.0.1:35884 - "POST /api/rag/search HTTP/1.1" 200 OK
+2026-12-27 22:31:52,937 audit.rag search user=- roles=CS sources=* documents=['domain-analysis:README.md', 'domain-analysis:banking/overview.md', 'domain-analysis:banking/processes.md', 'domain-analysis:banking/requirements.md', 'domain-analysis:banking/usecases.md']
+INFO:     127.0.0.1:35886 - "POST /api/rag/search HTTP/1.1" 200 OK
+2026-12-27 22:31:52,957 audit.rag search user=- roles=CS sources=* documents=['domain-analysis:banking/class-diagram.md', 'domain-analysis:banking/overview.md', 'domain-analysis:banking/processes.md', 'domain-analysis:banking/requirements.md', 'domain-analysis:banking/usecases.md', 'domain-analysis:retail-wholesale/processes.md', 'domain-analysis:retail-wholesale/usecases.md']
+INFO:     127.0.0.1:35888 - "POST /api/rag/search HTTP/1.1" 200 OK
+2026-12-27 22:31:52,977 audit.rag search user=- roles=CS sources=* documents=['domain-analysis:README.md', 'domain-analysis:banking/class-diagram.md', 'domain-analysis:banking/usecases.md', 'domain-analysis:manufacturing/class-diagram.md', 'domain-analysis:manufacturing/overview.md', 'domain-analysis:manufacturing/processes.md', 'domain-analysis:manufacturing/usecases.md', 'domain-analysis:retail-wholesale/class-diagram.md', 'domain-analysis:retail-wholesale/processes.md']
+INFO:     127.0.0.1:35896 - "POST /api/rag/search HTTP/1.1" 200 OK
+2026-12-27 22:31:52,995 audit.rag search user=- roles=CS sources=* documents=['domain-analysis:README.md', 'domain-analysis:banking/processes.md', 'domain-analysis:banking/usecases.md', 'domain-analysis:retail-wholesale/overview.md', 'domain-analysis:retail-wholesale/processes.md', 'domain-analysis:retail-wholesale/usecases.md']
+INFO:     127.0.0.1:35900 - "POST /api/rag/search HTTP/1.1" 200 OK
+2026-12-27 22:31:53,015 audit.rag search user=- roles=CS sources=* documents=['domain-analysis:manufacturing/usecases.md', 'domain-analysis:sony-group/corporate-oltp/class-diagram.md', 'domain-analysis:sony-group/corporate-oltp/overview.md', 'domain-analysis:sony-group/overview.md', 'gns-store:store-item/6', 'gns-titles:title/1', 'gns-titles:title/2', 'gns-titles:title/3']
+INFO:     127.0.0.1:35904 - "POST /api/rag/search HTTP/1.1" 200 OK
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [1818697]

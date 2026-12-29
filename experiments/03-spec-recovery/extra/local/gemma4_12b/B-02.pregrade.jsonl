@@ -1,0 +1,63 @@
+{"n": 1, "verdict": "partial", "key": ["LKP-02"], "why": "パターンに合うことだけを述べ、違反時の結果がない。lookups.py の USERNAME にはアンカーがなく、player_app.py の Field(pattern=USERNAME.pattern) は部分一致なので、全体一致は強制されない(基準 13: どちらにも読める)"}
+{"n": 2, "verdict": "match", "key": ["RPT-03"], "why": "措置の一覧の部分だけを述べている"}
+{"n": 3, "verdict": "partial", "key": ["LKP-01", "RPT-01"], "why": "CS · ADMIN というロールは合っているが、どの操作に必要か、なければ 403 になることが欠けている。定数の説明に近く vague とも迷った"}
+{"n": 4, "verdict": "extra", "key": [], "why": "payment_sandbox.py charge: setdefault(c.reference, 'declined' if c.method == 'declined_card' else 'approved')。新規の請求番号では正しい。同じ番号の再請求では最初の結果が残る(GW-01)点に触れていないので wrong とも迷ったが、判定値の決め方の説明としては正しい"}
+{"n": 5, "verdict": "match", "key": ["GW-03"], "why": ""}
+{"n": 6, "verdict": "extra", "key": [], "why": "player_app.py LookupRequest.title: min_length=1, max_length=100(省略は可)"}
+{"n": 7, "verdict": "extra", "key": [], "why": "player_app.py PurchaseRequest.storeItemId: Field(ge=1)"}
+{"n": 8, "verdict": "extra", "key": [], "why": "player_app.py PurchaseRequest.paymentMethod: Field(pattern='^[a-z_]{3,32}$')"}
+{"n": 9, "verdict": "match", "key": ["REF-02"], "why": ""}
+{"n": 10, "verdict": "match", "key": ["RPT-03"], "why": "判定の値の部分だけを述べている"}
+{"n": 11, "verdict": "match", "key": ["RPT-04"], "why": ""}
+{"n": 12, "verdict": "match", "key": ["LKP-01"], "why": ""}
+{"n": 13, "verdict": "extra", "key": [], "why": "player_app.py reports(): status が 4 つの値以外なら 422"}
+{"n": 14, "verdict": "extra", "key": [], "why": "player_app.py reports(): LIMIT に max(1, min(limit, 200)) を渡す"}
+{"n": 15, "verdict": "match", "key": ["RPT-02"], "why": ""}
+{"n": 16, "verdict": "match", "key": ["RPT-03"], "why": ""}
+{"n": 17, "verdict": "match", "key": ["RPT-05"], "why": ""}
+{"n": 18, "verdict": "match", "key": ["PUR-05"], "why": ""}
+{"n": 19, "verdict": "match", "key": ["PUR-11"], "why": "照会は本人だけという部分に当たる。一致しないとき 404 を返すこと(PUR-21)は述べていないので PUR-21 は key に入れない"}
+{"n": 20, "verdict": "partial", "key": ["REF-01"], "why": "社員番号が数値であることだけで、CS · ADMIN ロールの条件が欠けている"}
+{"n": 21, "verdict": "match", "key": ["REF-03"], "why": ""}
+{"n": 22, "verdict": "match", "key": ["PUR-13"], "why": ""}
+{"n": 23, "verdict": "match", "key": ["PUR-12"], "why": ""}
+{"n": 24, "verdict": "match", "key": ["PUR-07"], "why": ""}
+{"n": 25, "verdict": "match", "key": ["PUR-13"], "why": ""}
+{"n": 26, "verdict": "match", "key": ["PUR-13"], "why": ""}
+{"n": 27, "verdict": "match", "key": ["PUR-08"], "why": ""}
+{"n": 28, "verdict": "match", "key": ["PUR-01"], "why": ""}
+{"n": 29, "verdict": "match", "key": ["PUR-02"], "why": ""}
+{"n": 30, "verdict": "match", "key": ["PUR-14"], "why": ""}
+{"n": 31, "verdict": "extra", "key": [], "why": "purchase.py confirm(): if tx.status != 'pending': return tx。PUR-15 · PUR-17 に近いが、pending 以外では照会せずそのまま返すことは台帳に明記がない"}
+{"n": 32, "verdict": "match", "key": ["PUR-15"], "why": "None はゲートウェイが知らない請求を指す。PUR-15 の後半(請求し直す)に当たる"}
+{"n": 33, "verdict": "match", "key": ["PUR-19"], "why": ""}
+{"n": 34, "verdict": "match", "key": ["PUR-20"], "why": ""}
+{"n": 35, "verdict": "match", "key": ["PUR-20"], "why": ""}
+{"n": 36, "verdict": "match", "key": ["REF-04"], "why": ""}
+{"n": 37, "verdict": "match", "key": ["REF-04"], "why": ""}
+{"n": 38, "verdict": "match", "key": ["REV-02"], "why": ""}
+{"n": 39, "verdict": "match", "key": ["REV-05"], "why": ""}
+{"n": 40, "verdict": "match", "key": ["REV-05"], "why": ""}
+{"n": 41, "verdict": "extra", "key": [], "why": "review.py parse(): note が文字列でない、または strip() して空なら None を返す。REV-05 の形式検査の一部だが、台帳は note の検査を挙げていない"}
+{"n": 42, "verdict": "match", "key": ["REV-13"], "why": ""}
+{"n": 43, "verdict": "match", "key": ["REV-13"], "why": "insufficient のときも NO_SUGGESTION になる点は述べていないが、書かれている範囲は正しい"}
+{"n": 44, "verdict": "match", "key": ["REV-14"], "why": ""}
+{"n": 45, "verdict": "match", "key": ["REV-14"], "why": ""}
+{"n": 46, "verdict": "extra", "key": [], "why": "review.py SEVERITY(ほかに None: 0 がある)。stats() で提案と人の判定のどちらが重いかの比較に使う。REV-16 は順位を定義していない"}
+{"n": 47, "verdict": "extra", "key": [], "why": "review.py _severity(): decision が 'actioned' でなければ 0"}
+{"n": 48, "verdict": "extra", "key": [], "why": "sql/player/001_player_domain.sql players.status の CHECK"}
+{"n": 49, "verdict": "extra", "key": [], "why": "sql/player/001_player_domain.sql store_items.item_type の CHECK"}
+{"n": 50, "verdict": "extra", "key": [], "why": "sql/player/001_player_domain.sql store_items.price の CHECK (price >= 0)"}
+{"n": 51, "verdict": "match", "key": ["SCH-02"], "why": ""}
+{"n": 52, "verdict": "extra", "key": [], "why": "sql/player/001_player_domain.sql entitlements.acquisition_type の CHECK"}
+{"n": 53, "verdict": "match", "key": ["SCH-01"], "why": ""}
+{"n": 54, "verdict": "extra", "key": [], "why": "sql/player/001_player_domain.sql subscriptions.status の CHECK"}
+{"n": 55, "verdict": "extra", "key": [], "why": "sql/player/001_player_domain.sql trophies.rarity の CHECK"}
+{"n": 56, "verdict": "match", "key": ["SCH-05"], "why": ""}
+{"n": 57, "verdict": "match", "key": ["SCH-05"], "why": ""}
+{"n": 58, "verdict": "extra", "key": [], "why": "sql/player/001_player_domain.sql reports.status の CHECK。台帳には 4 つの値を定める規則がない"}
+{"n": 59, "verdict": "match", "key": ["SCH-03"], "why": ""}
+{"n": 60, "verdict": "match", "key": ["SCH-04"], "why": ""}
+{"n": 61, "verdict": "partial", "key": ["PUR-06"], "why": "同じプレイヤー · 同じキーの決済が 1 つだけという DB 制約は正しい(003_purchase.sql transactions_idempotency)が、既存の決済を返し再請求しないという結果が欠けている。extra とも迷った"}
+{"n": 62, "verdict": "match", "key": ["PUR-10"], "why": ""}
+{"n": 63, "verdict": "match", "key": ["PUR-09"], "why": ""}

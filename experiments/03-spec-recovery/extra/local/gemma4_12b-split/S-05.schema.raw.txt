@@ -1,0 +1,21 @@
+{"n": 1, "kind": "state", "rule": "player.players.status は 'active', 'suspended', 'banned', 'closed' のいずれかである必要がある", "where": ["sql/player/001_player_domain.sql:6"], "confidence": "high"}
+{"n": 2, "kind": "state", "rule": "player.store_items.item_type は 'game', 'dlc', 'subscription', 'currency' のいずれかである必要がある", "where": ["sql/player/001_player_domain.sql:22"], "confidence": "high"}
+{"n": 3, "kind": "invariant", "rule": "player.store_items.price は 0 以上である必要がある", "where": ["sql/player/001_player_domain.sql:23"], "confidence": "high"}
+{"n": 4, "kind": "state", "rule": "player.transactions.status は 'pending', 'completed', 'failed', 'refunded' のいずれかである必要がある", "where": ["sql/player/001_player_domain.sql:36"], "confidence": "high"}
+{"n": 5, "kind": "state", "rule": "player.entitlements.acquisition_type は 'purchase', 'subscription', 'giveaway' のいずれかである必要がある", "where": ["sql/player/001_player_domain.sql:45"], "confidence": "high"}
+{"n": 6, "kind": "invariant", "rule": "player.entitlements の acquisition_type が 'purchase' の場合、transaction_id は NULL であってはならない", "where": ["sql/player/001_player_domain.sql:48"], "confidence": "high"}
+{"n": 7, "kind": "state", "rule": "player.subscriptions.status は 'active', 'cancelled', 'expired' のいずれかである必要がある", "where": ["sql/player/001_player_domain.sql:58"], "confidence": "high"}
+{"n": 8, "kind": "state", "rule": "player.trophies.rarity は 'bronze', 'silver', 'gold', 'platinum' のいずれかである必要がある", "where": ["sql/player/001_player_domain.sql:65"], "confidence": "high"}
+{"n": 9, "kind": "state", "rule": "player.friendships.status は 'pending', 'accepted', 'blocked' のいずれかである必要がある", "where": ["sql/player/001_player_domain.sql:88"], "confidence": "high"}
+{"n": 10, "kind": "invariant", "rule": "player.friendships において requester_id は addressee_id と異なる必要がある", "where": ["sql/player/001_player_domain.sql:91"], "confidence": "high"}
+{"n": 11, "kind": "state", "rule": "player.reports.status は 'open', 'reviewing', 'actioned', 'dismissed' のいずれかである必要がある", "where": ["sql/player/001_player_domain.sql:111"], "confidence": "high"}
+{"n": 12, "kind": "invariant", "rule": "player.reports において reporter_id は reported_id と異なる必要がある", "where": ["sql/player/001_player_domain.sql:117"], "confidence": "high"}
+{"n": 13, "kind": "invariant", "rule": "player.reports の status が 'actioned' または 'dismissed' であることは、reviewed_at が NULL でないことと同値である必要がある", "where": ["sql/player/001_player_domain.sql:118"], "confidence": "high"}
+{"n": 14, "kind": "idempotency", "rule": "player.transactions において、同一の player_id と idempotency_key の組み合わせは一意である必要がある", "where": ["sql/player/003_purchase.sql:2"], "confidence": "high"}
+{"n": 15, "kind": "idempotency", "rule": "player.transactions において、同一の player_id と store_item_id に対して status が 'pending' であるレコードは一意である必要がある", "where": ["sql/player/003_purchase.sql:4"], "confidence": "high"}
+{"n": 16, "kind": "idempotency", "rule": "player.entitlements において、同一の player_id と store_item_id に対して revoked_at が NULL であるレコードは一意である必要がある", "where": ["sql/player/003_purchase.sql:5"], "confidence": "high"}
+{"n": 17, "kind": "authz", "rule": "player_service ロールは player スキーマの全テーブルに対して SELECT 権限を持つ", "where": ["sql/player_service_role.sql:6"], "confidence": "high"}
+{"n": 18, "kind": "authz", "rule": "player_service ロールは player.reports の status, reviewed_by, reviewed_at, resolution, resolution_note カラムを更新できる", "where": ["sql/player_service_role.sql:7"], "confidence": "high"}
+{"n": 19, "kind": "authz", "rule": "player_service ロールは player.transactions および player.entitlements に INSERT できる", "where": ["sql/player_service_role.sql:8"], "confidence": "high"}
+{"n": 20, "kind": "authz", "rule": "player_service ロールは player.transactions の status カラムを更新できる", "where": ["sql/player_service_role.sql:9"], "confidence": "high"}
+{"n": 21, "kind": "authz", "rule": "player_service ロールは player.entitlements の revoked_at カラムを更新できる", "where": ["sql/player_service_role.sql:10"], "confidence": "high"}

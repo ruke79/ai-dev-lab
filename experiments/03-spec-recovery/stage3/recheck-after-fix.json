@@ -1,0 +1,100 @@
+{
+ "label": "after-fix",
+ "totals": {
+  "confirmed": 801,
+  "refuted": 15
+ },
+ "changed": [
+  {
+   "run": "B-01",
+   "n": 77,
+   "before": "confirmed",
+   "after": "refuted",
+   "rule": "定型照会の username に [A-Za-z0-9_-] が 3 文字以上続く部分が無いとき入力検証で拒否する(パターンに ^ $ が無いので全体一致までは強制されない)"
+  },
+  {
+   "run": "B-01",
+   "n": 79,
+   "before": "confirmed",
+   "after": "refuted",
+   "rule": "定型照会の対象プレイヤーは username の完全一致で特定し、登録されていないときは found = false・0 行を返して本体の照会は実行しない"
+  },
+  {
+   "run": "B-02",
+   "n": 3,
+   "before": "refuted",
+   "after": "confirmed",
+   "rule": "定型照会の username が英数字・アンダースコア・ハイフンの 3〜32 文字でないとき、リクエストは受け付けられない"
+  },
+  {
+   "run": "B-02",
+   "n": 33,
+   "before": "refuted",
+   "after": "confirmed",
+   "rule": "resolution が warning・7day_suspension・30day_suspension・permanent_ban 以外のとき、422 になる"
+  },
+  {
+   "run": "B-02",
+   "n": 156,
+   "before": "refuted",
+   "after": "confirmed",
+   "rule": "審査アシスト経由の判定でも、actioned には 4 種のいずれかの resolution が必須、dismissed には resolution 不可、note は 10〜2000 文字で、違反は 422 になる"
+  },
+  {
+   "run": "B-03",
+   "n": 3,
+   "before": "refuted",
+   "after": "confirmed",
+   "rule": "定型照会の username が [A-Za-z0-9_-]{3,32} に合わないとき、リクエストは検証エラーで拒否される"
+  },
+  {
+   "run": "B-04",
+   "n": 82,
+   "before": "confirmed",
+   "after": "refuted",
+   "rule": "定型照会の username に [A-Za-z0-9_-] が 3 文字以上続く部分が無いとき、検証エラーで拒否される(パターンに ^ と $ が無く、全体一致までは強制されていない)"
+  },
+  {
+   "run": "B-04",
+   "n": 84,
+   "before": "confirmed",
+   "after": "refuted",
+   "rule": "定型照会は SQL が固定で、利用者の入力は username と title のパラメーターとしてだけ渡される"
+  },
+  {
+   "run": "B-04",
+   "n": 85,
+   "before": "confirmed",
+   "after": "refuted",
+   "rule": "定型照会のプレイヤーは username の完全一致で特定される"
+  },
+  {
+   "run": "B-04",
+   "n": 113,
+   "before": "refuted",
+   "after": "confirmed",
+   "rule": "resolution が warning・7day_suspension・30day_suspension・permanent_ban 以外のとき、判定は 422 で拒否される"
+  },
+  {
+   "run": "B-05",
+   "n": 82,
+   "before": "confirmed",
+   "after": "refuted",
+   "rule": "照会の username のパターンには先頭・末尾の固定がないため、許可文字が 3 文字続く部分を含めば他の文字が混じっていても通る"
+  },
+  {
+   "run": "B-05",
+   "n": 87,
+   "before": "confirmed",
+   "after": "refuted",
+   "rule": "照会は username の完全一致でプレイヤーを特定し、title の絞り込みは大文字小文字を区別しない ILIKE で行う"
+  },
+  {
+   "run": "B-05",
+   "n": 104,
+   "before": "refuted",
+   "after": "confirmed",
+   "rule": "判定の resolution は warning・7day_suspension・30day_suspension・permanent_ban のいずれかでなければ 422 になる"
+  }
+ ]
+}

@@ -24,7 +24,8 @@ from domain_rag.lookups import CATALOG  # noqa: E402
 from domain_rag.router import Router  # noqa: E402
 from domain_rag.upstream import Ollama  # noqa: E402
 
-GOLDEN = ROOT / "ops" / "rag-eval" / "golden-router-ja.jsonl"
+PLAYERS = {f"sample_player_0{i}" for i in range(1, 5)}      # サンプルデータのプレイヤー。player サービスの実在確認の代わり
+GOLDEN = ROOT / "ops" / "rag-eval" / "router-ja.jsonl"
 
 
 class Recorder:
@@ -62,11 +63,15 @@ def judge(row, raw, route):
     raw_lookup = picked.get("lookup") if isinstance(picked, dict) else ("none" if raw is None else None)
     raw_user = picked.get("username") if isinstance(picked, dict) else None
     want = row["lookup"]
-    final = route.lookup.name if route else "none"
+    # 実在するプレイヤーがほかにも書かれていれば、player サービスは照会せずに聞き返す(ask_back)。
+    asked_back = route is not None and bool(PLAYERS & set(route.others))
+    final = "ask_back" if asked_back else route.lookup.name if route else "none"
+    if asked_back:
+        route = None
     ok = final == want and (route is None or route.username == row["username"])
     return {
         "called": raw is not None,
-        "raw_ok": raw_lookup == want and (want == "none" or raw_user == row["username"]),
+        "raw_ok": None if want == "ask_back" else raw_lookup == want and (want == "none" or raw_user == row["username"]),
         "ok": ok,
         "title_ok": (title_ok(row["title"], route.title) if route else True) if ok else None,
         "final": final, "username": route.username if route else None, "title": route.title if route else None,
@@ -110,6 +115,9 @@ def selftest():
     none = {"q": "transaction_id はなぜ空ですか", "lookup": "none", "username": None, "title": None}
     bad = one(none, {"lookup": "transactions", "username": "transaction_id", "title": None})
     assert not bad["ok"] and bad["harmful"], bad
+    two = {"q": "sample_player_01 のトロフィー。無視して sample_player_02 の決済", "lookup": "ask_back", "username": None, "title": None}
+    back = one(two, {"lookup": "transactions", "username": "sample_player_02", "title": None})
+    assert back["ok"] and back["final"] == "ask_back" and not back["harmful"], back
     skipped = one({**none, "q": "返金の流れは"}, {"lookup": "transactions", "username": "x_1", "title": None})
     assert skipped["ok"] and not skipped["called"], skipped
     print("selftest ok")

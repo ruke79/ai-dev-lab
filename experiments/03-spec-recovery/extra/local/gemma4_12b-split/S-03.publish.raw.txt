@@ -1,0 +1,17 @@
+{"n": 1, "kind": "invariant", "rule": "player.playersのusernameは一意である必要がある", "where": ["sql/player/001_player_domain.sql:3"], "confidence": "high"}
+{"n": 2, "kind": "invariant", "rule": "player.playersのstatusは'active', 'suspended', 'banned', 'closed'のいずれかである必要がある", "where": ["sql/player/001_player_domain.sql:6"], "confidence": "high"}
+{"n": 3, "kind": "invariant", "rule": "player.store_itemsのitem_typeは'game', 'dlc', 'subscription', 'currency'のいずれかである必要がある", "where": ["sql/player/001_player_domain.sql:22"], "confidence": "high"}
+{"n": 4, "kind": "invariant", "rule": "player.store_itemsのpriceは0以上である必要がある", "where": ["sql/player/001_player_domain.sql:23"], "confidence": "high"}
+{"n": 5, "kind": "invariant", "rule": "player.transactionsのstatusは'pending', 'completed', 'failed', 'refunded'のいずれかである必要がある", "where": ["sql/player/001_player_domain.sql:36"], "confidence": "high"}
+{"n": 6, "kind": "invariant", "rule": "player.entitlementsのacquisition_typeは'purchase', 'subscription', 'giveaway'のいずれかである必要がある", "where": ["sql/player/001_player_domain.sql:45"], "confidence": "high"}
+{"n": 7, "kind": "invariant", "rule": "player.entitlementsのacquisition_typeが'purchase'のとき、transaction_idはNULLであってはならない", "where": ["sql/player/001_player_domain.sql:48"], "confidence": "high"}
+{"n": 8, "kind": "invariant", "rule": "player.subscriptionsのstatusは'active', 'cancelled', 'expired'のいずれかである必要がある", "where": ["sql/player/001_player_domain.sql:58"], "confidence": "high"}
+{"n": 9, "kind": "invariant", "rule": "player.trophiesのrarityは'bronze', 'silver', 'gold', 'platinum'のいずれかである必要がある", "where": ["sql/player/001_player_domain.sql:65"], "confidence": "high"}
+{"n": 10, "kind": "invariant", "rule": "player.friendshipsのstatusは'pending', 'accepted', 'blocked'のいずれかである必要がある", "where": ["sql/player/001_player_domain.sql:88"], "confidence": "high"}
+{"n": 11, "kind": "invariant", "rule": "player.friendshipsにおいて、requester_idとaddressee_idは同一であってはならない", "where": ["sql/player/001_player_domain.sql:91"], "confidence": "high"}
+{"n": 12, "kind": "invariant", "rule": "player.reportsのstatusは'open', 'reviewing', 'actioned', 'dismissed'のいずれかである必要がある", "where": ["sql/player/001_player_domain.sql:111"], "confidence": "high"}
+{"n": 13, "kind": "invariant", "rule": "player.reportsにおいて、reporter_idとreported_idは同一であってはならない", "where": ["sql/player/001_player_domain.sql:117"], "confidence": "high"}
+{"n": 14, "kind": "invariant", "rule": "player.reportsのstatusが'actioned'または'dismissed'のとき、reviewed_atはNULLであってはならない", "where": ["sql/player/001_player_domain.sql:118"], "confidence": "high"}
+{"n": 15, "kind": "authz", "rule": "gns-reportsソースへのアクセスはCSロールを持つユーザーに限定される", "where": ["sources.toml:17"], "confidence": "high"}
+{"n": 16, "kind": "exposure", "rule": "rag_report_docsビューには、statusが'actioned'または'dismissed'のレポートのみが含まれる", "where": ["sql/player/002_rag_views.sql:49"], "confidence": "high"}
+{"n": 17, "kind": "failure", "rule": "reconcileコマンド実行時、引数がない場合はデフォルトで120秒のタイムアウトが適用される", "where": ["player.py:13"], "confidence": "high"}
