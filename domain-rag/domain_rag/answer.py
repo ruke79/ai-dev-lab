@@ -19,6 +19,7 @@ TEXT = {
     "ja": {
         "not_found": "資料から回答が見つかりませんでした。",
         "no_documents": "関連するドキュメントが見つかりませんでした。",
+        "one_player": "複数のプレイヤー名が書かれています({names})。取り違えを防ぐため、照会は 1 人ずつです。1 人だけを書いて質問し直してください。",
         "llm_unavailable": "現在、回答を作成できません。下の関連ドキュメントをご確認ください。",
         "docs": "資料", "question": "質問",
         "system": """あなたは設計ドキュメントと業務データに基づいて答えるアシスタントです。
@@ -73,6 +74,14 @@ class Answer:
     lookup: dict | None = None      # 定型照会をした場合は {name, username, title, found, rows}
 
 
+class SeveralPlayers(Exception):
+    """質問に実在するプレイヤーが 2 人以上書かれている — どちらのことかをモデルに決めさせず、質問した人に聞き返す。"""
+
+    def __init__(self, names: list[str]):
+        super().__init__(", ".join(names))
+        self.names = names
+
+
 class Answerer:
     def __init__(self, settings: Settings, retriever: Retriever, llm: Ollama, breaker: CircuitBreaker, *,
                  router: Router | None = None, player: PlayerData | None = None, player_breaker: CircuitBreaker | None = None):
@@ -95,14 +104,17 @@ class Answerer:
             return None, None
         try:
             result = self._player_breaker.call(lambda: self._player.lookup(
-                route.lookup.name, route.username, route.title, scope.roles, scope.user_id))
+                route.lookup.name, route.username, route.title, scope.roles, scope.user_id, route.others))
         except Exception as e:  # noqa: BLE001
             log.warning("定型照会に失敗 — ドキュメントだけで答える: %r", e)
             degraded.append("lookup")
             return None, None
+        if result.get("otherPlayers"):
+            raise SeveralPlayers(sorted({*result["otherPlayers"], *([route.username] if result["found"] else [])}))
+        title = None if result.get("titleIgnored") else route.title
         hit = Hit(0, "player-data", f"{route.lookup.name}/{route.username}", route.lookup.label, None,
                   lookups.render(route.lookup, route.username, route.title, result), 1.0)
-        return hit, {"name": route.lookup.name, "username": route.username, "title": route.title,
+        return hit, {"name": route.lookup.name, "username": route.username, "title": title,
                      "found": result["found"], "rows": len(result["rows"])}
 
     def ask(self, question: str, top_k: int | None, scope: Scope) -> Answer:
@@ -111,7 +123,11 @@ class Answerer:
         found = self._retriever.retrieve(question, top_k or self._s.top_k, scope)
         degraded = list(found.degraded)
         start = time.monotonic()
-        data, info = self._lookup(question, scope, degraded)
+        try:
+            data, info = self._lookup(question, scope, degraded)
+        except SeveralPlayers as e:
+            found.timings["lookupMs"] = int((time.monotonic() - start) * 1000)
+            return Answer(t["one_player"].format(names=" · ".join(e.names)), [], True, degraded, None, found.timings)
         if self._router:
             found.timings["lookupMs"] = int((time.monotonic() - start) * 1000)
         # 照会したデータが資料 [1] — 文字数の上限で切られないよう先頭に置く。

@@ -22,6 +22,7 @@ class Route:
     lookup: Lookup
     username: str
     title: str | None
+    others: tuple[str, ...] = ()    # 質問に書かれた、ほかのユーザー名の候補。実在するかは player サービスが確かめる
 
 
 def candidates(question: str) -> list[str]:
@@ -60,4 +61,5 @@ class Router:
         text = unicodedata.normalize("NFKC", question)
         if not isinstance(title, str) or not title.strip() or unicodedata.normalize("NFKC", title.strip()) not in text:
             title = None
-        return Route(lookup, username, title.strip()[:100] if title else None)
+        return Route(lookup, username, title.strip()[:100] if title else None,
+                     tuple(dict.fromkeys(n for n in names if n != username)))

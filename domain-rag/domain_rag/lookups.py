@@ -82,7 +82,10 @@ def allowed(roles) -> list[Lookup]:
 
 def render(lookup: Lookup, username: str, title: str | None, result: dict) -> str:
     """照会結果 → 回答の資料。なければ、ないと書く — 空の結果も答えである(「持っていない」)。"""
-    head = f"[業務データ: {lookup.label}]\n- 対象プレイヤー: {username}" + (f"\n- 絞り込み: {title}" if title else "")
+    head = f"[業務データ: {lookup.label}]\n- 対象プレイヤー: {username}"
+    if title:
+        head += (f"\n- 絞り込み: なし(「{title}」というタイトル · 商品は登録されていないため、すべてを表示)" if result.get("titleIgnored")
+                 else f"\n- 絞り込み: {title}")
     if not result["found"]:
         return head + f"\n\nプレイヤー「{username}」は登録されていません。"
     if not result["rows"]:
