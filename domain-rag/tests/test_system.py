@@ -67,14 +67,15 @@ def env(tmp_path):
                REPORTS]
     ms, llm, clock = FakeModelServing(), FakeOllama(), Clock()
     ms_breaker, llm_breaker = CircuitBreaker("ms", clock=clock), CircuitBreaker("llm", clock=clock)
-    retriever = Retriever(s, pool, ms, ms_breaker)
+    rerank_breaker = CircuitBreaker("rerank", clock=clock)
+    retriever = Retriever(s, pool, ms, ms_breaker, rerank_breaker)
 
     class Env:
         pass
 
     e = Env()
     e.pool, e.s, e.sources, e.ms, e.llm, e.clock, e.docs = pool, s, sources, ms, llm, clock, docs
-    e.ms_breaker, e.llm_breaker = ms_breaker, llm_breaker
+    e.ms_breaker, e.rerank_breaker, e.llm_breaker = ms_breaker, rerank_breaker, llm_breaker
     e.ingestor = Ingestor(s, pool, ms, sources)
     e.retriever = retriever
     e.gateway = FakeGateway()
@@ -230,9 +231,23 @@ def test_model_serving_down_then_back(env):
     env.ms.down = False
     env.clock.now += 30
     r = None
-    for _ in range(3):                                                           # 試行呼び出し — 埋め込み · リランクが1回ずつなので、2回で閉じる
+    for _ in range(3):                                                           # 試行呼び出し — 3 回成功すれば閉じる
         r = env.retriever.retrieve(q, 3, Scope())
     assert env.ms_breaker.state == "closed" and r.degraded == [] and r.reranked and r.vector_hits > 0
+
+
+def test_rerank_failure_does_not_stop_embedding(env):
+    """リランクだけが失敗しつづけても(GPU メモリ不足など)、ベクトル検索は続ける。"""
+    env.ingestor.run()
+    env.ms.rerank_down = True
+    q = "12か月プランを途中で解約したら返金されますか"
+
+    def search():
+        r = env.retriever.retrieve(q, 3, Scope())
+        assert r.degraded == ["rerank"] and r.vector_hits > 0
+    open_breaker(env.rerank_breaker, search)
+    search()
+    assert env.ms_breaker.state == "closed"
 
 
 def test_llm_busy_returns_documents_without_waiting(env):

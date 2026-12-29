@@ -15,7 +15,7 @@ class FakeModelServing:
     """文字 2-gram ハッシュ埋め込み(同じ単語を共有すれば近くなる) · 単語の重なりによるリランク。"""
 
     def __init__(self):
-        self.down = False
+        self.down = self.rerank_down = False
         self.name = "fake:hash16"
         self.calls = 0
 
@@ -34,6 +34,8 @@ class FakeModelServing:
 
     def rerank(self, query, documents):
         self._check()
+        if self.rerank_down:
+            raise Down("rerank down")
         q = set(_grams(query))
         return sorted(((i, len(q & set(_grams(d))) / (len(q) or 1)) for i, d in enumerate(documents)), key=lambda x: -x[1])
 

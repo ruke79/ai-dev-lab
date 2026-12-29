@@ -174,3 +174,69 @@ def test_ollama_sends_num_gpu_only_when_set():
     Ollama("http://x", "m", num_gpu=0, transport=httpx.MockTransport(handler)).chat("s", "u")
     assert seen == [{"num_ctx": 8192, "temperature": 0}, {"num_ctx": 8192, "temperature": 0, "num_gpu": 40},
                     {"num_ctx": 8192, "temperature": 0, "num_gpu": 0}]
+
+
+def test_ollama_keeps_the_model_loaded_on_every_request():
+    """keep_alive はリクエストごとに上書きされるので、回答のリクエストにも付ける。options も載せるときと同じにする。"""
+    import json
+
+    import httpx
+
+    from domain_rag.upstream import Ollama
+    seen = []
+
+    def handler(request):
+        seen.append(json.loads(request.content))
+        return httpx.Response(200, json={"model": "m", "message": {"content": "ok"}})
+
+    llm = Ollama("http://x", "m", num_gpu=40, keep_loaded=True, transport=httpx.MockTransport(handler))
+    llm.load()
+    llm.chat("s", "u")
+    llm.unload()
+    Ollama("http://x", "m", transport=httpx.MockTransport(handler)).chat("s", "u")
+    assert [b.get("keep_alive") for b in seen] == [-1, -1, 0, None]
+    assert seen[0]["options"] == seen[1]["options"] and seen[0]["messages"] == seen[2]["messages"] == []
+
+
+def test_query_app_loads_the_llm_at_startup_and_unloads_it_at_shutdown(monkeypatch):
+    import threading
+
+    import httpx
+    from fastapi.testclient import TestClient
+
+    from domain_rag import query_app
+    from domain_rag.config import Settings
+    loaded, events = threading.Event(), []
+
+    def load(self):
+        events.append("load")
+        loaded.set()
+        raise httpx.ConnectError("down")            # 載せられなくても起動する
+    monkeypatch.setattr(query_app.Ollama, "load", load)
+    monkeypatch.setattr(query_app.Ollama, "unload", lambda self: events.append("unload"))
+    with TestClient(query_app.create_app(Settings(llm_keep_loaded=True, player_url=""))) as c:
+        assert loaded.wait(5) and c.get("/health").json()["status"] == "UP"
+    assert events == ["load", "unload"]
+    with TestClient(query_app.create_app(Settings(llm_keep_loaded=False, player_url=""))) as c:
+        assert c.get("/health").json() == {"status": "UP", "llm": "off"}
+    assert events == ["load", "unload"]
+
+
+@pytest.mark.parametrize("vision,num_gpu,keep", [("", 40, True), ("other-vision", None, False)])
+def test_screenshot_reader_shares_the_llm_settings_only_for_the_same_model(monkeypatch, vision, num_gpu, keep):
+    """同じモデルなら設定をそろえる — num_gpu が違うだけで、Ollama はリクエストのたびにモデルを載せ直す。"""
+    from fastapi.testclient import TestClient
+
+    from domain_rag import review_app
+    from domain_rag.config import Settings
+    made = []
+
+    class Spy(review_app.Ollama):
+        def __init__(self, url, model, **kw):
+            made.append((model, kw.get("num_gpu"), kw.get("keep_loaded")))
+            super().__init__(url, model, **kw)
+    monkeypatch.setattr(review_app, "Ollama", Spy)
+    monkeypatch.setattr(review_app.db, "migrate", lambda *a: [])
+    with TestClient(review_app.create_app(Settings(llm_model="m", llm_num_gpu=40, vision_model=vision, llm_keep_loaded=True))):
+        pass
+    assert made == [(vision or "m", num_gpu, keep), ("m", 40, True)]

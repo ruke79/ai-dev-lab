@@ -47,8 +47,10 @@ def main(out: str, golden: str) -> None:
         while (begin := time.monotonic() - t0) < DURATION:
             status, body = call("/api/rag/search" if kind == "search" else "/api/rag/ask", questions[i % len(questions)])
             rec = {"kind": kind, "t": round(begin, 3), "ms": int((time.monotonic() - t0 - begin) * 1000), "status": status}
+            d = body.get("degraded") or []
+            if d and kind == "search":
+                rec["degraded"] = d             # 埋め込み · リランクを飛ばした検索 — 速くても、いつもの検索ではない
             if kind == "ask" and status == "ok":
-                d = body.get("degraded") or []
                 rec["llm"] = "busy" if "llm_busy" in d else "degraded" if "llm" in d else "answered"
             with lock:
                 records.append(rec)
@@ -73,7 +75,7 @@ def main(out: str, golden: str) -> None:
     def part(kind: str, since: float = 0.0) -> dict:
         rs = [r for r in done if r["kind"] == kind and r["t"] >= since]
         ok = [r["ms"] for r in rs if r["status"] == "ok"]
-        return {"sent": len(rs), "ok": len(ok), "p50_ms": pct(ok, 0.5), "p95_ms": pct(ok, 0.95), "max_ms": max(ok, default=None)}
+        return {"sent": len(rs), "ok": len(ok), "degraded": sum(1 for r in rs if r.get("degraded")), "p50_ms": pct(ok, 0.5), "p95_ms": pct(ok, 0.95), "max_ms": max(ok, default=None)}
 
     ends = sorted(r["t"] + r["ms"] / 1000 for r in done if r["kind"] == "search" and r["status"] == "ok")
     gaps = [b - a for a, b in zip([0.0, *ends], [*ends, DURATION])]
@@ -81,6 +83,7 @@ def main(out: str, golden: str) -> None:
     summary = {"search": part("search"), "search_after_asks_start": part("search", ASK_START) if ASK_CLIENTS else None,
                "search_longest_silence_s": round(max(gaps), 2), "ask": part("ask") | {
                    "answered": sum(1 for r in asks if r.get("llm") == "answered"), "degraded": sum(1 for r in asks if r.get("llm") == "degraded"),
+                   "answered_p50_ms": pct([r["ms"] for r in asks if r.get("llm") == "answered"], 0.5),
                    "busy": sum(1 for r in asks if r.get("llm") == "busy"),
                    "errors": sum(1 for r in asks if r["status"] != "ok")},
                "requests_still_waiting_at_end": stuck}

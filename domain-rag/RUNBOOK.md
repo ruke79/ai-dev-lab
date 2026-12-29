@@ -176,7 +176,7 @@ curl -s -X POST localhost:8102/api/rag/ask -H 'Content-Type: application/json' -
 | 症状 | 意味 | 確認 | 措置 |
 |---|---|---|---|
 | 回答の `degraded: [embedding, rerank]` | model-serving に到達できない | `curl localhost:8000/health` | model-serving を再起動。30 秒後に試行呼び出し 3 回が成功すれば自動的に復帰 |
-| `degraded: [llm_busy]` | 回答の同時リクエストが `DR_LLM_MAX_CONCURRENT`(既定 4)を超えた。LLM は動いている | `/api/rag/ask` の同時数、LLM の応答時間 | 一時的なら対応不要(検索結果は返っている)。続くなら LLM が遅い — 下の行と同じ確認をする。上限を上げる場合もスレッド数(40)より十分小さくする |
+| `degraded: [llm_busy]` | 回答の同時リクエストが `DR_LLM_MAX_CONCURRENT`(既定 2)を超えた。LLM は動いている | `/api/rag/ask` の同時数、LLM の応答時間 | 一時的なら対応不要(検索結果は返っている)。続くなら LLM が遅い — 下の行と同じ確認をする。上限を上げる場合もスレッド数(40)より十分小さくする |
 | `degraded: [llm]` · 審査の `LLM_UNAVAILABLE` | Ollama に到達できない、または遅い | `curl localhost:11434/api/tags` | Ollama を再起動 · モデルのロードを確認。`DR_LLM_TIMEOUT_S` |
 | 同上で、クエリのログに `404 Not Found ... /api/chat` | 指定したモデルが Ollama にない | `curl localhost:11434/api/tags` の一覧 | `DR_LLM_MODEL` を一覧にある名前にして 8102 · 8104 を再起動、または `ollama pull` |
 | 審査の `SCREENSHOT_UNREAD`、画面に「モデルが画像に対応していません」 | 読み取るモデルが画像を扱えない | `curl -s localhost:11434/api/show -d '{"model":"<モデル名>"}'` の `capabilities` に `vision` があるか | `DR_VISION_MODEL` に画像を扱えるモデルを指定して 8104 を再起動。その間も文章だけの提案は出る |
@@ -197,6 +197,7 @@ curl -s -X POST localhost:8102/api/rag/ask -H 'Content-Type: application/json' -
 
 サーキットブレーカー: 直近 20 回のうち 10 回以上を観測し、その半分以上が失敗すると 30 秒間呼び出しません。そのあと試行呼び出し 3 回がすべて成功すれば閉じます。
 再起動するとブレーカーの状態は初期化されます。
+埋め込みとリランクのブレーカーは別です — リランクだけが失敗しても(GPU メモリ不足など)、ベクトル検索は続きます(`degraded: [rerank]`)。
 
 ## 6. 決済 — pending の整理
 
@@ -462,7 +463,8 @@ uvicorn app.main:app --port 8000
 | `MS_RERANK_DEVICE` | `auto`(デフォルト、あれば GPU) · `cpu` · `cuda`。`cpu` は検索 1 回が約 19 秒かかる(12 コアで測定) — メモリが足りないときは先に下の 2 つを使う |
 | `MS_RERANK_MAX_LENGTH` | リランクに渡す長さの上限(トークン、デフォルト 512)。長いチャンクは後ろが切られる。256 に縮めると、本文が後ろにあるチャンクが上位から外れ、110 問のうち 2 問で回答を拒否した(ドキュメント単位の指標には出ない)。VRAM を空けるなら `MS_RERANK_DTYPE=fp16` を使う |
 | `MS_EMBED_DEVICE` | `auto`(デフォルト、Ollama に任せる) · `cpu`(Ollama に `num_gpu=0` を渡す)。LLM と bge-m3 が VRAM に一緒に載らないときは `cpu` — 質問 1 件の埋め込みは CPU でも約 0.02 秒の差 |
-| `DR_LLM_NUM_GPU` | 未設定がデフォルト。LLM を GPU に載せる層の数。未設定なら Ollama が空き VRAM で決め、回答の文面と速さが読み込みごとに変わりうる。測定を比べるときは固定する |
+| `DR_LLM_KEEP_LOADED` | `1` がデフォルト。クエリサービスの起動時に LLM を載せ、下ろされないようにし、終了時に下ろす。GPU メモリ(`gemma4:12b` で約 7 GiB)を使い続けるので、GPU をほかの用途に使うときはサービスを止める。強制終了(`kill -9`)では下りない — `ollama ps` で確かめ、`ollama stop <モデル>` で下ろす。`0` にすると、LLM が下りたあとの最初の回答のたびに検索も約 7 秒止まりうる。載ったかは `/health` の `llm`(`loading` · `loaded` · `failed`)で見る |
+| `DR_LLM_NUM_GPU` | 未設定がデフォルト。LLM を GPU に載せる層の数。未設定なら Ollama が空き VRAM で決め、回答の文面と速さが読み込みごとに変わりうる。測定を比べるときは固定する。**リランカーなどと GPU を分け合うなら、運用でも固定して余裕を残す** — 未設定だと Ollama が空きいっぱいまで載せ、あとからリランカーのメモリが増えたときに LLM が `CUDA error: out of memory` で落ち、載せ直すあいだ検索も約 10 秒止まった(2026-12-30、12GB の GPU、47/49 層) |
 
 **4. 切り替わったことを確認する**
 

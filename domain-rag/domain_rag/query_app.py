@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import logging
 import re
+import threading
 from contextlib import asynccontextmanager
 from dataclasses import asdict
 from pathlib import Path
@@ -53,21 +54,39 @@ class AskRequest(BaseModel):
 
 def create_app(settings: Settings | None = None, *, retriever: Retriever | None = None, answerer: Answerer | None = None) -> FastAPI:
     s = settings or Settings()
-    state: dict = {"retriever": retriever, "answerer": answerer}
+    state: dict = {"retriever": retriever, "answerer": answerer, "llm": "off"}
+
+    def preload(llm: Ollama) -> None:
+        # 起動は待たせない — LLM がなくても検索は使えるべきなので、載せられなくても警告だけにする。
+        try:
+            llm.load()
+            state["llm"] = "loaded"
+        except Exception as e:  # noqa: BLE001
+            state["llm"] = "failed"
+            logging.getLogger(__name__).warning("LLM を載せられない — 最初の回答のときに読み込む: %r", e)
 
     @asynccontextmanager
     async def lifespan(_: FastAPI):
-        pool = None
+        pool = keep = None
         if state["retriever"] is None:
             pool = db.pool(s.db_url, read_only=True)
             ms = ModelServing(s.model_serving_url)
-            state["retriever"] = Retriever(s, pool, ms, CircuitBreaker("model-serving"))
-            llm = Ollama(s.ollama_url, s.llm_model, num_ctx=s.llm_num_ctx, timeout_s=s.llm_timeout_s, num_gpu=s.llm_num_gpu)
+            state["retriever"] = Retriever(s, pool, ms, CircuitBreaker("embedding"), CircuitBreaker("rerank"))
+            llm = Ollama(s.ollama_url, s.llm_model, num_ctx=s.llm_num_ctx, timeout_s=s.llm_timeout_s, num_gpu=s.llm_num_gpu,
+                         keep_loaded=s.llm_keep_loaded)
             llm_breaker = CircuitBreaker("ollama", max_concurrent=s.llm_max_concurrent)
             structured = {"router": Router(llm, llm_breaker), "player": PlayerData(s.player_url),
                           "player_breaker": CircuitBreaker("player")} if s.player_url else {}
             state["answerer"] = Answerer(s, state["retriever"], llm, llm_breaker, **structured)
+            if s.llm_keep_loaded:
+                keep, state["llm"] = llm, "loading"
+                threading.Thread(target=preload, args=(llm,), daemon=True).start()
         yield
+        if keep is not None:
+            try:
+                keep.unload()
+            except Exception as e:  # noqa: BLE001
+                logging.getLogger(__name__).warning("LLM を下ろせない — GPU メモリが残っているかもしれない(ollama ps): %r", e)
         if pool is not None:
             pool.close()
 
@@ -106,7 +125,7 @@ def create_app(settings: Settings | None = None, *, retriever: Retriever | None 
 
     @app.get("/health")
     def health():
-        return {"status": "UP"}
+        return {"status": "UP", "llm": state["llm"]}
 
     @app.get("/")
     def index():
