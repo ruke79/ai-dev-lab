@@ -27,7 +27,7 @@ from .upstream import CircuitBreaker, ModelServing, Ollama, PlayerData
 audit = audit_logger("audit.rag")
 STATIC = Path(__file__).parent / "static"
 SOURCE_NAME = re.compile(r"[^:,\s]{1,100}")
-UNAVAILABLE = {"ja": "現在、検索できません。しばらくしてから再度お試しください。", "ko": "지금은 검색할 수 없습니다. 잠시 뒤 다시 시도해 주세요."}
+UNAVAILABLE = "現在、検索できません。しばらくしてから再度お試しください。"
 
 
 class AskRequest(BaseModel):
@@ -62,7 +62,7 @@ def create_app(settings: Settings | None = None, *, retriever: Retriever | None 
             pool = db.pool(s.db_url, read_only=True)
             ms = ModelServing(s.model_serving_url)
             state["retriever"] = Retriever(s, pool, ms, CircuitBreaker("model-serving"))
-            llm = Ollama(s.ollama_url, s.llm_model, num_ctx=s.llm_num_ctx, timeout_s=s.llm_timeout_s)
+            llm = Ollama(s.ollama_url, s.llm_model, num_ctx=s.llm_num_ctx, timeout_s=s.llm_timeout_s, num_gpu=s.llm_num_gpu)
             llm_breaker = CircuitBreaker("ollama")
             structured = {"router": Router(llm, llm_breaker), "player": PlayerData(s.player_url),
                           "player_breaker": CircuitBreaker("player")} if s.player_url else {}
@@ -79,8 +79,7 @@ def create_app(settings: Settings | None = None, *, retriever: Retriever | None 
 
     @app.exception_handler(SearchUnavailable)
     async def unavailable(request, _):
-        lang = "ko" if (request.headers.get("accept-language") or "").lower().startswith("ko") else "ja"
-        return JSONResponse({"message": UNAVAILABLE[lang]}, status_code=503)
+        return JSONResponse({"message": UNAVAILABLE}, status_code=503)
 
     # def(同期)ハンドラー — DB · HTTP 呼び出しはブロッキングなので、FastAPI のスレッドプールで動く。
     @app.post("/api/rag/search")
