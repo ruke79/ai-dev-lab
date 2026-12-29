@@ -24,3 +24,11 @@ query = "SELECT doc_key, title, body FROM player.rag_report_docs"
 allowed_roles = ["CS"]
 # 通報者と CS 担当者が書いた文章なので、プレイヤー名も隠す。一覧を読めなければ、このソースはインデックスに入れない。
 mask_names_query = "SELECT name FROM player.rag_mask_names"
+# 名前を隠すのは人が書いた節だけ — 「判定」のような名前のプレイヤーがいても、ビューが作るタイトルと項目名を壊さない。見出しは rag_report_docs と同じ文字列。
+mask_names_sections = ["## 通報内容", "## 判定の根拠"]
+# 業務の言葉と同じ名前は隠さない(隠すと、すべての判定事例からその言葉が消える)。該当するプレイヤーがいれば、件数をログに出す。
+mask_names_except = [
+  "通報", "判定", "措置", "却下", "警告", "停止", "利用停止", "審査", "根拠", "証拠", "記録", "確認", "事例", "初回", "再犯",
+  "不正", "不正行為", "不正ツール", "チート", "妨害", "暴言", "迷惑行為", "嫌がらせ", "詐欺", "プレイヤー", "ゲーム", "対戦", "チャット",
+  "report", "warning", "ban", "suspension", "cheat", "cheating", "cheater", "harassment", "abuse", "spam", "fraud", "chat", "game", "player",
+]

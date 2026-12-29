@@ -5,14 +5,18 @@ DR_TEST_DB_URL が指すデータベースの drag · player スキーマを削�
 """
 from __future__ import annotations
 
+import io
 import os
+from pathlib import Path
 
+import httpx
 import pytest
+from PIL import Image
 from fastapi.testclient import TestClient
 
 from domain_rag import db
 from domain_rag.answer import Answerer
-from domain_rag.config import Settings, Source
+from domain_rag.config import Settings, Source, load_sources
 from domain_rag.ingest import Ingestor, ModelServingDown
 from domain_rag.ingest_app import create_app as ingest_app
 from domain_rag.query_app import create_app as query_app
@@ -34,6 +38,9 @@ QUERIES = {
     "gns-store": "SELECT doc_key, title, body FROM player.rag_store_docs",
     "gns-reports": "SELECT doc_key, title, body FROM player.rag_report_docs",
 }
+
+# 判定事例は配布している設定のまま使う — 見出しの文字列がビューとずれたら、下のテストが落ちる。
+REPORTS = next(s for s in load_sources(str(Path(db.__file__).with_name("sources.toml"))) if s.name == "gns-reports")
 
 
 @pytest.fixture()
@@ -57,8 +64,7 @@ def env(tmp_path):
     s = Settings(db_url=URL, embed_dim=DIM, vector_candidates=10, keyword_candidates=10, rerank_candidates=10)
     sources = [Source("domain-analysis", root=str(docs)), Source("gns-titles", query=QUERIES["gns-titles"]),
                Source("gns-store", query=QUERIES["gns-store"]),
-               Source("gns-reports", query=QUERIES["gns-reports"], allowed_roles=("CS",),
-                      mask_names_query="SELECT name FROM player.rag_mask_names")]
+               REPORTS]
     ms, llm, clock = FakeModelServing(), FakeOllama(), Clock()
     ms_breaker, llm_breaker = CircuitBreaker("ms", clock=clock), CircuitBreaker("llm", clock=clock)
     retriever = Retriever(s, pool, ms, ms_breaker)
@@ -949,6 +955,26 @@ def test_ingest_api_says_why_when_model_serving_is_down(env):
     assert client.post("/api/admin/ingest").status_code == 200
 
 
+def test_narrowed_roles_apply_even_when_ingest_cannot_run(env):
+    """設定でソースを絞ったら、model-serving が落ちていても、ソースを読めなくても、閲覧はすぐ絞られる。"""
+    env.ingestor.run()
+    def roles(source):
+        with env.pool.connection() as c:
+            got = {tuple(r[0]) for r in c.execute("SELECT allowed_roles FROM drag.document WHERE source = %s", (source,)).fetchall()}
+            c.rollback()
+        return got
+    assert roles("gns-store") == {()}
+    narrowed = [Source("gns-titles", query=QUERIES["gns-titles"], allowed_roles=("ADMIN",)),
+                Source("gns-store", query="SELECT no_such_column", allowed_roles=("CS",))]
+    env.ms.down = True
+    with pytest.raises(ModelServingDown):
+        Ingestor(env.s, env.pool, env.ms, narrowed).run("gns-titles")
+    assert roles("gns-titles") == {("ADMIN",)} and roles("gns-store") == {()}               # 選んだソースだけ
+    env.ms.down = False
+    assert by_source(Ingestor(env.s, env.pool, env.ms, narrowed).run())["gns-store"]["failed"]
+    assert roles("gns-store") == {("CS",)}
+
+
 def _index_text(env):
     with env.pool.connection() as c:
         rows = c.execute("SELECT d.title || c.heading || c.content FROM drag.chunk c JOIN drag.document d ON d.id = c.document_id").fetchall()
@@ -973,6 +999,25 @@ def test_personal_data_is_masked_before_embedding(env):
         assert not [x for x in ("ample_", "1234-5678", "example.com") if x in text]
     again = by_source(env.ingestor.run())
     assert all(r["indexed"] == 0 for r in again.values()) and again["gns-reports"]["masked"] == first["gns-reports"]["masked"]
+
+
+def test_names_that_are_ordinary_words_do_not_break_precedents(env, caplog):
+    """「判定」「cheating」のような名前のプレイヤーがいても、判定事例の項目名 · タイトル · 根拠は読めるまま。"""
+    env.ingestor.run()
+    before = _index_text(env)
+    with env.pool.connection() as c:
+        c.execute("INSERT INTO player.players (id, username, region, status) VALUES (96, 'actioned_x', 'JP', 'active'),"
+                  " (97, '措置', 'JP', 'active'), (98, '判定', 'JP', 'active'), (99, 'Cheating', 'JP', 'active'), (95, '対象タイトル', 'JP', 'active')")
+        c.commit()
+    out = by_source(env.ingestor.run())["gns-reports"]
+    assert out["indexed"] == 0 and out["failed"] == [] and _index_text(env) == before
+    assert "同じ名前 3 件" in caplog.text and "Cheating" not in caplog.text                # 件数だけを知らせる
+    # 人が書いた文章の中の名前は、見出しの形で書かれていても隠す。
+    with env.pool.connection() as c:
+        c.execute("UPDATE player.reports SET detail = E'## actioned_x\\n\\nactioned_x が妨害した' WHERE id = 1")
+        c.commit()
+    assert by_source(env.ingestor.run())["gns-reports"]["masked"] == {"player": 2}
+    assert "actioned_x" not in _index_text(env)
 
 
 def test_unmasked_index_is_replaced_and_new_names_are_picked_up(env):
@@ -1004,8 +1049,14 @@ def test_source_is_not_indexed_when_names_cannot_be_read(env):
 
 
 # ------------------------------------------------------------------ 通報のスクリーンショット
-PNG = b"\x89PNG\r\n\x1a\n" + b"fake image bytes"          # 中身は見ない(読むのはテスト用のモデル) — 先頭のバイト列だけが本物
-JPEG = b"\xff\xd8\xff\xe0" + b"another image"
+def _image(kind, size=(8, 8)):
+    out = io.BytesIO()
+    Image.new("RGB", size, "navy").save(out, kind)
+    return out.getvalue()
+
+
+PNG, JPEG = _image("PNG"), _image("JPEG")
+BROKEN = b"\x89PNG\r\n\x1a\n" + b"fake image bytes"       # 先頭のバイト列だけが本物
 P1 = {"User-Role": "PLAYER", "User-Id": "1"}                 # 通報 4 の通報者
 
 
@@ -1023,6 +1074,9 @@ def test_attachment_upload_rules(env):
     assert attach(env, b"<svg onload=alert(1)>", "image/png").status_code == 415
     assert attach(env, PNG, "image/jpeg").status_code == 415
     assert attach(env, b"GIF89a....", "image/gif").status_code == 415
+    assert attach(env, BROKEN).status_code == 415 and attach(env, PNG[:-30]).status_code == 415
+    assert attach(env, JPEG[:len(JPEG) // 2], "image/jpeg").status_code == 415
+    assert attach(env, _image("PNG", (5001, 5000))).status_code == 415       # ファイルは小さいが、展開すると大きい
     assert attach(env, PNG + b"x" * env.s.attachment_max_bytes, "image/png").status_code == 413
     # 通報した本人か担当者だけ。他人の通報は「存在しない」。
     assert attach(env, headers=P4).status_code == 404 and attach(env, report=999).status_code == 404
@@ -1128,6 +1182,39 @@ def test_review_survives_unreadable_screenshots(review):
     # 読み取りの設定がなければ、添付があることだけを伝える。
     env.reviewer._screenshots = None
     assert shots(suggest()) == [("unread", "DISABLED")] * 4
+
+
+def test_a_bad_image_does_not_stop_other_readings(review):
+    """1 件の通報の壊れた画像 · モデルが断った画像を、読み取りの障害として数えない。"""
+    env = review
+    assert attach(env).status_code == 201
+    def reason():
+        s = env.review.post("/api/review/reports/4/suggestion", headers=STAFF).json()
+        assert s["status"] == "PENDING"
+        return s["screenshots"][0].get("reason")
+
+    def refuse(status):
+        def chat_json(*_, **__):
+            r = httpx.Response(status, request=httpx.Request("POST", "http://ollama/api/chat"))
+            r.raise_for_status()
+        return chat_json
+    env.vision.chat_json = refuse(400)
+    assert [reason() for _ in range(12)] == ["UNREADABLE"] * 12 and env.vision_breaker.state == "closed"
+    env.vision.chat_json = refuse(500)                                        # 5xx は従来どおり障害
+    for _ in range(12):
+        assert reason() == "UNAVAILABLE"
+    assert env.vision_breaker.state == "open"
+    env.clock.now += 30
+    del env.vision.chat_json
+
+    # 受付で検査する前に保存されていた壊れた画像は、モデルに送らない。
+    import hashlib
+    with env.pool.connection() as c:
+        c.execute("UPDATE player.report_attachments SET content = %s, byte_size = %s, sha256 = %s",
+                  (BROKEN, len(BROKEN), hashlib.sha256(BROKEN).hexdigest()))
+        c.commit()
+    calls = getattr(env.vision, "vision_calls", 0)
+    assert reason() == "BROKEN" and getattr(env.vision, "vision_calls", 0) == calls
 
 
 def test_screenshot_alone_never_makes_a_suggestion(review):

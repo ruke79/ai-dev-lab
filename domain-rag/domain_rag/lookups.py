@@ -81,14 +81,23 @@ def allowed(roles) -> list[Lookup]:
     return [x for x in CATALOG.values() if set(x.roles) & set(roles)]
 
 
+def _unfiltered(lookup: Lookup, title: str, truncated: bool) -> str:
+    """登録のない名前で聞かれたときの見出し。「ない」と言い切ってよいのは、ジャンルの言葉で、全行を出しているときだけ —
+    書き間違い(星ふる王国)まで「持っていない」にすると、持っているものを否定してしまう。"""
+    text = f"\n- 絞り込み: なし(「{title}」というタイトル · 商品は登録されていないため、絞り込まずに表示。"
+    if "ジャンル" in lookup.columns:
+        text += f"「{title}」がジャンルを指す言葉なら、下の各行のジャンルで判断する。"
+        text += ("ただし下の行は一部だけなので、当てはまる行がなくても「ない」とは言い切らない。" if truncated
+                 else "どの行のジャンルにも当てはまらなければ、当たるものはない(持っていない)と答える。")
+    return text + (f"「{title}」がタイトルや商品の名前なら、書き間違いの可能性がある。「持っていない」とは答えず、"
+                   "よく似た名前の行があればその行を示し、なければその名前の登録が見つからないと答える)")
+
+
 def render(lookup: Lookup, username: str, title: str | None, result: dict) -> str:
     """照会結果 → 回答の資料。なければ、ないと書く — 空の結果も答えである(「持っていない」)。"""
     head = f"[業務データ: {lookup.label}]\n- 対象プレイヤー: {username}"
     if title:
-        head += (f"\n- 絞り込み: なし(「{title}」というタイトル · 商品は登録されていないため、すべてを表示。"
-                 f"ジャンルを指す言葉なら、下の各行のジャンルで判断する。どの行のジャンルにも当てはまらなければ、"
-                 f"このプレイヤーは「{title}」に当たるものを持っていない)" if result.get("titleIgnored")
-                 else f"\n- 絞り込み: {title}")
+        head += _unfiltered(lookup, title, bool(result.get("truncated"))) if result.get("titleIgnored") else f"\n- 絞り込み: {title}"
     if not result["found"]:
         return head + f"\n\nプレイヤー「{username}」は登録されていません。"
     if not result["rows"]:

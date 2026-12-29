@@ -28,7 +28,13 @@ ALL=(model ingest query player review)
 
 port_of() { case "$1" in model) echo 8000;; ingest) echo 8101;; query) echo 8102;; player) echo 8103;; review) echo 8104;; *) echo "不明なサービス: $1" >&2; exit 2;; esac; }
 listening() { (exec 3<>"/dev/tcp/127.0.0.1/$1") 2>/dev/null; }
-alive() { [ -f "$RUN/$1.pid" ] && kill -0 "$(cat "$RUN/$1.pid")" 2>/dev/null; }
+# pid ファイルは再起動のあとも残り、同じ番号を無関係なプロセスが使っていることがある — このサービスの uvicorn かどうかまで確かめる。
+alive() {
+  local pid port; port="$(port_of "$1")"
+  pid="$(cat "$RUN/$1.pid" 2>/dev/null)" || return 1
+  [[ $pid =~ ^[0-9]+$ ]] || return 1
+  [[ "$(tr '\0' ' ' 2>/dev/null < "/proc/$pid/cmdline")" == *uvicorn*" --port $port "* ]]
+} 2>/dev/null
 
 launch() {  # launch <名前> <作業ディレクトリ> <uvicorn> <アプリ> [VAR=値 ...]
   local name="$1" dir="$2" uv="$3" app="$4"; shift 4
@@ -65,8 +71,8 @@ stop_one() {
   local name="$1" port; port="$(port_of "$name")"
   if alive "$name"; then
     local pid; pid="$(cat "$RUN/$name.pid")"
-    kill "$pid"; for _ in $(seq 1 20); do kill -0 "$pid" 2>/dev/null || break; sleep 0.5; done
-    kill -0 "$pid" 2>/dev/null && kill -KILL "$pid"
+    kill "$pid"; for _ in $(seq 1 20); do alive "$name" || break; sleep 0.5; done
+    if alive "$name"; then kill -KILL "$pid"; fi
     echo "■ $name($port) 停止"
   elif listening "$port"; then
     echo "⚠️ $name($port) はこのスクリプトが起動したものではない — 止めない(止めるなら: pkill -f -- '--port $port')"

@@ -118,6 +118,20 @@ def test_screenshot_reading_is_validated_and_neutralised():
     assert "</" not in text and "＜/スクリーンショットの読み取り＞" in text             # 区切りを閉じられない · 長音はそのまま
 
 
+def test_screenshot_names_become_the_right_roles():
+    """名前が重なる 2 人でも、発言者が入れ替わらない。"""
+    from domain_rag import screenshot
+
+    def shown(line, reporter, reported):
+        return screenshot.for_prompt([{"kind": "chat", "summary": "s", "lines": [line]}], reporter, reported).split("- ")[1]
+    assert shown("taro2: 殺すぞ taro: やめて", "taro", "taro2") == "[対象プレイヤー]: 殺すぞ [通報者]: やめて"
+    assert shown("taro2: 殺すぞ taro: やめて", "taro2", "taro") == "[通報者]: 殺すぞ [対象プレイヤー]: やめて"
+    assert shown("太郎丸: 殺すぞ 太郎: やめて", "太郎", "太郎丸") == "[対象プレイヤー]: 殺すぞ [通報者]: やめて"
+    assert shown("ＴＡＲＯ: a rin: b string", "taro", "rin") == "[通報者]: a [対象プレイヤー]: b string"
+    assert shown("Taro: a taro: b TARO: c", "Taro", "taro") == "[通報者]: a [対象プレイヤー]: b [通報者か対象プレイヤー]: c"
+    assert shown("x: a", None, "x") == "x: a"
+
+
 def test_ollama_sends_num_gpu_only_when_set():
     """GPU に載せる層の数は、設定したときだけ送る — 送らなければ Ollama が空き VRAM で決め、回答が読み込みごとに変わりうる。"""
     import json

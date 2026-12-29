@@ -4,3 +4,4 @@ uvicorn[standard]>=0.30
 httpx>=0.27
 pydantic-settings>=2.4
 psycopg[binary,pool]>=3.2
+pillow>=11,<14                 # 添付画像を受け付ける前に、展開できるか確かめる

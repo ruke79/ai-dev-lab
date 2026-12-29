@@ -24,7 +24,7 @@ from . import db
 from .config import Settings, audit_logger, roles_from_header
 from .lookups import CATALOG, MAX_ROWS, RESOLUTIONS, ROLES, USERNAME
 from . import purchase
-from .screenshot import sniff
+from .screenshot import decodes, sniff
 from .terms import like_pattern
 from .upstream import PaymentGateway
 
@@ -210,6 +210,8 @@ def create_app(settings: Settings | None = None, *, pool=None, gateway=None) -> 
         # 中身が PNG · JPEG で、名乗った種類とも合っていること。
         if kind is None or kind != (request.headers.get("content-type") or "").split(";")[0].strip().lower():
             raise HTTPException(status_code=415, detail="image/png or image/jpeg only")
+        if not await run_in_threadpool(decodes, bytes(data), s.attachment_max_pixels):       # 先頭だけが本物の壊れた画像
+            raise HTTPException(status_code=415, detail="image is broken or has too many pixels")
         row, created = await run_in_threadpool(save_attachment, report_id, bytes(data), kind, staff, uid)
         if created:
             audit.info("attachment report=%d id=%d bytes=%d by=%s", report_id, row["id"], row["bytes"], ("staff:" if staff else "player:") + uid)

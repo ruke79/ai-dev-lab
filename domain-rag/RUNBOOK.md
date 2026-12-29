@@ -180,14 +180,14 @@ curl -s -X POST localhost:8102/api/rag/ask -H 'Content-Type: application/json' -
 | 同上で、クエリのログに `404 Not Found ... /api/chat` | 指定したモデルが Ollama にない | `curl localhost:11434/api/tags` の一覧 | `DR_LLM_MODEL` を一覧にある名前にして 8102 · 8104 を再起動、または `ollama pull` |
 | 審査の `SCREENSHOT_UNREAD`、画面に「モデルが画像に対応していません」 | 読み取るモデルが画像を扱えない | `curl -s localhost:11434/api/show -d '{"model":"<モデル名>"}'` の `capabilities` に `vision` があるか | `DR_VISION_MODEL` に画像を扱えるモデルを指定して 8104 を再起動。その間も文章だけの提案は出る |
 | 審査の `SCREENSHOT_UNREAD`、画面に「AIが利用できません」 | 読み取りの呼び出しに失敗、または時間切れ | 8104 のログ、Ollama | Ollama を確認。画像は遅いので `DR_LLM_TIMEOUT_S`。人は原本を見て審査を続ける |
-| 画像の添付が 415 · 413 · 409 | PNG · JPEG でない / 5 MB 超 / 5 枚超か判定済み | レスポンスの `detail` | 仕様どおり。上限は `DR_ATTACHMENT_MAX_BYTES` · `DR_ATTACHMENT_MAX_PER_REPORT` |
+| 画像の添付が 415 · 413 · 409 | PNG · JPEG でない、壊れている、2,500 万画素を超える / 5 MB 超 / 5 枚超か判定済み | レスポンスの `detail` | 仕様どおり。上限は `DR_ATTACHMENT_MAX_BYTES` · `DR_ATTACHMENT_MAX_PIXELS` · `DR_ATTACHMENT_MAX_PER_REPORT` |
 | `degraded: [lookup]` | player サービスの障害 | `curl localhost:8103/health` · player のログ | player を再起動。その間、回答はドキュメントだけで返される |
 | `degraded: [router]` | 照会を選ぶ LLM の呼び出しに失敗 | Ollama と同じ | 上と同じ |
 | クエリ 503 | インデックスを読めない(DB) | `pg_isready` · クエリのログ | DB を復旧。サービスの再起動は不要 |
 | 回答が「資料にない」ばかりになる | インデックスが空、またはロールがない | `index/stats`、リクエストの `User-Role` | インデックス作成を実行。通報事例は CS ロールだけが閲覧できる |
 | インデックス作成結果の `failed` にドキュメントがある | そのドキュメントの埋め込みに失敗 | インデックスのログ | 原因を解消してからインデックス作成を再実行 — 古いインデックスは残っている |
 | インデックス作成結果に `(読み取り失敗)` | フォルダーがない、またはビューの照会に失敗。`gns-reports` だけならマスク用の名前一覧がない | `DR_DOMAIN_ANALYSIS_DIR`、DB の権限、`player migrate` を実行したか | 直してから再実行。そのソースのインデックスは消えていない |
-| インデックス作成 503 | model-serving に接続できない | `curl localhost:8000/health` | model-serving を起動してから再実行。インデックスは変わっていない |
+| インデックス作成 503 | model-serving に接続できない | `curl localhost:8000/health` | model-serving を起動してから再実行。文書は変わっていない(閲覧ロールの設定だけは反映済み) |
 | インデックス作成 409 | すでに実行中 | — | 終わるのを待つ |
 | 購入が 202 のまま残る | ゲートウェイの応答を受け取れなかった | 6 節 | 6 節 |
 | 返金 503 | ゲートウェイに到達できない | ゲートウェイの状態 | 復旧後に再リクエスト。何も変更されていない |
@@ -307,7 +307,13 @@ curl -X POST localhost:8101/api/admin/ingest
 
 ### スクリーンショットの読み取りを入れた版に上げるとき
 
-`domain-rag/` で、テーブルを追加します(`player.report_attachments`):
+`domain-rag/` の仮想環境で、画像の検査に使う Pillow を入れます(入れないと 8103 · 8104 が起動しません):
+
+```bash
+pip install -r requirements.txt
+```
+
+テーブルを追加します(`player.report_attachments`):
 
 ```bash
 python3 -m domain_rag.player migrate

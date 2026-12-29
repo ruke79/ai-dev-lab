@@ -33,7 +33,7 @@ SEARCH_DEGRADED:'事例検索が一部機能で動いています',LLM_UNAVAILAB
 INSUFFICIENT:'AI: 事例からは判断できません',UNCITED:'提案に根拠の引用がありません',
 SCREENSHOT_READ:'提案はスクリーンショットのAI読み取りを材料にしています(原本を確認)',SCREENSHOT_UNREAD:'AIが読み取れなかったスクリーンショットがあります(原本を確認)',
 SCREENSHOT_SKIPPED:'AIが読み取っていないスクリーンショットがあります(枚数の上限)'};
-const UNREAD={UNSUPPORTED:'モデルが画像に対応していません',UNAVAILABLE:'AIが利用できません',INVALID:'AIの出力が不正でした',UNREADABLE:'AIには読み取れませんでした',MISSING:'画像が見つかりません',MISMATCH:'画像が一致しません',DISABLED:'読み取りは無効です'};
+const UNREAD={UNSUPPORTED:'モデルが画像に対応していません',UNAVAILABLE:'AIが利用できません',INVALID:'AIの出力が不正でした',UNREADABLE:'AIには読み取れませんでした',MISSING:'画像が見つかりません',MISMATCH:'画像が一致しません',BROKEN:'画像が壊れているか、大きすぎます',DISABLED:'読み取りは無効です'};
 async function api(path,opt={}){const r=await fetch(path,{...opt,headers:{'Content-Type':'application/json','User-Role':$('role').value,'User-Id':$('uid').value}});
  if(!r.ok)throw new Error(r.status);return r.json()}
 async function load(){

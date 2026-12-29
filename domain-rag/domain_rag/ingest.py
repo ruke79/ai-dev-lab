@@ -2,7 +2,7 @@
 
 - 1つのドキュメントの失敗はそのドキュメントだけを失敗として数え、以前のインデックスを保つ(次回の実行でやり直す)。
 - ルートがない、または照会に失敗した場合はそのソースをスキップする — 「すべて消えた」と解釈してインデックスを消すことはしない。
-- 閲覧ロールはインデックス作成の前に先に合わせる — 設定でソースを絞ったなら、埋め込みの成否にかかわらず今から絞られる。
+- 閲覧ロールは、model-serving の確認やソースの読み取りより先に合わせる — 設定でソースを絞ったなら、そのあと何が失敗しても今から絞られる。
 """
 from __future__ import annotations
 
@@ -25,7 +25,7 @@ log = logging.getLogger(__name__)
 
 
 class ModelServingDown(RuntimeError):
-    """model-serving に接続できない — 埋め込みを作れないので、何も始めない。"""
+    """model-serving に接続できない — 埋め込みを作れないので、取り込みを始めない(閲覧ロールだけは合わせてある)。"""
 
 
 class AlreadyRunning(RuntimeError):
@@ -68,6 +68,8 @@ class Ingestor:
             picked = [s for s in self._sources if only is None or s.name == only]
             if only is not None and not picked:
                 raise UnknownSource(only)
+            for s in picked:
+                self._apply_roles(s)
             # 先に model-serving を確かめる — 途中で気づいて 500 になるより、始める前に理由を返す。
             try:
                 self._ms.model()
@@ -76,6 +78,13 @@ class Ingestor:
             return [asdict(self._source(s)) for s in picked]
         finally:
             self._lock.release()
+
+    def _apply_roles(self, s: Source) -> None:
+        roles = list(s.allowed_roles)
+        with self._pool.connection() as conn:
+            conn.execute("UPDATE drag.document SET allowed_roles = %s WHERE source = %s AND allowed_roles IS DISTINCT FROM %s",
+                         (roles, s.name, roles))
+            conn.commit()
 
     def _select(self, query: str, limit: int | None = None) -> tuple[list[tuple], list[str]]:
         with self._pool.connection() as conn:
@@ -90,9 +99,12 @@ class Ingestor:
     def _masker(self, s: Source) -> pii.Masker | None:
         if not s.mask:
             return None
-        masker = pii.Masker(r[0] for r in self._select(s.mask_names_query)[0]) if s.mask_names_query else pii.Masker()
+        names = [r[0] for r in self._select(s.mask_names_query)[0]] if s.mask_names_query else []
+        masker = pii.Masker(names, keep=s.mask_names_except, sections=s.mask_names_sections)
         if masker.too_short:
             log.warning("ソース %s: 1 文字の名前 %d 件は隠せない", s.name, masker.too_short)
+        if masker.kept:             # 名前そのものはログに残さない
+            log.warning("ソース %s: 業務の言葉と同じ名前 %d 件は隠さない(mask_names_except)", s.name, masker.kept)
         return masker
 
     # ---- ソースの読み取り: (key, テキストを返す関数)
@@ -133,10 +145,8 @@ class Ingestor:
         rep = SourceReport(s.name, where, documents=len(items))
         roles = list(s.allowed_roles)
         with self._pool.connection() as conn:
-            conn.execute("UPDATE drag.document SET allowed_roles = %s WHERE source = %s AND allowed_roles IS DISTINCT FROM %s",
-                         (roles, s.name, roles))
             indexed = dict(conn.execute("SELECT path, content_hash FROM drag.document WHERE source = %s", (s.name,)).fetchall())
-            conn.commit()
+            conn.rollback()
         # モデル名を先に取得する — 取得できなければ埋め込みもできないので、ソース全体を止める(例外は上に伝わる)。
         model = self._ms.model()
         sig = chunker.signature(self._s.chunk_max_chars)

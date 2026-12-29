@@ -43,6 +43,16 @@ def test_player_names_match_whole_words_and_ignore_case_and_width():
     assert found == {"player": 4} and m.too_short == 1
 
 
+def test_names_are_masked_only_in_the_free_text_sections():
+    m = Masker(["判定", "taro", "Cheating"], keep=["ｃｈｅａｔｉｎｇ"], sections=["## 通報内容", "## 判定の根拠"])
+    doc = "# 通報事例 #1 — cheating\n\n- 判定: 措置あり\n- 連絡: a@example.com\n\n## 通報内容\n\ntaro の cheating\n## 判定の根拠 taro\n\n## 判定の根拠\n\ntaro と判定"
+    text, found = m.mask(doc)
+    assert text == ("# 通報事例 #1 — cheating\n\n- 判定: 措置あり\n- 連絡: [メールアドレス]\n\n## 通報内容\n\n[プレイヤー名] の cheating\n"
+                    "## [プレイヤー名]の根拠 [プレイヤー名]\n\n## 判定の根拠\n\n[プレイヤー名] と[プレイヤー名]")
+    assert found == {"email": 1, "player": 5} and m.kept == 1
+    assert m.mask("見出しがない文章の taro")[0] == "見出しがない文章の [プレイヤー名]"          # 隠し漏らさない側に倒す
+
+
 def test_overlapping_finds_leave_no_fragment():
     text, found = Masker(["taro", "example.com/abc"]).mask("taro@example.com/abc へ")          # 重なりは 1 つのタグになる
     assert text == "[メールアドレス] へ" and found == {"email": 1}
@@ -58,3 +68,8 @@ def test_source_settings_fail_loudly(tmp_path):
         load_sources(str(f))
     with pytest.raises(ValueError):
         Source("a", query="SELECT 1", mask=False, mask_names_query="SELECT 1")
+    for bad in ('mask_names_except = ["a"]\n', 'mask_names_query = "SELECT 1"\nmask_names_sections = "## a"\n',
+                'mask_names_query = "SELECT 1"\nmask_names_except = [""]\n'):
+        f.write_text(head + bad, encoding="utf-8")
+        with pytest.raises(ValueError, match="mask_names_"):
+            load_sources(str(f))

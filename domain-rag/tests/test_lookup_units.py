@@ -64,6 +64,19 @@ def test_render_says_when_the_title_was_not_used():
     assert "絞り込み: なし(「レースゲーム」" in text
 
 
+def test_render_does_not_deny_ownership_when_it_cannot_know():
+    """「ない」と言い切ってよいのは、ジャンルの列があり、全行を出しているときだけ。"""
+    row = ["通常版", "星降る王国", "アクションRPG", "purchase", "2026-03-12T10:00+09:00", None, "completed"]
+    deny = "当たるものはない(持っていない)と答える"
+    typo = lookups.render(lookups.CATALOG["entitlements"], "p_1", "星ふる王国", {"found": True, "titleIgnored": True, "rows": [row]})
+    assert "書き間違い" in typo and "「持っていない」とは答えず" in typo and deny in typo           # ジャンルの言葉のときだけの指示
+    part = lookups.render(lookups.CATALOG["entitlements"], "p_1", "RPG", {"found": True, "titleIgnored": True, "truncated": True, "rows": [row]})
+    assert deny not in part and "言い切らない" in part
+    plan = lookups.render(lookups.CATALOG["subscriptions"], "p_1", "プレミアム", {"found": True, "titleIgnored": True, "rows": [
+        ["ネットワーク会員プラン(1か月)", "active", "2026-03-01", None, True]]})
+    assert deny not in plan and "ジャンル" not in plan and "書き間違い" in plan
+
+
 def test_render_says_when_there_is_nothing():
     spec = lookups.CATALOG["entitlements"]
     assert "登録されていません" in lookups.render(spec, "ghost_1", None, {"found": False, "rows": []})

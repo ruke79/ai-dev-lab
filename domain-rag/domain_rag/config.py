@@ -38,6 +38,7 @@ class Settings(BaseSettings):
     # 通報のスクリーンショットを読むモデル(画像を扱えるもの)。空なら DR_LLM_MODEL — 画像を扱えないモデルなら読み取りをしない。
     vision_model: str = ""
     review_max_screenshots: int = 3            # 1 件の通報で読み取る枚数(0 で読み取りをしない)。残りは人が見る
+    attachment_max_pixels: int = 25_000_000     # 展開したときの画素数の上限(小さなファイルが巨大な画像に展開されるのを防ぐ)
     attachment_max_bytes: int = 5_000_000
     attachment_max_per_report: int = 5
 
@@ -78,6 +79,7 @@ class Source:
     """インデックス対象のソース1つ — ファイル(root)か DB のビュー(query)のどちらか。
 
     mask: 連絡先 · 番号を隠してからインデックスに入れる(デフォルト)。mask_names_query: 隠す名前の一覧(1 列目)を返す SQL。
+    mask_names_sections: 名前を隠す節の見出し行(最初の見出しより後ろだけで隠す)。mask_names_except: 業務の言葉と同じなので隠さない名前。
     allowed_roles が空なら全ユーザー。誤ったロール名は起動を止める — 黙って捨てると「制限した」と思っていたソースが開いてしまう。
     """
     name: str
@@ -87,6 +89,8 @@ class Source:
     allowed_roles: tuple[str, ...] = field(default=())
     mask: bool = True
     mask_names_query: str | None = None
+    mask_names_sections: tuple[str, ...] = ()
+    mask_names_except: tuple[str, ...] = ()
 
     def __post_init__(self):
         if not self.name or ":" in self.name or "," in self.name:
@@ -97,9 +101,16 @@ class Source:
             raise ValueError(f"ソース {self.name}: mask は true か false")
         if self.mask_names_query and not self.mask:
             raise ValueError(f"ソース {self.name}: mask_names_query を使うなら mask を false にできない")
+        for key in ("mask_names_sections", "mask_names_except"):
+            value = getattr(self, key)
+            if not isinstance(value, tuple) or not all(isinstance(x, str) and x.strip() for x in value):
+                raise ValueError(f"ソース {self.name}: {key} は空でない文字列の配列")
+            if value and not self.mask_names_query:
+                raise ValueError(f"ソース {self.name}: {key} は mask_names_query と一緒に使う")
 
 
-SOURCE_KEYS = {"name", "root", "include", "query", "allowed_roles", "mask", "mask_names_query"}
+SOURCE_KEYS = {"name", "root", "include", "query", "allowed_roles", "mask", "mask_names_query",
+               "mask_names_sections", "mask_names_except"}
 
 
 def load_sources(path: str) -> list[Source]:
@@ -120,7 +131,9 @@ def load_sources(path: str) -> list[Source]:
         root = raw.get("root")
         out.append(Source(name=raw["name"], root=os.path.expandvars(root) if root else None,
                           include=tuple(raw.get("include", ["*.md"])), query=raw.get("query"), allowed_roles=tuple(roles),
-                          mask=raw.get("mask", True), mask_names_query=raw.get("mask_names_query")))
+                          mask=raw.get("mask", True), mask_names_query=raw.get("mask_names_query"),
+                          **{k: tuple(raw[k]) if isinstance(raw[k], list) else raw[k]
+                             for k in ("mask_names_sections", "mask_names_except") if k in raw}))
     names = [s.name for s in out]
     if len(set(names)) != len(names):
         raise ValueError("ソース名が重複している")

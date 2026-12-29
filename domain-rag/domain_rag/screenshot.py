@@ -9,10 +9,14 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import io
 import json
 import logging
 import re
+import warnings
 
+import httpx
+from PIL import Image
 from psycopg.types.json import Jsonb
 from psycopg_pool import ConnectionPool
 
@@ -41,12 +45,51 @@ SCHEMA = {"type": "object", "required": ["kind", "summary", "lines"], "propertie
     "summary": {"type": "string"},
     "lines": {"type": "array", "items": {"type": "string"}, "maxItems": 30}}}
 
+# モデルが画像を断ったときの読み取り(控えには残さない)。
+REFUSED = json.dumps({"kind": "unreadable", "summary": "", "lines": []})
+
 _MAGIC = ((b"\x89PNG\r\n\x1a\n", "image/png"), (b"\xff\xd8\xff", "image/jpeg"))
 
 
 def sniff(data: bytes) -> str | None:
     """先頭のバイト列から種類を決める — 送る側が名乗った Content-Type は信じない。"""
     return next((kind for magic, kind in _MAGIC if data.startswith(magic)), None)
+
+
+def decodes(data: bytes, max_pixels: int) -> bool:
+    """最後まで展開できる PNG · JPEG か。先頭だけが本物の壊れた画像や、展開すると巨大になる画像を断る。"""
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            with Image.open(io.BytesIO(data), formats=("PNG", "JPEG")) as image:
+                if image.width * image.height > max_pixels:      # 展開する前に、書かれた大きさで断る
+                    return False
+                image.load()
+        return True
+    except Exception:  # noqa: BLE001 — 壊れ方によって例外の種類が違う
+        return False
+
+
+def _with_roles(text: str, reporter: str | None, reported: str | None) -> str:
+    """当事者の名前 → 役割。1 回の走査で長い名前から当てる — taro が taro2 の一部を置き換えて、発言者が入れ替わらないように。"""
+    names = [(pii.fold(n.strip()), role) for n, role in ((reporter, "[通報者]"), (reported, "[対象プレイヤー]")) if n and len(n.strip()) >= 2]
+    if not names:
+        return text
+
+    def role_of(found: str) -> str:
+        for same in (lambda n: n == found, lambda n: n.lower() == found.lower()):
+            roles = [role for n, role in names if same(n)]
+            if len(roles) == 1:
+                return roles[0]
+        return "[通報者か対象プレイヤー]"         # 大文字 · 小文字だけが違う 2 人 — どちらかを決めつけない
+
+    pattern = "|".join(pii.name_pattern(n) for n, _ in sorted(names, key=lambda x: len(x[0]), reverse=True))
+    # 全角 · 半角をそろえた文章で探し、同じ位置を元の文章で置き換える(そろえても 1 文字は 1 文字のまま)。
+    out, at = [], 0
+    for m in re.finditer(pattern, pii.fold(text), re.IGNORECASE):
+        out += [text[at:m.start()], role_of(m.group())]
+        at = m.end()
+    return "".join(out) + text[at:]
 
 
 def parse(raw: str) -> dict | None:
@@ -73,13 +116,7 @@ def for_prompt(readings: list[dict], reporter: str | None, reported: str | None)
     blocks = []
     for i, r in enumerate(readings, 1):
         text = "\n".join([f"画像{i}({r['kind']}): {r['summary']}", *(f"  - {x}" for x in r["lines"])])
-        for name, role in ((reporter, "[通報者]"), (reported, "[対象プレイヤー]")):
-            if name and len(name.strip()) >= 2:
-                # 全角 · 半角をそろえた文章で探し、同じ位置を元の文章で置き換える(そろえても 1 文字は 1 文字のまま)。
-                found = re.finditer(re.escape(name.strip().translate(pii._FOLD)), text.translate(pii._FOLD), re.IGNORECASE)
-                for m in reversed(list(found)):
-                    text = text[:m.start()] + role + text[m.end():]
-        blocks.append(masker.mask(text)[0].replace("<", "＜").replace(">", "＞"))
+        blocks.append(masker.mask(_with_roles(text, reporter, reported))[0].replace("<", "＜").replace(">", "＞"))
     return "\n".join(blocks)
 
 
@@ -126,16 +163,31 @@ class ScreenshotReader:
         # 一覧で受け取ったものと同じ画像か、本当に画像かをもう一度確かめる。
         if hashlib.sha256(data).hexdigest() != a["sha256"] or sniff(data) is None or len(data) > self._s.attachment_max_bytes:
             raise Unread("MISMATCH")
+        if not decodes(data, self._s.attachment_max_pixels):      # 受付で検査する前に保存されたもの — モデルに送らない
+            raise Unread("BROKEN")
         image = base64.b64encode(data).decode("ascii")
         reading = None
         for _ in range(2):                              # 形式が崩れた回答はもう一度だけ取り直す
-            reading = parse(self._breaker.call(lambda: self._vision.chat_json(SYSTEM, USER, SCHEMA, images=[image])))
+            raw = self._breaker.call(lambda: self._ask(image))
+            if raw is REFUSED:
+                raise Unread("UNREADABLE")
+            reading = parse(raw)
             if reading:
                 break
         if reading is None:
             raise Unread("INVALID")
         self._store(a["sha256"], reading)
         return reading
+
+    def _ask(self, image: str) -> str:
+        try:
+            return self._vision.chat_json(SYSTEM, USER, SCHEMA, images=[image])
+        except httpx.HTTPStatusError as e:
+            # この画像を断っただけで、モデルは動いている — 障害として数えると、ほかの通報の読み取りまで止まる。
+            if e.response.status_code in (400, 413, 415, 422):
+                log.warning("モデルが画像を受け付けなかった: %d", e.response.status_code)
+                return REFUSED
+            raise
 
     def _cached(self, sha256: str) -> dict | None:
         try:

@@ -47,11 +47,33 @@ _RULES = (("card", _CARD, _luhn), ("my_number", _MY_NUMBER, _my_number), ("email
           ("phone", _PHONE, None), ("postal", _POSTAL, None))
 
 
-class Masker:
-    """names: 隠すプレイヤー名。大文字 · 小文字と全角 · 半角の違いは無視する。"""
+def fold(text: str) -> str:
+    """全角 · 半角をそろえる。長さは変わらない — 見つけた位置を元の文章にそのまま使える。"""
+    return text.translate(_FOLD)
 
-    def __init__(self, names: Iterable[str] = ()):
-        folded = {n.strip().translate(_FOLD) for n in names if n and n.strip()}
+
+def name_pattern(name: str) -> str:
+    """そろえた名前 → 正規表現。英数字の名前は単語の途中では当てない(rin が string を壊さないように)。
+    日本語には単語の境界がないので、そのまま探す。"""
+    left = r"(?<![A-Za-z0-9_])" if _WORD.match(name[0]) else ""
+    right = r"(?![A-Za-z0-9_])" if _WORD.match(name[-1]) else ""
+    return left + re.escape(name) + right
+
+
+class Masker:
+    """names: 隠すプレイヤー名。大文字 · 小文字と全角 · 半角の違いは無視する。
+
+    keep: 業務の言葉と同じなので隠さない名前(「判定」という名前のプレイヤーがいても、文章中の「判定」を消さない)。
+    sections: 人が自由に書いた節の見出し行。指定すると、名前は最初の見出しより後ろだけで隠す — 項目名やタイトルを壊さないように。
+    見出しが 1 つも見つからない文章では、隠し漏らさないよう全体で隠す。連絡先と番号は、いつも全体で隠す。
+    """
+
+    def __init__(self, names: Iterable[str] = (), *, keep: Iterable[str] = (), sections: Iterable[str] = ()):
+        folded = {fold(n.strip()) for n in names if n and n.strip()}
+        kept = {fold(k.strip()).lower() for k in keep}
+        self.kept = sum(n.lower() in kept for n in folded)
+        folded = {n for n in folded if n.lower() not in kept}
+        self._sections = frozenset(fold(x.strip()) for x in sections)
         # 1 文字の名前は隠せない(文章のほとんどが消える) — 数だけを残し、呼び出し側が知らせる。
         self.too_short = sum(len(n) < 2 for n in folded)
         self._names = [(n.lower(), n) for n in sorted(folded, key=len, reverse=True) if len(n) >= 2]
@@ -61,21 +83,29 @@ class Masker:
             for m in pattern.finditer(folded):
                 if valid is None or valid(m.group()):
                     yield m.start(), m.end(), kind
+        free, headings = self._free_text(folded)
         lower = folded.lower()
         for low, name in self._names:
             if low not in lower:
                 continue
-            # 英数字の名前は単語の途中では隠さない(rin が string を壊さないように)。日本語には単語の境界がないので、そのまま探す。
-            left = r"(?<![A-Za-z0-9_])" if _WORD.match(name[0]) else ""
-            right = r"(?![A-Za-z0-9_])" if _WORD.match(name[-1]) else ""
-            for m in re.finditer(left + re.escape(name) + right, folded, re.IGNORECASE):
-                yield m.start(), m.end(), "player"
+            for m in re.finditer(name_pattern(name), folded, re.IGNORECASE):
+                if m.start() >= free and not any(a <= m.start() and m.end() <= b for a, b in headings):
+                    yield m.start(), m.end(), "player"
+
+    def _free_text(self, folded: str) -> tuple[int, list[tuple[int, int]]]:
+        """(名前を隠し始める位置, その中の見出し行の範囲)。見出しは決まった文字列と行ごと一致するものだけ — 書き手の文章は外れない。"""
+        found, at = [], 0
+        for line in folded.split("\n") if self._sections else ():
+            if line.strip() in self._sections:
+                found.append((at, at + len(line)))
+            at += len(line) + 1
+        return (found[0][0] if found else 0), found
 
     def mask(self, text: str) -> tuple[str, Counter]:
         """(隠した文章, 種類ごとの件数)。元の値はどこにも残さない。"""
         rank = list(TAGS)
         merged: list[list] = []
-        for start, end, kind in sorted(self._spans(text.translate(_FOLD))):
+        for start, end, kind in sorted(self._spans(fold(text))):
             if merged and start < merged[-1][1]:         # 重なったら 1 つにまとめる — 端が残らないように
                 last = merged[-1]
                 last[1] = max(last[1], end)
