@@ -33,7 +33,10 @@ launch() {  # launch <名前> <作業ディレクトリ> <uvicorn> <アプリ> [
   local name="$1" dir="$2" uv="$3" app="$4"; shift 4
   local port; port="$(port_of "$name")"
   [ -x "$uv" ] || { echo "⛔ $name: $uv がない(仮想環境を作るか、.env の DR_VENV · MS_VENV を設定)"; return 1; }
-  ( cd "$dir" && env "$@" nohup setsid "$uv" "$app" --port "$port" > "$LOGS/$name.log" 2>&1 & echo $! > "$RUN/$name.pid" )
+  # setsid は自分で fork することがあり、$! が実際のプロセスと食い違う — 新しいセッションの中で自分の pid を書いてから exec する。
+  ( cd "$dir" && PIDFILE="$RUN/$name.pid" nohup setsid env "$@" sh -c 'echo $$ > "$PIDFILE"; exec "$@"' sh "$uv" "$app" --port "$port" \
+      > "$LOGS/$name.log" 2>&1 < /dev/null & )
+  sleep 0.3
 }
 
 start_one() {
