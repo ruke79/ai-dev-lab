@@ -51,6 +51,8 @@ jobs:
         run: python ops/tools/router-eval.py selftest
       - name: synth-players (合成データと正解の計算)
         run: python -I ops/tools/synth-players.py selftest
+      - name: allganize-ja (公開の評価データの変換と集計)
+        run: python -I ops/tools/allganize-ja.py selftest
       - name: 実験 03 の道具(台帳の検査 · 採点の計算)
         run: |
           python -I experiments/03-spec-recovery/tools/ledger.py check

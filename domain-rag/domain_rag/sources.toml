@@ -8,6 +8,8 @@ name = "domain-analysis"
 root = "${DR_DOMAIN_ANALYSIS_DIR}"
 include = ["*.md"]
 
+# PDF も取り込める — include に "*.pdf" を足す。1 ページが 1 ドキュメントになる(rules/01.pdf#page=4)。画像だけのページは読まない。
+
 # 2) ドメインデータ — player スキーマが公開するビュー(doc_key · title · body)。1行が1ドキュメント。
 [[source]]
 name = "gns-titles"
