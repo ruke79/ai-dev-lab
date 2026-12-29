@@ -47,6 +47,8 @@ class Settings(BaseSettings):
     chunk_max_chars: int = 1200
     embed_batch: int = 32
     max_file_bytes: int = 5_000_000
+    pdf_max_bytes: int = 50_000_000            # PDF は図が大きいので、テキストのファイルとは別の上限にする
+    pdf_max_pages: int = 2000
     max_rows: int = 100_000                    # DB ソース1つあたりの行数上限 — 超えるとそのソースをスキップする
 
     vector_candidates: int = 30                # HNSW の ef_search(既定 40)以下にする — 超えると毎回、正確な検索でやり直す
