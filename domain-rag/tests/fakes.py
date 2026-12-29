@@ -85,6 +85,9 @@ class FakeOllama:
         self.router_calls = getattr(self, "router_calls", 0) + 1
         if self.down:
             raise Down("ollama down")
+        if "genres" in schema["properties"]:          # 一般名詞 → 登録済みのジャンル
+            self.genre_calls = getattr(self, "genre_calls", 0) + 1
+            return self.genres if isinstance(self.genres, str) else __import__("json").dumps({"genres": self.genres}, ensure_ascii=False)
         if "lookup" not in schema["properties"]:      # 通報審査の提案
             self.last_review = (system, user, schema)
             return self.review if isinstance(self.review, str) else __import__("json").dumps(self.review, ensure_ascii=False)
@@ -94,6 +97,7 @@ class FakeOllama:
     review = {"decision": "actioned", "resolution": "warning", "note": "同種の事例では初回は警告としている [1]。",
               "checks": ["メッセージ履歴で妨害の事実を確認する"]}
 
+    genres: list | str = []
     route = {"lookup": "none", "username": None, "title": None}
 
 

@@ -34,6 +34,8 @@ audit = audit_logger("audit.player")
 KNOWN_TITLE = ("SELECT 1 FROM player.titles WHERE title_name ILIKE %(title)s"
                " UNION ALL SELECT 1 FROM player.store_items WHERE item_name ILIKE %(title)s LIMIT 1")
 
+GENRES = "SELECT DISTINCT genre FROM player.titles WHERE genre IS NOT NULL ORDER BY genre"
+
 
 class LookupRequest(BaseModel):
     # 全体で一致させる。pydantic の pattern は部分一致で判定するので、^ $ がないと形式に合う 3 文字を含むだけの値が通る。
@@ -41,6 +43,8 @@ class LookupRequest(BaseModel):
     title: str | None = Field(default=None, min_length=1, max_length=100)
     # 質問に一緒に書かれていた名前の候補。1 つでも実在するプレイヤーなら、誰のことか決められないので照会しない。
     others: list[Annotated[str, Field(pattern=f"^{USERNAME.pattern}$")]] = Field(default_factory=list, max_length=20)
+    # title が一般名詞(「音楽ゲーム」)だったときに、クエリサービスが登録済みの一覧から選んだジャンル。title の代わりに絞り込む。
+    genres: list[Annotated[str, Field(min_length=1, max_length=100)]] = Field(default_factory=list, max_length=20)
 
 
 class PurchaseRequest(BaseModel):
@@ -96,7 +100,7 @@ def create_app(settings: Settings | None = None, *, pool=None, gateway=None) -> 
             raise HTTPException(status_code=404)
         if not set(spec.roles) & set(roles_from_header(user_role)):
             raise HTTPException(status_code=403)
-        params = {"username": req.username, "title": like_pattern(req.title) if req.title else None}
+        params = {"username": req.username, "title": like_pattern(req.title) if req.title else None, "genres": None}
         extra = {}
         with state["pool"].connection() as conn:
             try:
@@ -108,8 +112,12 @@ def create_app(settings: Settings | None = None, *, pool=None, gateway=None) -> 
                     return {"found": found, "columns": list(spec.columns), "rows": [], "truncated": False,
                             "otherPlayers": [r[0] for r in players]}
                 # 「レースゲーム」のような一般名詞で絞ると、データがあるのに 0 件になる。実在する名前のときだけ絞り込む。
-                if req.title and conn.execute(KNOWN_TITLE, params).fetchone() is None:
+                if req.genres and "ジャンル" in spec.columns:
+                    params["title"], params["genres"] = None, req.genres
+                elif req.title and conn.execute(KNOWN_TITLE, params).fetchone() is None:
                     params["title"], extra = None, {"titleIgnored": True}
+                    if "ジャンル" in spec.columns:             # 選び直すための一覧(個人のデータではない)
+                        extra["genres"] = [r[0] for r in conn.execute(GENRES).fetchall()]
                 rows = conn.execute(spec.sql, params).fetchmany(MAX_ROWS + 1) if found else []
             finally:
                 conn.rollback()

@@ -150,12 +150,12 @@ class PlayerData:
     def __init__(self, base_url: str = "", *, http=None, timeout_s: float = 10.0):
         self._http = http or httpx.Client(base_url=base_url, timeout=httpx.Timeout(timeout_s, connect=2.0))
 
-    def lookup(self, name: str, username: str, title: str | None, roles, user_id: str | None, others=()) -> dict:
+    def lookup(self, name: str, username: str, title: str | None, roles, user_id: str | None, others=(), genres=()) -> dict:
         headers = {"User-Role": ",".join(roles)}
         if user_id:
             headers["User-Id"] = user_id
         r = self._http.post(f"/api/player/lookups/{name}", headers=headers,
-                            json={"username": username, "title": title, "others": list(others)[:20]})
+                            json={"username": username, "title": title, "others": list(others)[:20], "genres": list(genres)})
         r.raise_for_status()
         return r.json()
 

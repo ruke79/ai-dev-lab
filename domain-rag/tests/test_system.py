@@ -342,11 +342,11 @@ def test_player_service_lookups(env):
     cs = {"User-Role": "ROLE_CS", "User-Id": "agent-7"}
     own = c.post("/api/player/lookups/entitlements", json={"username": "sample_player_01"}, headers=cs).json()
     assert own["found"] and [r[0] for r in own["rows"]] == ["ミッドナイト・ハーバー", "星降る王国 通常版"]
-    assert own["rows"][0][2:] == ["推理アドベンチャー", "giveaway", "2026-05-31T15:00+00:00", None, None]      # 決済なしで生じた所有権
+    assert own["rows"][0][2:] == ["推理アドベンチャー", "有効", "giveaway", "2026-05-31T15:00+00:00", None, None]      # 決済なしで生じた所有権
     one = c.post("/api/player/lookups/entitlements", json={"username": "sample_player_01", "title": "星降る王国"}, headers=cs).json()
-    assert [r[0] for r in one["rows"]] == ["星降る王国 通常版"] and one["rows"][0][6] == "completed"
+    assert [r[0] for r in one["rows"]] == ["星降る王国 通常版"] and one["rows"][0][7] == "completed"
     revoked = c.post("/api/player/lookups/entitlements", json={"username": "sample_player_02"}, headers=cs).json()["rows"][0]
-    assert revoked[2] == "レースゲーム" and revoked[5] is not None and revoked[6] == "refunded"                           # 返金 — 削除せず revoked_at
+    assert revoked[2:4] == ["レースゲーム", "取消済み"] and revoked[6] is not None and revoked[7] == "refunded"                           # 返金 — 削除せず revoked_at
     assert c.post("/api/player/lookups/transactions", json={"username": "sample_player_04"}, headers=cs).json()["rows"][0][3:7] == [
         "2480", "JPY", "credit_card", "failed"]
     assert c.post("/api/player/lookups/subscriptions", json={"username": "sample_player_01"}, headers=cs).json()["rows"] == [
@@ -360,6 +360,12 @@ def test_player_service_lookups(env):
     # 登録されていない名前では絞り込まない。登録されている名前なら、持っていなければ 0 件。
     race = c.post("/api/player/lookups/entitlements", json={"username": "sample_player_02", "title": "レースゲーム"}, headers=cs).json()
     assert race["titleIgnored"] and len(race["rows"]) == 1
+    assert "レースゲーム" in race["genres"] and "アクションRPG" in race["genres"]                                          # 選び直すための一覧
+    for name in ("entitlements", "transactions", "reports_against", "trophies"):                                       # どの照会もジャンルで絞れる
+        rows = c.post(f"/api/player/lookups/{name}", json={"username": "sample_player_01", "genres": ["アクションRPG"]}, headers=cs).json()
+        col = rows["columns"].index("ジャンル")
+        assert all(r[col] == "アクションRPG" for r in rows["rows"]) and "titleIgnored" not in rows, name
+        assert c.post(f"/api/player/lookups/{name}", json={"username": "sample_player_01", "genres": ["x' OR '1'='1"]}, headers=cs).json()["rows"] == []
     none = c.post("/api/player/lookups/entitlements", json={"username": "sample_player_02", "title": "星降る王国"}, headers=cs).json()
     assert none["rows"] == [] and "titleIgnored" not in none
     # 実在するプレイヤーが 2 人書かれていたら、どちらのデータも返さない。実在しない名前(列名など)は数えない。
@@ -412,6 +418,45 @@ def test_ask_ignores_a_title_that_does_not_exist(env):
     route(env, "entitlements", "sample_player_02", "レースゲーム")
     a = env.answerer.ask("sample_player_02 さんの前に買ったレースゲームは取り消されていますか", None, CS)
     assert a.lookup["title"] is None and a.lookup["rows"] == 1 and "決済の状態: refunded" in env.llm.last[1]
+
+
+def test_genre_words_are_filtered_and_denied_by_code(env):
+    """「ない」はモデルの言い回しに任せない。モデルが拒否しても、SQL が 0 件と数えたならコードが言い切る。"""
+    env.ingestor.run()
+    reply, refusal = env.llm.reply, "資料から回答が見つかりませんでした。"
+    try:
+        env.llm.reply = refusal
+        route(env, "entitlements", "sample_player_02", "RPG")
+        env.llm.genres = ["アクションRPG", "でっちあげ"]
+        a = env.answerer.ask("sample_player_02 が持っているRPGは", None, CS)
+        assert a.lookup["rows"] == 0 and a.lookup["genres"] == ["アクションRPG"]                   # 一覧にないジャンルは捨てる
+        assert not a.refused and a.sources[0]["cited"] and "sample_player_02" in a.answer and "記録はありません" in a.answer
+        # 取り消されたものしかない — 「持っていない」。
+        route(env, "entitlements", "sample_player_02", "レース")
+        env.llm.genres = ["レースゲーム"]
+        a = env.answerer.ask("sample_player_02 が持っているレースのゲームは", None, CS)
+        assert "有効な所有権を持っていません" in a.answer and "1 件" in a.answer and not a.refused
+        assert "いま持っている所有権: 0 件" in env.llm.last[1]
+        # 書き間違いのタイトル名(ジャンルではない) — 否定しない。
+        route(env, "entitlements", "sample_player_01", "星ふる王国")
+        env.llm.genres = []
+        a = env.answerer.ask("sample_player_01 は星ふる王国を持っていますか", None, CS)
+        assert a.refused and a.answer == refusal
+        # 上限で切れた結果 — モデルが触れなくても、一部だけであることを必ず書く。
+        whole = env.answerer._player.lookup
+        env.answerer._player.lookup = lambda *x, **k: {**whole(*x, **k), "truncated": True}
+        env.llm.reply = "星降る王国 [1]"
+        route(env, "entitlements", "sample_player_01")
+        a = env.answerer.ask("sample_player_01 が持っているタイトルをすべて", None, CS)
+        assert a.answer.startswith("星降る王国 [1]") and "件だけを見た回答です" in a.answer
+        env.answerer._player.lookup = whole
+        # モデルが答えたなら、その答えを使う。
+        env.llm.reply = "持っていません [1]"
+        route(env, "entitlements", "sample_player_02", "RPG")
+        env.llm.genres = ["アクションRPG"]
+        assert env.answerer.ask("sample_player_02 が持っているRPGは", None, CS).answer == "持っていません [1]"
+    finally:
+        env.llm.reply, env.llm.genres = reply, []
 
 
 def test_lookup_needs_the_role(env):
@@ -803,7 +848,7 @@ def test_purchase_grants_entitlement(env):
     # 定型照会(CS)にもすぐ反映される。
     own = env.player_client.post("/api/player/lookups/entitlements", json={"username": "sample_player_04"},
                                  headers={"User-Role": "CS"}).json()["rows"]
-    assert own[0][3] == "purchase" and own[0][6] == "completed"
+    assert own[0][4] == "purchase" and own[0][7] == "completed"
 
 
 def test_idempotency_key_is_bound_to_the_whole_request(env):
