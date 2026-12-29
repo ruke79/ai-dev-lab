@@ -64,11 +64,16 @@ class Forbidden(RuntimeError):
     """player サービスがロール不足で断った — 障害(Unavailable)とは分ける。"""
 
 
+def detail_for_model(report: dict) -> str:
+    """通報の本文 — 当事者の名前と連絡先を隠したもの。モデルと事例検索にはこれだけを渡す(画面には元の文章を出す)。"""
+    return screenshot.anonymise(report["detail"] or "", report.get("reporter"), report.get("reported"))
+
+
 def build_user(report: dict, precedents: list[dict], readings: list[dict] = ()) -> str:
     prior = "\n".join(f"- {p['createdAt'][:10]} {p['reason']} → {p['status']}" + (f"({p['resolution']})" if p["resolution"] else "")
                       for p in report["prior"]) or "なし"
     cases = "\n\n".join(f"[{i}] {c['content'].strip()}" for i, c in enumerate(precedents, 1))
-    return (f"<通報>\n理由の分類: {report['reason']}\n対象タイトル: {report['title'] or 'なし'}\n内容: {report['detail'] or '(記載なし)'}\n</通報>\n\n"
+    return (f"<通報>\n理由の分類: {report['reason']}\n対象タイトル: {report['title'] or 'なし'}\n内容: {detail_for_model(report) or '(記載なし)'}\n</通報>\n\n"
             + (f"<スクリーンショットの読み取り>\n{screenshot.for_prompt(readings, report.get('reporter'), report.get('reported'))}\n"
                f"</スクリーンショットの読み取り>\n\n" if readings else "") +
             f"<過去の措置歴>\n{prior}\n</過去の措置歴>\n\n<判定事例>\n{cases}\n</判定事例>")
@@ -148,7 +153,7 @@ class Reviewer:
         precedents: list[dict] = []
         try:
             found = self._search_breaker.call(lambda: self._search.search(
-                f"{report['reason']} {report['detail'] or ''}"[:1000], [self._s.precedent_source], self._s.precedent_top_k * 4, roles))
+                f"{report['reason']} {detail_for_model(report)}"[:1000], [self._s.precedent_source], self._s.precedent_top_k * 4, roles))
             # 範囲をもう一度確認する — 判定事例でない文章を基準にしない。
             precedents = by_document([h for h in found["hits"] if h["source"] == self._s.precedent_source and h.get("content")],
                                      self._s.precedent_top_k)

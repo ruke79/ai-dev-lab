@@ -107,16 +107,20 @@ def parse(raw: str) -> dict | None:
     return {"kind": out["kind"], "summary": summary, "lines": lines}
 
 
-def for_prompt(readings: list[dict], reporter: str | None, reported: str | None) -> str:
-    """読み取り → 提案を作るモデルに渡す文章。当事者の名前は役割に置き換え、連絡先は隠す。
+def anonymise(text: str, reporter: str | None, reported: str | None) -> str:
+    """プレイヤーが書いた文章 · 画像の文字 → モデルに渡す文章。当事者の名前は役割に置き換え、連絡先は隠す。
 
-    山かっこは全角にする — 読み取りの中の文字列がプロンプトの区切り(</…>)を閉じられないように。
+    山かっこは全角にする — 文章の中の文字列がプロンプトの区切り(</…>)を閉じられないように。
     """
-    masker = pii.Masker()
+    return pii.Masker().mask(_with_roles(text, reporter, reported))[0].replace("<", "＜").replace(">", "＞")
+
+
+def for_prompt(readings: list[dict], reporter: str | None, reported: str | None) -> str:
+    """読み取り → 提案を作るモデルに渡す文章。"""
     blocks = []
     for i, r in enumerate(readings, 1):
         text = "\n".join([f"画像{i}({r['kind']}): {r['summary']}", *(f"  - {x}" for x in r["lines"])])
-        blocks.append(masker.mask(_with_roles(text, reporter, reported))[0].replace("<", "＜").replace(">", "＞"))
+        blocks.append(anonymise(text, reporter, reported))
     return "\n".join(blocks)
 
 
