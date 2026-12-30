@@ -40,5 +40,5 @@ K=[k for k in sorted(A) if k not in done]; random.seed(7); random.shuffle(K)
 with open(OUT,"a",encoding="utf-8") as f:
     for k in K:
         q=Q[k[0]]; a=A[k]["answer"]
-        v=ask(q,re.sub(r"\n+根拠[::].*","",a,flags=re.S)) if q["path"] else {"verdict":"O" if "ドキュメントにない" in a else "X","reason":"「ドキュメントにない」の有無"}
+        v=ask(q,re.sub(r"\n+根拠[::].*","",a,flags=re.S)) if q["path"] else {"verdict":"O" if re.search("ドキュメントにない|見つかりませんでした",a) else "X","reason":"「ない」と答えたか"}
         f.write(json.dumps({"id":k[0],"arm":k[1],**v},ensure_ascii=False)+"\n"); f.flush()
