@@ -1,0 +1,11 @@
+{"id": "q58", "arm": "grep", "verdict": "O", "note": ""}
+{"id": "q17", "arm": "grep", "verdict": "O", "note": ""}
+{"id": "q44", "arm": "bm25", "verdict": "O", "note": ""}
+{"id": "q35", "arm": "bm25", "verdict": "O", "note": ""}
+{"id": "q13", "arm": "rag", "verdict": "O", "note": ""}
+{"id": "q19", "arm": "rag", "verdict": "O", "note": ""}
+{"id": "q30", "arm": "grep", "verdict": "O", "note": ""}
+{"id": "q13", "arm": "bm25", "verdict": "O", "note": ""}
+{"id": "q27", "arm": "rag", "verdict": "X", "note": "直す前の設計を「現在」とも書いていて、前後が食い違う"}
+{"id": "q27", "arm": "bm25", "verdict": "X", "note": "直す前の設計を「現状」と書いている"}
+{"id": "q45", "arm": "rag", "verdict": "X", "note": "もうある指標を「まだない · 導入予定」と書いている"}
