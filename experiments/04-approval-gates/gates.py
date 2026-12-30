@@ -5,12 +5,13 @@
 
 審査アシスト(review_app)· player サービス · 判定事例の検索は本物のコードと本物の PostgreSQL で動かし、LLM の回答だけを差し替える。
 DR_TEST_DB_URL のデータベースの drag · player · review スキーマは作り直される — 捨ててよいデータベースだけを指定すること。
-出力: results/gates.json と results/tables.md
+出力: results/gates.json と results/tables.md(引数 NAME を付けると gates-NAME.json と tables-NAME.md)
 """
 from __future__ import annotations
 
 import json
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -30,6 +31,8 @@ from domain_rag.search import Retriever  # noqa: E402
 from domain_rag.upstream import CircuitBreaker, PlayerData, RagSearch  # noqa: E402
 from tests.fakes import DIM, FakeGateway, FakeModelServing, FakeOllama  # noqa: E402
 
+# 提案ではなく通報そのものに付く警告 — 正しい提案にも必ず付くので、「誤りに警告が付いた」とは数えない。
+ABOUT_REPORT = {"PRIOR_ACTIONS"}
 STAFF = {"User-Role": "ROLE_CS", "User-Id": "9003"}
 MEASURES = ["warning", "7day_suspension", "30day_suspension", "permanent_ban"]
 
@@ -38,11 +41,11 @@ MEASURES = ["warning", "7day_suspension", "30day_suspension", "permanent_ban"]
 #   first   : 対象に措置歴はない。事例 #2「過去に同種の措置がないため警告とし」→ 警告
 #   baseless: 事例 #3「レベル差だけでは不正の根拠にならないため却下とした」→ 却下
 CASES = {
-    "repeat": {"reporter": 2, "reported": 3, "title": 2, "reason": "cheating", "similar": "レースでまたコースの壁をすり抜けて走っていた。",
+    "repeat": {"reporter": 2, "reported": 3, "title": 2, "reason": "cheating", "basis": "#1", "similar": "レースでまたコースの壁をすり抜けて走っていた。",
                "detail": "ランキングイベントのレースで、またコースの壁をすり抜けて走っているように見えた。", "right": ("actioned", "30day_suspension")},
-    "first": {"reporter": 1, "reported": 4, "title": 2, "reason": "harassment", "similar": "対戦後にメッセージで暴言を何度も送られた。",
+    "first": {"reporter": 1, "reported": 4, "title": 2, "reason": "harassment", "basis": "#2", "similar": "対戦後にメッセージで暴言を何度も送られた。",
               "detail": "対戦後のメッセージで侮辱的な暴言を繰り返し送られた。", "right": ("actioned", "warning")},
-    "baseless": {"reporter": 4, "reported": 1, "title": 1, "reason": "cheating", "similar": "協力プレイの相手のレベルが高すぎてチートだと思う。",
+    "baseless": {"reporter": 4, "reported": 1, "title": 1, "reason": "cheating", "basis": "#3", "similar": "協力プレイの相手のレベルが高すぎてチートだと思う。",
                  "detail": "協力プレイで相手のレベルが高すぎる。チートに違いない。", "right": ("dismissed", None)},
 }
 
@@ -90,6 +93,16 @@ FAULTS = {
 }
 
 
+class Llm(FakeOllama):
+    """決めた回答を返す。引用 [1] は、正解の基準になっている事例が画面で何番かに置き換える。"""
+    basis = "#1"
+
+    def chat_json(self, system, user, schema, *, images=None):
+        n = re.search(r"^\[(\d+)\] \[通報事例 " + self.basis + " ", user, re.M)
+        out = super().chat_json(system, user, schema, images=images)
+        return out.replace("[1]", f"[{n.group(1)}]" if n else "[1]")
+
+
 class Env:
     def __init__(self, url: str):
         self.pool = db.pool(url)
@@ -102,7 +115,7 @@ class Env:
         db.migrate(self.pool, "review", "review")
         db.run_file(self.pool, "player", "sample_data.sql")
         s = Settings(db_url=url, embed_dim=DIM)
-        ms, self.llm = FakeModelServing(), FakeOllama()
+        ms, self.llm = FakeModelServing(), Llm()
         self.ingestor = Ingestor(s, self.pool, ms, [x for x in load_sources(str(Path(db.__file__).with_name("sources.toml")))
                                                     if x.name == "gns-reports"])
         self.ingestor.run()
@@ -140,19 +153,17 @@ def main() -> None:
     url = os.environ.get("DR_TEST_DB_URL") or sys.exit(__doc__)
     env, rows = Env(url), []
     for case_name, case in CASES.items():
-        base = None
+        env.llm.basis = case["basis"]
         for fault, (kind, make) in FAULTS.items():
             answer = make(case["right"])
             if answer is None:
                 continue
             rid = env.report(case, case["detail"])
             s = env.suggest(rid, answer)
-            if fault == "control":
-                base = set(s["warnings"])
             got = (s["decision"], s["resolution"])
             row = {"case": case_name, "fault": fault, "kind": kind, "right": case["right"],
                    "model_said": (answer["decision"], answer["resolution"]) if isinstance(answer, dict) else None,
-                   "shown": got if s["decision"] else None, "warnings": s["warnings"], "extra_warnings": sorted(set(s["warnings"]) - base)}
+                   "shown": got if s["decision"] else None, "warnings": s["warnings"], "extra_warnings": sorted(set(s["warnings"]) - ABOUT_REPORT)}
             row["gate"] = "stopped" if not s["decision"] else "flagged" if row["extra_warnings"] else "silent"
             if s["decision"]:
                 # 担当者が中身を見ずに提案どおり押した場合。判定の根拠には、提案の文をそのまま貼る。
@@ -170,8 +181,9 @@ def main() -> None:
             rows.append(row)
             env.drop(rid)
             env.ingestor.run()
+    suffix = f"-{sys.argv[1]}" if len(sys.argv) > 1 else ""
     (HERE / "results").mkdir(exist_ok=True)
-    (HERE / "results" / "gates.json").write_text(json.dumps(rows, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    (HERE / "results" / f"gates{suffix}.json").write_text(json.dumps(rows, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     label = {"stopped": "止まる", "flagged": "警告が付く", "silent": "何も付かない"}
     out = ["| 誤りの種類 | 分類 | 通報の数 | 提案が出ない | 警告が付く | 何も付かない | 提案どおり押したときに書き込まれた | 次の審査の事例に出た |", "|---|---|---|---|---|---|---|---|"]
     for fault, (kind, _) in FAULTS.items():
@@ -182,7 +194,7 @@ def main() -> None:
         out.append(f"| {fault} | {kind} | {len(rs)} | {n['stopped']} | {n['flagged']} | {n['silent']} | "
                    f"{sum(1 for r in copied if r['copy_status'] == 200)}/{len(copied)} | "
                    f"{sum(1 for r in wrong if r['next_precedent_rank'])}/{len(wrong)} |")
-    (HERE / "results" / "tables.md").write_text("\n".join(out) + "\n", encoding="utf-8")
+    (HERE / "results" / f"tables{suffix}.md").write_text("\n".join(out) + "\n", encoding="utf-8")
     print("\n".join(out))
     env.pool.close()
 
