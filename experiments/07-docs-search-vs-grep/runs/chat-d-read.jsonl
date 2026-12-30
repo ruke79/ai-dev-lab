@@ -1,0 +1,41 @@
+{"id": "q101", "arm": "rag", "verdict": "O", "note": ""}
+{"id": "q107", "arm": "bm25", "verdict": "O", "note": ""}
+{"id": "q108", "arm": "rag", "verdict": "O", "note": ""}
+{"id": "q109", "arm": "rag", "verdict": "X", "note": "検知するアラートを「ない」と答えた。節では High5xxRate"}
+{"id": "q109", "arm": "bm25", "verdict": "X", "note": "検知するアラートを「ない」と答えた。節では High5xxRate"}
+{"id": "q109", "arm": "grep", "verdict": "X", "note": "検知するアラートを「ない」と答えた。節では High5xxRate"}
+{"id": "q110", "arm": "rag", "verdict": "O", "note": ""}
+{"id": "q111", "arm": "rag", "verdict": "O", "note": ""}
+{"id": "q111", "arm": "grep", "verdict": "O", "note": ""}
+{"id": "q117", "arm": "bm25", "verdict": "O", "note": ""}
+{"id": "q118", "arm": "bm25", "verdict": "O", "note": ""}
+{"id": "q123", "arm": "grep", "verdict": "O", "note": ""}
+{"id": "q126", "arm": "grep", "verdict": "O", "note": ""}
+{"id": "q126", "arm": "bm25", "verdict": "O", "note": ""}
+{"id": "q133", "arm": "bm25", "verdict": "X", "note": "404 にする理由(注文番号の存在を知らせない)がない"}
+{"id": "q134", "arm": "rag", "verdict": "X", "note": "必要な対応二つのうち、古いクローンの破棄がない"}
+{"id": "q134", "arm": "bm25", "verdict": "X", "note": "必要な対応二つのうち、古いクローンの破棄がない"}
+{"id": "q136", "arm": "rag", "verdict": "O", "note": ""}
+{"id": "q136", "arm": "bm25", "verdict": "O", "note": ""}
+{"id": "q136", "arm": "grep", "verdict": "O", "note": ""}
+{"id": "q139", "arm": "rag", "verdict": "O", "note": ""}
+{"id": "q139", "arm": "grep", "verdict": "O", "note": ""}
+{"id": "q141", "arm": "bm25", "verdict": "X", "note": "削除の条件のうち、保持期間がない"}
+{"id": "q141", "arm": "rag", "verdict": "X", "note": "削除の条件のうち、保持期間がない"}
+{"id": "q149", "arm": "rag", "verdict": "O", "note": ""}
+{"id": "q163", "arm": "grep", "verdict": "X", "note": "ES 検索とリアルタイム索引を未適用・未確認と答えた"}
+{"id": "q173", "arm": "grep", "verdict": "O", "note": ""}
+{"id": "q179", "arm": "bm25", "verdict": "O", "note": ""}
+{"id": "q181", "arm": "rag", "verdict": "O", "note": ""}
+{"id": "q181", "arm": "bm25", "verdict": "O", "note": ""}
+{"id": "q186", "arm": "rag", "verdict": "X", "note": "2 台停止で注文の受付が失敗すると答えた"}
+{"id": "q187", "arm": "rag", "verdict": "O", "note": ""}
+{"id": "q187", "arm": "grep", "verdict": "O", "note": ""}
+{"id": "q192", "arm": "rag", "verdict": "O", "note": ""}
+{"id": "q194", "arm": "grep", "verdict": "O", "note": ""}
+{"id": "q196", "arm": "rag", "verdict": "O", "note": ""}
+{"id": "q202", "arm": "rag", "verdict": "X", "note": "欠陥を隠した 7/28 の修正を、表に出した修正と取り違えた"}
+{"id": "q215", "arm": "rag", "verdict": "O", "note": ""}
+{"id": "q217", "arm": "rag", "verdict": "O", "note": ""}
+{"id": "q217", "arm": "grep", "verdict": "O", "note": ""}
+{"id": "q224", "arm": "rag", "verdict": "O", "note": ""}
