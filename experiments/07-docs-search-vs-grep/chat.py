@@ -1,6 +1,8 @@
-"""C. 1 回だけ検索して答えるチャットで、検索の方式だけを変える。使い方(domain-rag の仮想環境で): chat.py QUESTIONS OUT(途中から再開できる)
+"""C. 1 回だけ検索して答えるチャットで、検索の方式だけを変える。使い方(domain-rag の仮想環境で): chat.py QUESTIONS OUT [MODEL [問数の上限]](途中から再開できる)
+MODEL を渡すと(E)、bm25 と rag だけを、Antigravity CLI `agy` のそのモデルに答えさせる。道具を使った回答は捨てる(もう一度動かすと、その分だけやり直す)。
 3 方式とも同じかたまり(DOCS_DB_URL のインデックス)から 6 個を選び、domain-rag の指示文と文字数の上限のまま、同じ LLM に渡す。"""
-import collections,json,math,os,re,sys,time
+import collections,json,math,os,re,subprocess,sys,tempfile,time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 LAB=Path(__file__).resolve().parents[2]; sys.path.insert(0,str(LAB/"domain-rag"))
 os.environ["DR_DB_URL"]=os.environ.get("DOCS_DB_URL","postgresql://postgres:postgres@localhost:5432/rag_docs")
@@ -30,15 +32,33 @@ R=Retriever(s,pool,ModelServing(s.model_serving_url),CircuitBreaker("embedding")
 def rag(q):
     r=R.retrieve(q,s.top_k,Scope()); assert not r.degraded,r.degraded
     return r.hits
-llm=Ollama(s.ollama_url,"gemma4:12b",num_ctx=8192,num_gpu=40,keep_loaded=True)
+MODEL=sys.argv[3] if len(sys.argv)>3 else None; LIM=int(sys.argv[4]) if len(sys.argv)>4 else 9999
+llm=None if MODEL else Ollama(s.ollama_url,"gemma4:12b",num_ctx=8192,num_gpu=40,keep_loaded=True)
+NOTOOL="\n\nファイル · コマンド · Web などの道具は使わず、この文だけを見て、回答の文だけを返してください。"
+def agy(system,user):
+    p=subprocess.run(["agy","-p",system+"\n\n"+user+NOTOOL,"--model",MODEL,"--sandbox","--output-format","stream-json"],cwd=tempfile.mkdtemp(),capture_output=True,text=True,timeout=280,stdin=subprocess.DEVNULL)
+    e=[json.loads(l) for l in p.stdout.split("\n") if l.startswith("{")]; z=[x["result"] for x in e if x["event"]=="result"]
+    if not z or z[0]["status"]!="SUCCESS": raise RuntimeError((p.stderr or p.stdout)[-300:])
+    t=[x["step_update"].get("tool_name") for x in e if x.get("step_update",{}).get("step_type")=="tool"]
+    if t: raise RuntimeError(f"道具を使った: {t}")
+    return z[0]["response"].strip(),z[0]["usage"]
+def one(r,arm,system,user,used):
+    t=time.monotonic(); a,u=agy(system,user) if MODEL else (llm.chat(system,user)[1],None)
+    return {"id":r["id"],"arm":arm,"ok":True,"answer":a,"refused":TEXT["ja"]["not_found"] in a,"llm_sec":round(time.monotonic()-t,1),"cited":citations(a,len(used)),
+      "given":[[h.path,h.heading] for h in used],"has_section":[r["path"],r["heading"]] in [[h.path,h.heading] for h in used],"has_doc":r["path"] in [h.path for h in used],**({"model":MODEL,"usage":u} if MODEL else {})}
 done={(r["id"],r["arm"]) for r in map(json.loads,open(OUT,encoding="utf-8"))} if OUT.exists() else set()
-with open(OUT,"a",encoding="utf-8") as f:
-    for r in map(json.loads,open(Q,encoding="utf-8")):
-        if r["drop"]: continue
+def save(z):
+    try: f.write(json.dumps(z.result(),ensure_ascii=False)+"\n"); f.flush()
+    except Exception as e:
+        if not MODEL: raise
+        print("失敗",repr(e)[:300],flush=True)
+QS=[r for r in map(json.loads,open(Q,encoding="utf-8")) if not r["drop"]][:LIM]; W=10 if MODEL else 1   # 手元の LLM は 1 件ずつ
+with open(OUT,"a",encoding="utf-8") as f, ThreadPoolExecutor(W) as ex:
+    P=[]
+    for r in QS:
         for arm,fn in (("grep",grep),("bm25",bm25),("rag",rag)):
-            if (r["id"],arm) in done: continue
-            system,user,used=build_prompt(r["q"],fn(r["q"]),s.max_context_chars,"ja")
-            t=time.monotonic(); _,a=llm.chat(system,user)
-            f.write(json.dumps({"id":r["id"],"arm":arm,"ok":True,"answer":a,"refused":TEXT["ja"]["not_found"] in a,"llm_sec":round(time.monotonic()-t,1),"cited":citations(a,len(used)),
-              "given":[[h.path,h.heading] for h in used],"has_section":[r["path"],r["heading"]] in [[h.path,h.heading] for h in used],"has_doc":r["path"] in [h.path for h in used]},ensure_ascii=False)+"\n"); f.flush()
+            if (r["id"],arm) in done or (MODEL and arm=="grep"): continue
+            P.append(ex.submit(one,r,arm,*build_prompt(r["q"],fn(r["q"]),s.max_context_chars,"ja")))
+            if not MODEL: save(P.pop())
+    for z in P: save(z)
 pool.close()
