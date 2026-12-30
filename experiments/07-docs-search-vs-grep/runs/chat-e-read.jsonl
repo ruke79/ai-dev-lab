@@ -1,0 +1,14 @@
+{"id": "q109", "arm": "bm25", "verdict": "X", "note": "検知するアラートを「ない」と答えた。節では High5xxRate"}
+{"id": "q111", "arm": "bm25", "verdict": "O", "note": ""}
+{"id": "q125", "arm": "bm25", "verdict": "O", "note": ""}
+{"id": "q126", "arm": "bm25", "verdict": "O", "note": ""}
+{"id": "q134", "arm": "bm25", "verdict": "X", "note": "必要な対応二つのうち、古いクローンの破棄がない"}
+{"id": "q139", "arm": "rag", "verdict": "O", "note": ""}
+{"id": "q139", "arm": "bm25", "verdict": "O", "note": ""}
+{"id": "q147", "arm": "bm25", "verdict": "X", "note": "複数の箱ならすべて集荷前、がない"}
+{"id": "q147", "arm": "rag", "verdict": "X", "note": "複数の箱ならすべて集荷前、がない"}
+{"id": "q163", "arm": "rag", "verdict": "X", "note": "リアルタイム索引の不具合が残っていると答えた"}
+{"id": "q173", "arm": "bm25", "verdict": "O", "note": ""}
+{"id": "q176", "arm": "bm25", "verdict": "O", "note": ""}
+{"id": "q185", "arm": "rag", "verdict": "O", "note": ""}
+{"id": "q235", "arm": "bm25", "verdict": "O", "note": ""}
