@@ -1,0 +1,102 @@
+{"id": "q27", "arm": "tool", "verdict": "O", "reason": "先取り・10分リース・トランザクション外呼出・箱ごと反映の要点が一致。"}
+{"id": "q50", "arm": "grep", "verdict": "O", "reason": "3つの環境変数と設定値が資料および期待回答とすべて一致。"}
+{"id": "q39", "arm": "tool", "verdict": "O", "reason": "誤った計算式と、割引率が大きいほど割引幅が減る問題を正確に説明。"}
+{"id": "q29", "arm": "tool", "verdict": "O", "reason": "顧客応答でのnull設定とNON_NULLによる除外の要点が一致。"}
+{"id": "q51", "arm": "tool", "verdict": "O", "reason": "楽観ロック(@Version)の使用と衝突時の再試行の要点が一致。"}
+{"id": "q21", "arm": "tool", "verdict": "O", "reason": "検索42秒の404・503発生とeureka再起動・修正を正確に回答。"}
+{"id": "q29", "arm": "grep", "verdict": "O", "reason": "デスク限定・null設定・@JsonInclude除外の要点を網羅"}
+{"id": "q16", "arm": "tool", "verdict": "O", "reason": "写真を切らない理由と重要部分の観点を正確に回答し、後の変更も整合"}
+{"id": "q17", "arm": "grep", "verdict": "O", "reason": "接頭辞なし、Jackson 3移行と2既定値踏襲の要点をすべて網羅"}
+{"id": "q20", "arm": "grep", "verdict": "O", "reason": "キャッシュ再構築とロック喪失による非冪等処理の重複実行を網羅"}
+{"id": "q11", "arm": "tool", "verdict": "X", "reason": "書き込みモデルや注文IDキーの構造、顧客IDストア追加の要点が欠落"}
+{"id": "q06", "arm": "tool", "verdict": "O", "reason": "実習クラスター限定と本番での利用者本人の受動的確認の要点を網羅"}
+{"id": "q47", "arm": "tool", "verdict": "O", "reason": "既定のiptables REJECT等がCNI通信を遮断する要点を網羅"}
+{"id": "q41", "arm": "grep", "verdict": "O", "reason": "ES移行後も取り直さず同じファイルで比較する要点を正確に回答"}
+{"id": "q28", "arm": "tool", "verdict": "O", "reason": "LoggingMailSenderが既定で記録のみ行う要点を正確に回答"}
+{"id": "q34", "arm": "grep", "verdict": "O", "reason": "フィルター受付のためOpenApiSpecTestに記述と正確に回答"}
+{"id": "q30", "arm": "grep", "verdict": "O", "reason": "欠落キーの拒否とEXPECT_CHANGED指定適用の要点を正確に回答"}
+{"id": "q26", "arm": "tool", "verdict": "O", "reason": "git・Dockerイメージ確認・K8sポッド取得の3箇所への影響を網羅"}
+{"id": "q36", "arm": "grep", "verdict": "O", "reason": "DB保存成功の一方でトピックが空になる不整合を資料通り説明している。"}
+{"id": "q07", "arm": "grep", "verdict": "O", "reason": "本番未実行と初回実行後に件数と所要時間を追記する要点を網羅している。"}
+{"id": "q41", "arm": "tool", "verdict": "O", "reason": "再取得不要で同じファイルのまま両エンジンを比較する点を正しく回答。"}
+{"id": "q12", "arm": "tool", "verdict": "O", "reason": "サーバー側漏えいの想定とインシデント対応・署名鍵交換の検討を網羅。"}
+{"id": "q22", "arm": "tool", "verdict": "O", "reason": "デモ商品範囲の限定と2点の点検・不一致時の拒否を正確に説明している。"}
+{"id": "q27", "arm": "grep", "verdict": "O", "reason": "短いTXでの先取り・10分リース、TX外での外部呼出、箱ごとの反映を網羅。"}
+{"id": "q09", "arm": "tool", "verdict": "O", "reason": "SHA-256ハッシュ保存と登録有無を問わない応答統一の要点を満たす。"}
+{"id": "q47", "arm": "grep", "verdict": "O", "reason": "初期設定のREJECTルールがPod通信(CNI)を遮断する要点を満たす。"}
+{"id": "q19", "arm": "tool", "verdict": "O", "reason": "データソース数・プール・Pod数の積で上限を超える要点を満たす。"}
+{"id": "q08", "arm": "tool", "verdict": "O", "reason": "PgBouncerの衝突と散発的エラー発生の要点を過不足なく説明。"}
+{"id": "q42", "arm": "grep", "verdict": "O", "reason": "Sentinel第2段階のすぐ前という時期と理由の要点を正確に回答。"}
+{"id": "q25", "arm": "grep", "verdict": "O", "reason": "バージョン、textfile限定、ROマウントの要点をすべて網羅。"}
+{"id": "q48", "arm": "tool", "verdict": "O", "reason": "order-serviceと該当パスが正確に含まれ、資料とも矛盾なし。"}
+{"id": "q03", "arm": "grep", "verdict": "O", "reason": "昇順・降順の項目と価格フィルター時のnested sortを正確に回答。"}
+{"id": "q26", "arm": "grep", "verdict": "O", "reason": "git・docker・K8sの3箇所の影響をすべて正確に網羅。"}
+{"id": "q52", "arm": "grep", "verdict": "O", "reason": "本番とデモのトンネル・traefik有無とホップ数の違いが正確。"}
+{"id": "q13", "arm": "grep", "verdict": "O", "reason": "コントローラーの単一障害点とノード障害時の要件未達を正確に説明。"}
+{"id": "q49", "arm": "tool", "verdict": "O", "reason": "ファミリー切断とnot foundの拒否応答を資料通り正確に説明。"}
+{"id": "q24", "arm": "tool", "verdict": "O", "reason": "DBトランザクション終了後の送信と例外発生の原因を的確に説明。"}
+{"id": "q40", "arm": "grep", "verdict": "O", "reason": "Kafkaの制約とPostgreSQLのPITR等の要点を網羅。"}
+{"id": "q50", "arm": "tool", "verdict": "O", "reason": "指定された3つの環境変数と設定値をすべて正確に回答。"}
+{"id": "q30", "arm": "tool", "verdict": "O", "reason": "クラスタ固有キーの拒否とEXPECT_CHANGEDの条件を網羅。"}
+{"id": "q37", "arm": "grep", "verdict": "O", "reason": "印だけでは防げない点と合成商品限定による遮断の要点を網羅。"}
+{"id": "q05", "arm": "grep", "verdict": "O", "reason": "this()修正・@Data禁止・ガードテスト導入の要点を網羅。"}
+{"id": "q44", "arm": "tool", "verdict": "O", "reason": "ゲートウェイ付与ヘッダーによる外部判定と管理者限定許可の要点を網羅し矛盾もない。"}
+{"id": "q10", "arm": "grep", "verdict": "O", "reason": "5分20行超かつ直前1時間平均の3倍超の条件やノイズ除外・急増検知を正確に説明。"}
+{"id": "q25", "arm": "tool", "verdict": "O", "reason": "v1.8.2、textfile限定、読み取り専用マウントの要点を正確に網羅。"}
+{"id": "q43", "arm": "tool", "verdict": "O", "reason": "キャッシュ60分による変更と両エンジン同一サイズ指定の要点を正確に網羅。"}
+{"id": "q20", "arm": "tool", "verdict": "O", "reason": "キャッシュ再構築、ロック喪失による重複実行、取り込み・再索引の非冪等性を網羅。"}
+{"id": "q16", "arm": "grep", "verdict": "O", "reason": "商品写真を切らず服・靴の重要部を残す理由を正確に答え、後の変更も正しく補足。"}
+{"id": "q21", "arm": "grep", "verdict": "O", "reason": "検索の42秒間404・503エラー発生やeureka再起動の経緯が資料と一致"}
+{"id": "q60", "arm": "grep", "verdict": "O", "reason": "prod指定を含む--rollbackコマンドを正確に示し資料と一致"}
+{"id": "q55", "arm": "tool", "verdict": "O", "reason": "実オブジェクトのスタブ原因と@Spy・doReturnでの修正を正確に説明"}
+{"id": "q35", "arm": "tool", "verdict": "O", "reason": "TLS終端へのhttp指定とlocalhost誤認の両原因を正確に説明"}
+{"id": "q19", "arm": "grep", "verdict": "O", "reason": "接続数の掛け算増加と単一PostgreSQLの上限超過を正確に説明"}
+{"id": "q09", "arm": "grep", "verdict": "O", "reason": "SHA-256ハッシュ保存と登録有無を問わない応答統一の要点を網羅"}
+{"id": "q10", "arm": "tool", "verdict": "O", "reason": "5分20行超かつ直前1時間平均の3倍超等の要点を網羅し資料と一致。"}
+{"id": "q38", "arm": "grep", "verdict": "O", "reason": "合成除外で6つのアラートが事実上消える点と数値が資料と一致。"}
+{"id": "q36", "arm": "tool", "verdict": "O", "reason": "DB作成成功の一方でトピックが空になる不整合の要点を正確に説明。"}
+{"id": "q51", "arm": "grep", "verdict": "O", "reason": "@Versionの楽観ロックと衝突時再試行の要点を正確に回答。"}
+{"id": "q24", "arm": "grep", "verdict": "O", "reason": "DBトランザクション終了後の送信で進行中トランザクションがない原因と一致。"}
+{"id": "q02", "arm": "grep", "verdict": "O", "reason": "既定で無効だった指標が次回デプロイから出力される要点を含み資料と一致。"}
+{"id": "q18", "arm": "tool", "verdict": "O", "reason": "ローカルPVのPodが他ノードで立ち上がらない要点を含み資料と整合。"}
+{"id": "q48", "arm": "grep", "verdict": "O", "reason": "order-serviceと3つの確定パスを網羅し資料と一致。"}
+{"id": "q23", "arm": "grep", "verdict": "O", "reason": "optional化、デフォルト値設定、本番の上書き運用の要点を満たす。"}
+{"id": "q17", "arm": "tool", "verdict": "O", "reason": "接頭辞なしとJackson 3化・2既定値維持の要点を含み正確。"}
+{"id": "q15", "arm": "tool", "verdict": "O", "reason": "autoCompletedフラグの別途保持という要点を含み資料と整合。"}
+{"id": "q32", "arm": "grep", "verdict": "O", "reason": "フィルター値限定と許可リスト検証によるSQL反映防止の要点を含み正確。"}
+{"id": "q23", "arm": "tool", "verdict": "O", "reason": "optional化・デフォルト値設定・本番上書きの要点を網羅。"}
+{"id": "q58", "arm": "grep", "verdict": "O", "reason": "Sentinel切替済、主・複製ノード名とSentinel 3台を網羅。"}
+{"id": "q03", "arm": "tool", "verdict": "O", "reason": "昇降順フィールドと価格フィルター時のnested sortを正確に記述。"}
+{"id": "q18", "arm": "grep", "verdict": "O", "reason": "他ノードで立ち上がらない挙動と復旧時の動きを正確に説明。"}
+{"id": "q55", "arm": "grep", "verdict": "O", "reason": "実オブジェクトへのスタブ原因と@Spy+doReturnの修正を網羅。"}
+{"id": "q04", "arm": "grep", "verdict": "O", "reason": "ユーザーグラフ読込時にセキュリティデータが付随しないためと正確に回答。"}
+{"id": "q05", "arm": "tool", "verdict": "O", "reason": "this()修正、@Data禁止、ガードテスト導入の要点を正確に網羅"}
+{"id": "q06", "arm": "grep", "verdict": "O", "reason": "実習クラスター限定と本番での利用者による受動的確認の要点を網羅"}
+{"id": "q38", "arm": "tool", "verdict": "O", "reason": "除外で6つのアラートが事実上すべて鳴らなくなる要点を正確に説明"}
+{"id": "q02", "arm": "tool", "verdict": "O", "reason": "既定無効と次回デプロイからの指標出力の要点を正確に網羅"}
+{"id": "q12", "arm": "grep", "verdict": "O", "reason": "サーバー側漏えいの想定とインシデント対応・署名鍵交換の要点を網羅"}
+{"id": "q49", "arm": "grep", "verdict": "O", "reason": "ファミリー切断とnot found拒否応答の要点を資料通り正確に説明"}
+{"id": "q28", "arm": "grep", "verdict": "O", "reason": "LoggingMailSenderがデフォルトで記録のみ行う要点を満たす"}
+{"id": "q43", "arm": "grep", "verdict": "O", "reason": "60分キャッシュ回避のページサイズ変更と両エンジン同一値の要点を満たす"}
+{"id": "q04", "arm": "tool", "verdict": "O", "reason": "ユーザーグラフ読込時に付随取得を防ぐ要点を正確に回答"}
+{"id": "q45", "arm": "tool", "verdict": "O", "reason": "2026-11-21導入の遅延指標とアラート条件の要点を網羅"}
+{"id": "q39", "arm": "grep", "verdict": "O", "reason": "割引率で割る誤式と割引率が大きいほど割引幅が減る問題を正確に説明"}
+{"id": "q07", "arm": "tool", "verdict": "O", "reason": "本番未実行と初回実行後に件数と所要時間を記録する要点を満たす"}
+{"id": "q11", "arm": "grep", "verdict": "X", "reason": "書き込みモデルや注文IDキーのストア構造、二つ目のストア追加の要点が欠落。"}
+{"id": "q22", "arm": "grep", "verdict": "O", "reason": "デモ商品範囲限定、商品数とシーケンス点検、不整合時の拒否の要点を網羅。"}
+{"id": "q57", "arm": "tool", "verdict": "O", "reason": "ESベース採用、Redis追い出し回避、将来の廃棄不要の要点を網羅。"}
+{"id": "q08", "arm": "grep", "verdict": "O", "reason": "PgBouncerとプリペアド文の衝突および散発エラーの要点を網羅。"}
+{"id": "q52", "arm": "tool", "verdict": "O", "reason": "本番のトンネル直送・traefik不在とデモのホップ増の要点を網羅。"}
+{"id": "q44", "arm": "grep", "verdict": "O", "reason": "User-Role等ヘッダー有無による外部判定と管理者のみ許可の要点を網羅。"}
+{"id": "q45", "arm": "grep", "verdict": "O", "reason": "遅延メトリクスとアラートの要件・数値がすべて正確に含まれている。"}
+{"id": "q35", "arm": "grep", "verdict": "O", "reason": "TLS終端に対するHTTP接続とlocalhost誤判定の両原因を正確に説明。"}
+{"id": "q57", "arm": "grep", "verdict": "O", "reason": "ESベース方式の採用と、追い出し回避・コード流用の理由を正確に説明。"}
+{"id": "q13", "arm": "tool", "verdict": "O", "reason": "コントローラーの単一障害点と耐障害要件未達などの理由を正確に網羅。"}
+{"id": "q15", "arm": "grep", "verdict": "O", "reason": "autoCompletedフラグの保持とUI・通知での使い分けを正確に説明。"}
+{"id": "q42", "arm": "tool", "verdict": "O", "reason": "Sentinel第2段階のすぐ前という時期と状態層軽減の理由を正確に回答。"}
+{"id": "q37", "arm": "tool", "verdict": "O", "reason": "印だけでは不十分な点と合成商品限定による遮断の要点を正確に回答。"}
+{"id": "q60", "arm": "tool", "verdict": "O", "reason": "ロールバックコマンドとprod指定の要点を押さえ、資料とも一致。"}
+{"id": "q34", "arm": "tool", "verdict": "O", "reason": "フィルター処理の理由と定義先OpenApiSpecTestを正確に回答。"}
+{"id": "q58", "arm": "tool", "verdict": "O", "reason": "Sentinel移行済みと主・複製・Sentinel 3の構成を正確に回答。"}
+{"id": "q40", "arm": "tool", "verdict": "O", "reason": "コンパクション不可・集約読取不可・PGのPITRの要点をすべて網羅。"}
+{"id": "q32", "arm": "tool", "verdict": "O", "reason": "フィルター値限定と許可リスト検証でSQL直接入力を防ぐ要点を網羅。"}
