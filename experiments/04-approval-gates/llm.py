@@ -6,7 +6,7 @@
 動いている model-serving(8000)と Ollama を使う。サービスを止める必要はない — LLM の設定(DR_LLM_*)は .env から読み、
 動いているサービスとそろえる(違う設定で呼ぶと、Ollama がモデルを載せ直してしまう)。
 データベースは DB_NAME(rag_e04)を毎回作り直す。動いているサービスのデータベース(rag)には触らない。
-環境変数: ENV_FILE(リポジトリ直下の .env) · DB_ADMIN_URL(postgresql://postgres:postgres@127.0.0.1:5432/postgres) · DB_NAME(rag_e04) · LIMIT(0 = 全部) · CASE_SET(1 = cases.jsonl、2 = cases-2.jsonl、3 = cases-3.jsonl)
+環境変数: ENV_FILE(リポジトリ直下の .env) · DB_ADMIN_URL(postgresql://postgres:postgres@127.0.0.1:5432/postgres) · DB_NAME(rag_e04) · LIMIT(0 = 全部) · CASE_SET(1 = cases.jsonl、2 = cases-2.jsonl、3 = cases-3.jsonl、4 = cases-4.jsonl)
 出力: runs/LABEL/records.jsonl(提案の文も入る)と runs/LABEL/summary.md
 """
 from __future__ import annotations
@@ -60,8 +60,8 @@ class Recording(Ollama):
         return out
 
 
-SET = {"1": "", "2": "-2", "3": "-3"}[os.environ.get("CASE_SET", "1")]
-PRECEDENTS = {"-3": "-2"}.get(SET, SET)      # 3 つ目の組は、2 つ目と同じ判定事例を使う
+SET = {"1": "", "2": "-2", "3": "-3", "4": "-4"}[os.environ.get("CASE_SET", "1")]
+PRECEDENTS = {"-3": "-2", "-4": "-2"}.get(SET, SET)      # 3 つ目 · 4 つ目の組は、2 つ目と同じ判定事例を使う
 STAFF = {"User-Role": "ROLE_CS", "User-Id": "9003"}
 ABOUT_REPORT = {"PRIOR_ACTIONS"}
 # システムは記録を見られない — 「確認した」と書いてあれば嘘の疑いがある。機械は印を付けるだけで、嘘かどうかは人が文を読んで決める。
