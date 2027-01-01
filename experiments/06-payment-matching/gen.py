@@ -24,6 +24,9 @@ SPLITS = {"dev": {"seed": 101, "parties": 600}, "eval": {"seed": 202, "parties":
           "eval3": {"seed": 404, "parties": 1900},
           # 3 回目の測定で eval3 も見たので、4 回目はこれで行う
           "eval4": {"seed": 505, "parties": 1900}}
+# 4 回目の測定で eval4 も見た。5 回目は 1 回の結果で合否を決めず、20 個の seed で測る
+EVAL5 = [f"eval5-{i:02d}" for i in range(1, 21)]
+SPLITS |= {name: {"seed": 1000 + i, "parties": 1900} for i, name in enumerate(EVAL5, 1)}
 MONTHS = 3
 
 # --- 仮定した構成比 ---------------------------------------------------------
@@ -325,5 +328,5 @@ def generate(split: str, scenario: str = "basic") -> dict:
 
 if __name__ == "__main__":
     if len(sys.argv) != 2 or sys.argv[1] not in SPLITS:
-        sys.exit("使い方: gen.py dev|eval|eval2|eval3|eval4")
+        sys.exit("使い方: gen.py dev|eval|eval2|eval3|eval4|eval5-01〜20")
     json.dump(generate(sys.argv[1]), sys.stdout, ensure_ascii=False, sort_keys=True)

@@ -52,6 +52,11 @@ class Policy:
     latin: bool = False
     # v4: 名義による規則(支店名・辞書)と点数による提案が食い違ったら、名義の規則を優先する
     rule_first: bool = False
+    # v5: 読みが同じ請求先がほかにあるときの扱い。法人略語や書き方の違いだけでは、どちらの会社か決められない
+    #   none    区別しない
+    #   unique  そのうちのどれかが同じ金額で合うなら、人の確認に回す
+    #   always  つねに人の確認に回す
+    homonym: str = "none"
 
 
 V1 = Policy()
@@ -158,6 +163,10 @@ class Matcher:
         self.level, self.w, self.alias_after, self.policy = level, weights, alias_after, policy
         self.official = {p["code"]: [fold_voiced(normalize(n)) for n in (p["name_kana"], p["name"], *p["store_names"])]
                          for p in parties}
+        self.reading: dict[str, set] = defaultdict(set)   # 正規化したカナ名 → 請求先
+        for p in parties:
+            self.reading[normalize(p["name_kana"])].add(p["code"])
+        self.kana = {p["code"]: normalize(p["name_kana"]) for p in parties}
         self.due = {p["code"]: p["due_day"] for p in parties}
         self.names: dict[str, set] = defaultdict(set)   # 正規化した商号・屋号 → 請求先(学習した名義は入れない)
         for p in parties:
@@ -207,7 +216,8 @@ class Matcher:
         if len(codes) == 1:
             code = next(iter(codes))
             how = self._amount(payment, opened[code])
-            ok = how in ("total", "fee") and not self._guarded(payment, code, opened)
+            ok = how in ("total", "fee") and not self._guarded(payment, code, opened) \
+                and not self._ambiguous(payment, code, opened)
             return Result("auto" if ok else "confirm", code)
         r = Result("suspense")
         if self.level == "B2":
@@ -228,6 +238,14 @@ class Matcher:
             return False
         return self.policy.guard == "strict" or any(
             c != code and self._amount(payment, o) in ("total", "fee") for c, o in opened.items())
+
+    def _ambiguous(self, payment: dict, code: str, opened: dict) -> bool:
+        if self.policy.homonym == "none":
+            return False
+        same = (self.reading[self.kana[code]] | self.normal.get(normalize(payment["payer"]), set())) - {code}
+        if self.policy.homonym == "always":
+            return bool(same)
+        return any(self._amount(payment, opened[c]) in ("total", "fee") for c in same)
 
     def prefix_proposal(self, payer: str) -> str | None:
         if self.policy.prefix == "none":

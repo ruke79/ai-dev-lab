@@ -202,3 +202,17 @@ def test_committed_third_results_are_reproducible():
 def test_committed_fourth_results_are_reproducible():
     saved = json.loads((ROOT / "results/run4.json").read_text())
     assert saved == json.loads(json.dumps(evaluate.measure4()))
+
+
+@pytest.mark.parametrize("homonym,other,expected", [("none", 55_000, "auto"), ("unique", 55_000, "confirm"),
+                                                    ("unique", 70_000, "auto"), ("always", 70_000, "confirm")])
+def test_company_with_same_reading_is_held_when_it_also_fits(homonym, other, expected):
+    a = party("A", "株式会社中央工業", "チュウオウコウギョウ")
+    b = party("B", "中央興業株式会社", "チュウオウコウギョウ", front=False)
+    m = Matcher([a, b], "B1", policy=Policy(FEE_TABLE, homonym=homonym))
+    assert m.match(pay("ｶ)ﾁﾕｳｵｳｺｳｷﾞﾖｳ", 55_000), {"A": opened(55_000), "B": opened(other)}).outcome == expected
+
+
+def test_pooled_upper_bound_is_wider_when_errors_cluster_in_one_seed():
+    spread, clustered = [(1, 1000)] * 20, [(20, 1000)] + [(0, 1000)] * 19
+    assert evaluate.pooled_upper95(clustered) > evaluate.pooled_upper95(spread) >= evaluate.upper95(20, 20_000)

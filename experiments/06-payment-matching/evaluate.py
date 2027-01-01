@@ -8,6 +8,7 @@
   python3 evaluate.py run3    3 回目の測定(v2 と v3 を eval3 で比べる) → results/run3.json, results/tables3.md
   python3 evaluate.py tune4   v4t のしきい値を dev · eval · eval2 · eval3 で決める → weights-v4.json
   python3 evaluate.py run4    4 回目の測定(v3 · v4 · v4t を eval4 で比べる) → results/run4.json, results/tables4.md
+  python3 evaluate.py run5    5 回目の測定(v4 と v5 を 20 個の seed で比べる) → results/run5.json, results/tables5.md
 """
 from __future__ import annotations
 
@@ -17,7 +18,7 @@ import random
 import sys
 from collections import Counter, defaultdict
 from concurrent.futures import ProcessPoolExecutor
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from itertools import product
 from pathlib import Path
 
@@ -33,6 +34,10 @@ V2 = Policy(fees=FEE_TABLE, guard="unique")   # 開発用データ(dev + eval)�
 V3 = Policy(fees=FEE_TABLE, guard="unique", prefix="extend")   # v2 + 支店名つきの名義。dev + eval + eval2 で選んだ
 # v3 + 英字の名義を辞書でカナに直す + 名義の規則を優先。dev · eval · eval2 · eval3 で選んだ
 V4 = Policy(fees=FEE_TABLE, guard="unique", prefix="extend", latin=True, rule_first=True)
+# v4 + 読みが同じ請求先のどれかも同じ金額で合うなら、人の確認に回す。dev 〜 eval4 で選んだ
+V5 = replace(V4, homonym="unique")
+V5_ALWAYS = replace(V4, homonym="always")   # 比較用: 読みが同じ請求先があれば、つねに人の確認に回す
+MAX_WRONG = 0.001      # 誤消込率の条件(G1)。20 seed の合計に対する 95% 上限で判定する
 TUNE_SPLITS = ("dev", "eval", "eval2", "eval3")
 MIN_ABSTAIN = 0.95     # 該当なしでの棄権の条件(G4)
 
@@ -351,6 +356,79 @@ def tables4(res: list[dict]) -> str:
     return "\n".join(L) + "\n"
 
 
+VARIANTS5 = {"v4": "4 回目のルール", "v5": "v4 + 読みが同じ請求先も同じ金額で合うなら確認に回す",
+             "つねに確認": "v4 + 読みが同じ請求先があれば、金額によらず確認に回す(比較用)"}
+
+
+def _one5(job: tuple[str, str, str]) -> dict:
+    scenario, learn, split = job
+    data = gen.generate(split, scenario)
+    w = Weights(**json.loads((HERE / "weights-v2.json").read_text())[scenario])
+    # 候補の提示(B2)は自動消込の判定を変えないので、v5 の分だけを計算する
+    runs = {"v4": simulate(data, "B1", w, LEARN[learn], policy=V4), "v5": simulate(data, "B2", w, LEARN[learn], policy=V5),
+            "つねに確認": simulate(data, "B1", w, LEARN[learn], policy=V5_ALWAYS)}
+    out = {"split": split, "payments": len(runs["v4"])}
+    for v, rows in runs.items():
+        auto = [r for r in rows if r["outcome"] == "auto"]
+        wrong = [r for r in auto if r["code"] != r["truth"]]
+        out[v] = {"auto": len(auto), "wrong": len(wrong), "causes": dict(sorted(Counter(r["cause"] for r in wrong).items()))}
+    s = [r for r in runs["v5"] if r["outcome"] == "suspense"]
+    prop, none = [r for r in s if r["proposal"]], [r for r in s if not r["truth"]]
+    out["proposals"] = {"suspense": len(s), "made": len(prop), "correct": sum(r["proposal"] == r["truth"] for r in prop),
+                        "none": len(none), "abstained": sum(r["proposal"] is None for r in none)}
+    return out
+
+
+def measure5() -> list[dict]:
+    jobs = list(product(gen.SCENARIOS, LEARN, gen.EVAL5))
+    with ProcessPoolExecutor() as ex:
+        done = dict(zip(jobs, ex.map(_one5, jobs)))
+    return [{"scenario": sc, "generator_version": gen.VERSION, "runs": {ln: [done[sc, ln, s] for s in gen.EVAL5] for ln in LEARN}}
+            for sc in gen.SCENARIOS]
+
+
+def pooled_upper95(seeds: list[tuple[int, int]]) -> float:
+    """(誤り, 件数) を seed ごとに並べたものの、合計の誤り率の片側 95% 上限。
+
+    1 件ずつ独立とみなした上限と、seed を単位に再抽出した上限の大きい方。同じ請求先の誤りは毎月繰り返すので、前者だけでは甘い。
+    """
+    k, n = sum(a for a, _ in seeds), sum(b for _, b in seeds)
+    rng, stats = random.Random(1), []
+    for _ in range(4000):
+        s = rng.choices(seeds, k=len(seeds))
+        stats.append(sum(a for a, _ in s) / sum(b for _, b in s))
+    return max(upper95(k, n), sorted(stats)[int(4000 * 0.95)])
+
+
+def tables5(res: list[dict]) -> str:
+    L = ["`evaluate.py run5` が書き出したもの。手で直さない。", "", f"どれも同じ入金(seed {len(gen.EVAL5)} 個、各 1,900 社)で測る。", ""]
+    L += [f"- {v}: {d}" for v, d in VARIANTS5.items()] + [""]
+    for r in res:
+        L += [f"# 条件: {r['scenario']}", "", "## 誤消込", "",
+              "| 名義の学習 | ルール | 自動消込 | 誤消込 | 誤消込率 | 95% 上限 | 0.1% 以下か | seed ごとの件数 | 原因 |", "|---|---|---|---|---|---|---|---|---|"]
+        for ln, xs in r["runs"].items():
+            for v in VARIANTS5:
+                seeds = [(x[v]["wrong"], x[v]["auto"]) for x in xs]
+                k, n, up = sum(a for a, _ in seeds), sum(b for _, b in seeds), pooled_upper95(seeds)
+                dist = "、".join(f"{c}件×{m}" for c, m in sorted(Counter(a for a, _ in seeds).items()))
+                causes = sum((Counter(x[v]["causes"]) for x in xs), Counter())
+                L.append(f"| {ln} | {v} | {n:,} | {k} | {pct(k / n, 3)} | {pct(up, 3)} | {'満たす' if up <= MAX_WRONG else '**満たさない**'} | {dist} "
+                         f"| {'、'.join(f'{c} {m}' for c, m in causes.most_common()) or '—'} |")
+        L += ["", "## 提案(v5。v4 と同じ)", "",
+              "| 名義の学習 | 提案の正答率(最小〜最大) | 90% 以上の seed | 該当なしでの棄権(最小〜最大) | 95% 以上の seed | 調査不要率(最小〜最大) |", "|---|---|---|---|---|---|"]
+        for ln, xs in r["runs"].items():
+            p = [x["proposals"] for x in xs]
+            row = [f"| {ln} "]
+            for a, b, floor in (("correct", "made", MIN_PRECISION), ("abstained", "none", MIN_ABSTAIN), ("correct", "suspense", None)):
+                rates = [y[a] / y[b] for y in p]
+                row.append(f"| {pct(sum(y[a] for y in p) / sum(y[b] for y in p))} ({pct(min(rates))}〜{pct(max(rates))}) ")
+                if floor:
+                    row.append(f"| {sum(x >= floor for x in rates)} / {len(rates)} ")
+            L.append("".join(row) + "|")
+        L.append("")
+    return "\n".join(L) + "\n"
+
+
 def _measure(fn, split: str) -> list[dict]:
     jobs = list(product(gen.SCENARIOS, LEARN))
     with ProcessPoolExecutor() as ex:
@@ -448,7 +526,11 @@ if __name__ == "__main__":
         (HERE / "results/run4.json").write_text(json.dumps(measure4(), ensure_ascii=False, indent=1) + "\n")
         (HERE / "results/tables4.md").write_text(tables4(json.loads((HERE / "results/run4.json").read_text())))
         print((HERE / "results/tables4.md").read_text())
+    elif sys.argv[1:] == ["run5"]:
+        (HERE / "results/run5.json").write_text(json.dumps(measure5(), ensure_ascii=False, indent=1) + "\n")
+        (HERE / "results/tables5.md").write_text(tables5(json.loads((HERE / "results/run5.json").read_text())))
+        print((HERE / "results/tables5.md").read_text())
     elif sys.argv[1:] == ["tune4"]:
         (HERE / "weights-v4.json").write_text(json.dumps({s: tune4(s) for s in gen.SCENARIOS}, indent=2) + "\n")
     else:
-        sys.exit("使い方: evaluate.py tune|run|tune2|run2|run3|tune4|run4")
+        sys.exit("使い方: evaluate.py tune|run|tune2|run2|run3|tune4|run4|run5")
