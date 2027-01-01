@@ -283,3 +283,14 @@ def test_measure_is_compared_with_the_last_one_when_there_is_a_history():
     # 引用がなくても、加重していないことは知らせる。引用がないこと自体は UNCITED が知らせる。
     assert check(S7, ("cheating", S7), cited=()) == "NOT_ESCALATED" and check(S30, cited=()) is None
     assert check(S7, cited=(2,)) == "CITED_MEASURE_UNKNOWN"
+
+
+def test_review_criteria_are_sentences_lifted_from_precedents_of_the_same_kind():
+    from domain_rag.review import criteria
+    p = [{"title": "通報事例 #19 — spam", "content": "## 判定の根拠\n\nチャット記録で連投を確認した。宣伝の連投は、初回のため警告とした。2回目は7日間、3回目以降は30日間の停止とする。"},
+         {"title": "通報事例 #20 — spam", "content": "募集の書き込みは1回だけだった。連投ではないため却下とした。"},
+         {"title": "通報事例 #11 — harassment", "content": "2回目のため7日間の利用停止とした。"},
+         {"title": "通報事例 #23 — spam", "content": "2回目は7日間、3回目以降は30日間の停止とする。"}]
+    got = criteria({"reason": "spam"}, p)      # 別の種類 · 基準を述べていない文 · 同じ文の重複は出さない
+    assert got == [{"n": 1, "text": "宣伝の連投は、初回のため警告とした。"}, {"n": 1, "text": "2回目は7日間、3回目以降は30日間の停止とする。"}]
+    assert criteria({"reason": "threat"}, p) == [] and len(criteria({"reason": "spam"}, p, limit=1)) == 1
