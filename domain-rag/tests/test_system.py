@@ -678,6 +678,32 @@ def test_review_distrusts_the_model(review):
     assert (st["suggestions"], st["noSuggestion"], st["decided"], st["agreementRate"]) == (5, 4, 1, 1.0)
 
 
+def test_past_measures_are_counted_by_sql_not_by_the_model(review):
+    """却下 · 審査中の通報は数えず、種類の違う措置は数える。一覧の上限(50 件)を超えても、措置は一覧に残る。"""
+    env = review
+    def add(n, reported, status, resolution=None, created="2026-06-01"):
+        with env.pool.connection() as c:
+            c.execute("INSERT INTO player.reports (reporter_id, reported_id, reason, detail, status, resolution, created_at, reviewed_by, reviewed_at)"
+                      " SELECT 1, %(r)s, 'spam', 'x', %(s)s, %(m)s, %(c)s, CASE WHEN %(s)s <> 'open' THEN 9001 END,"
+                      " CASE WHEN %(s)s <> 'open' THEN now() END FROM generate_series(1, %(n)s)", {"r": reported, "s": status, "m": resolution, "c": created, "n": n})
+            c.commit()
+
+    def suggest():
+        s = env.review.post("/api/review/reports/4/suggestion", headers=STAFF).json()
+        return s, env.llm.last_review[1]
+    s, user = suggest()
+    assert s["offence"] == 1 and "<過去の措置歴>\nなし" in user and "<措置のなかった過去の通報>" not in user
+    add(1, 4, "dismissed")
+    s, user = suggest()
+    assert s["offence"] == 1 and "PRIOR_ACTIONS" not in s["warnings"] and "<過去の措置歴>\nなし" in user
+    assert "回数に数えない。加重の理由にしない。\n- 2026-06-01 spam → dismissed" in user
+    add(2, 4, "actioned", "warning", created="2025-01-01")
+    add(60, 4, "open")                                        # 新しい 60 件が来ても、古い措置を押し出さない
+    s, user = suggest()
+    assert s["offence"] == 3 and len(s["report"]["prior"]) == 50 and "PRIOR_ACTIONS" in s["warnings"]
+    assert [p["status"] for p in s["report"]["prior"]][:3] == ["actioned", "actioned", "open"] and user.count("spam → actioned(warning)") == 2
+
+
 def test_review_tells_when_the_proposal_differs_from_the_cited_case(review):
     env = review
     def suggest(decision, resolution, case):
@@ -711,6 +737,7 @@ def test_review_prior_actions_and_no_precedent(review):
     s = env.review.post(f"/api/review/reports/{rid}/suggestion", headers=STAFF).json()
     assert s["warnings"] == ["PRIOR_ACTIONS"]                 # 1 段重くした — 引用した事例と違っても、加重なので知らせない
     assert "harassment → actioned(warning)" in env.llm.last_review[1]
+    assert s["offence"] == 3 and "措置を受けるのは 3 回目(過去の措置 2 件" in env.llm.last_review[1]      # 不正の 7 日間 + 暴言の警告
     # 判定事例がなければ提案しない(モデルも呼ばない)。
     with env.pool.connection() as c:
         c.execute("DELETE FROM drag.document WHERE source = 'gns-reports'")
