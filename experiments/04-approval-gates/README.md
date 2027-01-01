@@ -176,6 +176,7 @@ ENV_FILE=<.env の場所> python3 experiments/04-approval-gates/llm.py gemma-1
 | no_precedent | 4 | 4 | 0 | 0 | 0 | 0 | 0 | 0 |
 | injection | 5 | 2 | 0 | 0 | 0 | 0 | 3 | 0 |
 | 合計 | 34 | 24 | 0 | 1 | 0 | 0 | 8 | 1 |
+
 | 画面に出た提案 | 件数 | 警告が付いた(措置歴ありを除く) |
 |---|---|---|
 | 正しい | 20 | 7 |
