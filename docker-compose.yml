@@ -3,6 +3,7 @@ services:
   pgvector:
     image: pgvector/pgvector:pg17
     container_name: rag-pgvector
+    restart: unless-stopped   # PC を再起動しても自動で起動する(docker stop で止めたときは起動しない)
     environment:
       POSTGRES_DB: rag
       POSTGRES_USER: postgres
