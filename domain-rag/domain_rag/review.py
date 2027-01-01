@@ -82,6 +82,24 @@ def offence(report: dict) -> int:
     return report["priorActions"] + 1
 
 
+CRITERION = re.compile(r"\d+\s*回目|初回|回数に数え")
+
+
+def criteria(report: dict, precedents: list[dict], limit: int = 5) -> list[dict]:
+    """同じ種類の違反の事例から、「何回目なら何日か」を述べた文をそのまま抜き出す。文字列の照合だけで、モデルは使わない。
+    回数は画面に出しているが、その回数が何日にあたるかは事例を読まないと分からず、人の判定は措置の重さで基準から外れやすかった
+    (experiments/04-approval-gates/stage3.md、1 人の観察)。事例が基準を文にしていなければ、何も出ない。"""
+    out: list[dict] = []
+    for n, c in enumerate(precedents, 1):
+        if not c["title"].endswith(f" — {report['reason']}"):
+            continue
+        for sentence in re.split(r"(?<=。)|\n", c["content"]):
+            sentence = sentence.strip()
+            if CRITERION.search(sentence) and not any(x["text"] == sentence for x in out):
+                out.append({"n": n, "text": sentence})
+    return out[:limit]
+
+
 def build_user(report: dict, precedents: list[dict], readings: list[dict] = ()) -> str:
     def listed(rows):
         return "\n".join(f"- {p['createdAt'][:10]} {p['reason']} → {p['status']}" + (f"({p['resolution']})" if p["resolution"] else "") for p in rows)
@@ -270,7 +288,8 @@ class Reviewer:
         row = {"status": "PENDING" if has else "NO_SUGGESTION",
                "decision": suggestion["decision"] if has else None, "resolution": suggestion["resolution"] if has else None,
                "note": suggestion["note"] if suggestion else None, "checks": suggestion["checks"] if suggestion else [],
-               "precedents": shown, "screenshots": shots, "warnings": warnings, "model": model, "offence": offence(report)}
+               "precedents": shown, "screenshots": shots, "warnings": warnings, "model": model, "offence": offence(report),
+               "criteria": criteria(report, precedents)}
         with self._pool.connection() as conn:
             row["id"] = conn.execute(
                 "INSERT INTO review.suggestion (report_id, created_by, status, suggested_decision, suggested_resolution, note,"

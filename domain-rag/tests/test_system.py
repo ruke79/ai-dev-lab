@@ -599,6 +599,7 @@ def test_review_suggestion_then_human_decision(review):
     s = env.review.post("/api/review/reports/4/suggestion", headers=STAFF).json()
     assert (s["status"], s["decision"], s["resolution"]) == ("PENDING", "actioned", "warning")
     assert s["warnings"] == [] and s["checks"] and s["report"]["reported"] == "sample_player_04"
+    assert s["criteria"] == [{"n": 1, "text": "暴言は初回のため警告とし、メッセージ機能を72時間制限した。"}]      # 同じ種類の事例にある基準の文を、そのまま
     assert s["precedents"] and all(p["path"].startswith("report/") for p in s["precedents"]) and s["precedents"][0]["cited"]
     paths = [p["path"] for p in s["precedents"]]
     assert len(paths) == len(set(paths)) and "判定の根拠" in s["precedents"][0]["content"]      # 1通報 = 1事例(チャンクをまとめる)
