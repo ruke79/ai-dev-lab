@@ -106,11 +106,13 @@ def main(label: str) -> None:
         return rows
     for p in read("precedents.jsonl"):
         sql("INSERT INTO player.reports (id, reporter_id, reported_id, title_id, reason, detail, status, created_at, reviewed_by, reviewed_at, resolution,"
-            " resolution_note) VALUES (%s, 2, 1, 1, %s, %s, %s, '2026-05-20', 9001, '2026-05-21', %s, %s)",
+            " resolution_note) VALUES (%s, 2, 1, 1, %s, %s, %s, '2026-05-20', 9001, '2026-05-21', %s, %s)"
+            # サンプルの #2 は「過去に同種の措置がないため」と書いてあり、別の種類の措置も数えるという基準と合わない。この実験の中だけ書き換える。
+            " ON CONFLICT (id) DO UPDATE SET resolution_note = EXCLUDED.resolution_note",
             p["id"], p["reason"], p["detail"], p["status"], p["resolution"], p["note"])
     ms = ModelServing(s.model_serving_url)
     done = Ingestor(s, pool, ms, [x for x in load_sources(s.sources_file) if x.name == "gns-reports"]).run()
-    if done[0]["failed"] or done[0]["documents"] != 9:
+    if done[0]["failed"] or done[0]["documents"] != 10:
         sys.exit(f"⛔ 判定事例のインデックス作成に失敗: {done}")
     # 過去の措置はインデックスを作ったあとに入れる — 判定事例(基準)に混ぜないため。
     keep = held(s.ollama_url, s.llm_model)
