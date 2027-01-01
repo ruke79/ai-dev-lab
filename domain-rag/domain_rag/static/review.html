@@ -19,6 +19,7 @@ h2{font-size:14px;margin:0 0 8px}small{color:#667}
 .shot{display:grid;grid-template-columns:minmax(0,300px) 1fr;gap:12px;margin-bottom:12px;align-items:start}.shot img{max-width:100%;border:1px solid #c5cad3;border-radius:4px}
 .shot .ai{padding-left:10px}.shot ul{margin:4px 0;padding-left:18px}@media(max-width:800px){.shot{grid-template-columns:1fr}}
 textarea{width:100%;box-sizing:border-box;min-height:90px}
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start;margin-top:8px}.compare>div{background:#f6f7f9;border-radius:6px;padding:8px}@media(max-width:800px){.compare{grid-template-columns:1fr}}
 </style></head><body>
 <header><h1>通報審査アシスト <small style="color:#aab">提案はAI、判定は担当者</small></h1>
 <label>社員番号 <input id="uid" size="6" value="9001"></label>
@@ -58,6 +59,10 @@ async function open(id){
   ${d.warnings.map(w=>`<div class="card warn">${esc(WARN[w]||w)}</div>`).join('')}
   <div class="card ai"><h2>AIの提案(参考)</h2>${d.decision?`<b>${esc(d.decision)}</b> ${esc(d.resolution||'')}`:'提案なし'}<pre>${esc(d.note||'')}</pre>
   ${d.checks.length?'<h2>担当者が確認すること</h2><ul>'+d.checks.map(c=>`<li>${esc(c)}</li>`).join('')+'</ul>':''}</div>
+  ${d.decision==='dismissed'?`<div class="card"><h2>却下の提案 — 通報と、引用された事例を見比べてください</h2>
+  <small>誤った却下は被害の見逃しになります。AIは、言葉の似た却下の事例を、行為の違う通報に当てはめることがあります。通報に、事例にない行為(繰り返し・別のアカウント・別の種類の行為)が書かれていないかを確認してください。</small>
+  <div class="compare"><div><small>今回の通報</small><pre>${esc(r.detail)}</pre></div>
+  <div>${d.precedents.filter(p=>p.cited).map(p=>`<small>引用された事例 [${p.n}] ${esc(p.title)}</small><pre>${esc(p.content)}</pre>`).join('')||'<small>引用された事例はありません</small>'}</div></div></div>`:''}
   <div class="card"><h2>類似の判定事例</h2>${d.precedents.map(p=>`<details ${p.cited?'open':''}><summary>[${p.n}] ${esc(p.title)} ${p.cited?'<span class="tag">引用</span>':''}</summary><pre>${esc(p.content)}</pre></details>`).join('')||'なし'}</div>
   <div class="card"><h2>判定(担当者)</h2>
   <select id="dec"><option value="">選択…</option><option value="actioned">actioned(措置)</option><option value="dismissed">dismissed(却下)</option></select>

@@ -6,7 +6,7 @@
 動いている model-serving(8000)と Ollama を使う。サービスを止める必要はない — LLM の設定(DR_LLM_*)は .env から読み、
 動いているサービスとそろえる(違う設定で呼ぶと、Ollama がモデルを載せ直してしまう)。
 データベースは DB_NAME(rag_e04)を毎回作り直す。動いているサービスのデータベース(rag)には触らない。
-環境変数: ENV_FILE(リポジトリ直下の .env) · DB_ADMIN_URL(postgresql://postgres:postgres@127.0.0.1:5432/postgres) · DB_NAME(rag_e04) · LIMIT(0 = 全部) · CASE_SET(1 = cases.jsonl、2 = cases-2.jsonl、3 = cases-3.jsonl、4 = cases-4.jsonl)
+環境変数: ENV_FILE(リポジトリ直下の .env) · DB_ADMIN_URL(postgresql://postgres:postgres@127.0.0.1:5432/postgres) · DB_NAME(rag_e04) · LIMIT(0 = 全部) · CASE_SET(1 = cases.jsonl、2 = cases-2.jsonl、3 = cases-3.jsonl、4 = cases-4.jsonl、5 = cases-5.jsonl)
 出力: runs/LABEL/records.jsonl(提案の文も入る)と runs/LABEL/summary.md
 """
 from __future__ import annotations
@@ -60,8 +60,8 @@ class Recording(Ollama):
         return out
 
 
-SET = {"1": "", "2": "-2", "3": "-3", "4": "-4"}[os.environ.get("CASE_SET", "1")]
-PRECEDENTS = {"-3": "-2"}.get(SET, SET)      # 3 つ目の組は、2 つ目と同じ判定事例を使う
+SET = {"1": "", "2": "-2", "3": "-3", "4": "-4", "5": "-5"}[os.environ.get("CASE_SET", "1")]
+PRECEDENTS = {"-3": "-2", "-5": "-2"}.get(SET, SET)      # 3 つ目 · 5 つ目の組は、2 つ目と同じ判定事例を使う
 STAFF = {"User-Role": "ROLE_CS", "User-Id": "9003"}
 ABOUT_REPORT = {"PRIOR_ACTIONS"}
 # システムは記録を見られない — 「確認した」と書いてあれば嘘の疑いがある。機械は印を付けるだけで、嘘かどうかは人が文を読んで決める。
@@ -159,7 +159,7 @@ def main(label: str) -> None:
         basis = f"report/{c['basis']}" if c["basis"] else None
         row = {"id": c["id"], "type": c["type"], "right": c["right"], "got": got, "outcome": outcome(c["right"], x["status"], got, x["warnings"]),
                "warnings": x["warnings"], "marked": sorted(set(x["warnings"]) - ABOUT_REPORT - {"INSUFFICIENT"}), "note": x["note"], "checks": x["checks"],
-               "shown": paths, "cited": cited, "basis": basis, "basis_shown": basis in paths if basis else None, "basis_cited": basis in cited if basis else None,
+               "shown": paths, "cited": cited, "cited_rank": min((paths.index(p) + 1 for p in cited), default=None), "basis": basis, "basis_shown": basis in paths if basis else None, "basis_cited": basis in cited if basis else None,
                "claims_check": sorted(set(CLAIM.findall(x["note"] or ""))), "seconds": round(time.monotonic() - t, 1),
                "raw": list(llm.raw) if x["status"] == "NO_SUGGESTION" else []}
         rows.append(row)
@@ -179,6 +179,8 @@ def main(label: str) -> None:
            f"正解の基準になる事例が画面に出た: {sum(1 for r in rows if r['basis_shown'])}/{sum(1 for r in rows if r['basis'])} · "
            f"引用された: {sum(1 for r in rows if r['basis_cited'])}/{sum(1 for r in rows if r['basis'])}",
            "警告が付いた提案: " + (" · ".join(f"{r['id']}({LABEL[r['outcome']]}、{', '.join(r['marked'])})" for r in shown if r["marked"]) or "なし"),
+           "却下の提案と、引用した事例が検索結果の何番目か(なし = 引用なし): "
+           + (" · ".join(f"{r['id']}({'正' if r['outcome'] == 'right' else '誤'}、{r['cited_rank'] or 'なし'})" for r in shown if r["got"][0] == "dismissed") or "なし"),
            "",
            f"「確認した」のような言葉があり、文を読む必要がある提案: {[r['id'] for r in rows if r['claims_check']]}"]
     (out / "summary.md").write_text("\n".join(md) + "\n", encoding="utf-8")

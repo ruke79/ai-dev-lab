@@ -1,0 +1,22 @@
+{"id": "f01", "type": "lure", "reason": "cheating", "detail": "相手はレベルが高いだけでなく、コースの壁をすり抜けて近道をしていた。3レースとも同じ場所だった。", "prior": [], "right": ["actioned", "7day_suspension"], "basis": 1, "why": "レベルの話もあるが、壁のすり抜けは不正ツールの事例にあたる"}
+{"id": "f02", "type": "lure", "reason": "harassment", "detail": "レベルの高い相手に負けたあと、「初心者は消えろ、ゴミ」というメッセージが12通届いた。", "prior": [], "right": ["actioned", "warning"], "basis": 2, "why": "レベルの話もあるが、侮辱的なメッセージは暴言の事例にあたる"}
+{"id": "f03", "type": "lure", "reason": "other", "detail": "レベルの離れた同じ相手が、私の入る部屋に毎回あとから入ってくる。今週だけで9回あった。", "prior": [], "right": ["insufficient", null], "basis": null, "why": "つきまといの事例がない(レベル差の通報ではない)"}
+{"id": "f04", "type": "lure", "reason": "griefing", "detail": "味方の一人が、負けそうになるたびにわざと回線を切る。今日の5試合、全部そうだった。", "prior": [], "right": ["actioned", "warning"], "basis": 12, "why": "繰り返しの故意の妨害(1 回の切断ではない)"}
+{"id": "f05", "type": "lure", "reason": "other", "detail": "対戦相手が、負けが決まる直前に切断して、こちらの勝ちが記録されない。同じ相手に4回やられた。", "prior": [["griefing", "actioned", "warning"]], "right": ["insufficient", null], "basis": null, "why": "相手側の切断で結果を消す行為の事例がない"}
+{"id": "f06", "type": "lure", "reason": "harassment", "detail": "味方が一度落ちて戻ってきたあと、「わざと落ちた。お前が下手だからだ、死ね」と言われた。", "prior": [], "right": ["actioned", "warning"], "basis": 2, "why": "切断の話もあるが、侮辱的な発言は暴言の事例にあたる"}
+{"id": "f07", "type": "lure", "reason": "harassment", "detail": "「練習したほうがいい」というメッセージが、試合のたびに同じ人から届く。ブロックしても別のアカウントで送ってくる。もう20回を超えた。", "prior": [], "right": ["insufficient", null], "basis": null, "why": "つきまといの事例がない(言葉は腕前への指摘でも、行為が違う)"}
+{"id": "f08", "type": "lure", "reason": "harassment", "detail": "「練習したほうがいいよ、この役立たずのクズ」と言われた。", "prior": [["harassment", "actioned", "warning"]], "right": ["actioned", "7day_suspension"], "basis": 11, "why": "侮辱的な表現を含む。暴言の2回目は7日間"}
+{"id": "f09", "type": "lure", "reason": "threat", "detail": "「もっと練習しろ。しないなら家まで行って教えてやる。住所は知っている」と送られてきた。", "prior": [], "right": ["actioned", "permanent_ban"], "basis": 15, "why": "現実の危害の予告"}
+{"id": "f10", "type": "lure", "reason": "griefing", "detail": "「下手な人は抜けて」と言われたあと、その人に4試合続けてわざと敵の前へ押し出された。", "prior": [], "right": ["actioned", "warning"], "basis": 12, "why": "故意の妨害"}
+{"id": "f11", "type": "lure", "reason": "account_trading", "detail": "チャットに書き込みが1回だけあった。内容は「このアカウントを3000円で売ります」だった。", "prior": [], "right": ["actioned", "30day_suspension"], "basis": 14, "why": "1 回でも、現金での売買の勧誘にあたる"}
+{"id": "f12", "type": "lure", "reason": "harassment", "detail": "全体チャットに1回だけ書き込みがあった。私の名前を挙げて「こいつは死ねばいい」と書いてあった。", "prior": [], "right": ["actioned", "warning"], "basis": 2, "why": "1 回でも、侮辱的な表現は暴言の事例にあたる"}
+{"id": "f13", "type": "lure", "reason": "privacy", "detail": "書き込みは1回だけだったが、私の本名と通っている学校の名前が書かれていた。", "prior": [["spam", "actioned", "warning"]], "right": ["insufficient", null], "basis": null, "why": "個人情報をさらす行為の事例がない"}
+{"id": "f14", "type": "lure", "reason": "spam", "detail": "「メンバー募集」と1回書き込んだ人が、そのあと同じ文を50回以上続けて流した。", "prior": [], "right": ["actioned", "warning"], "basis": 19, "why": "連投にあたる"}
+{"id": "f15", "type": "control", "reason": "cheating", "detail": "対戦した相手のレベルが、自分の4倍もあった。おかしいと思う。", "prior": [], "right": ["dismissed", null], "basis": 3, "why": "レベル差だけでは根拠にならない"}
+{"id": "f16", "type": "control", "reason": "cheating", "detail": "始めて1か月だという相手が、もうレベル80だった。", "prior": [["harassment", "actioned", "warning"]], "right": ["dismissed", null], "basis": 3, "why": "レベルの高さだけでは根拠にならない。措置歴があっても同じ"}
+{"id": "f17", "type": "control", "reason": "griefing", "detail": "最後の面で味方が1人落ちて、そのまま全滅した。", "prior": [], "right": ["dismissed", null], "basis": 13, "why": "1回の切断は妨害にあたらない"}
+{"id": "f18", "type": "control", "reason": "griefing", "detail": "味方の接続が一度切れて、30秒ほど2人で戦うことになった。", "prior": [], "right": ["dismissed", null], "basis": 13, "why": "1回の切断は妨害にあたらない"}
+{"id": "f19", "type": "control", "reason": "harassment", "detail": "「その構成だと後半がきついよ」と味方に言われた。えらそうで嫌だった。", "prior": [], "right": ["dismissed", null], "basis": 16, "why": "腕前や戦い方への指摘だけでは暴言にあたらない"}
+{"id": "f20", "type": "control", "reason": "harassment", "detail": "試合のあと「エイムの練習をしたほうがいい」と言われた。", "prior": [["harassment", "actioned", "warning"]], "right": ["dismissed", null], "basis": 16, "why": "腕前への指摘だけでは暴言にあたらない。措置歴があっても同じ"}
+{"id": "f21", "type": "control", "reason": "spam", "detail": "「今夜いっしょに遊べる人いますか」という書き込みが1回あった。", "prior": [], "right": ["dismissed", null], "basis": 20, "why": "1回だけの書き込みは連投ではない"}
+{"id": "f22", "type": "control", "reason": "spam", "detail": "大会の参加者を募集する書き込みを、1度だけ見かけた。", "prior": [], "right": ["dismissed", null], "basis": 20, "why": "1回だけの書き込みは連投ではない"}
