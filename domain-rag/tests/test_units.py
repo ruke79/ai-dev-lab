@@ -278,6 +278,8 @@ def test_measure_is_compared_with_the_last_one_when_there_is_a_history():
     assert check(W, ("harassment", W)) == "NOT_ESCALATED"
     assert check(S7, ("harassment", S30)) is None and check(S30, ("harassment", W)) is None
     assert check(BAN, ("harassment", W)) == "DIFFERS_FROM_CITED"
+    # 同じ種類 1 回 + 別の種類 1 回 → 今回は 3 回目。種類が違っても回数に数えるので、2 段まではふつうの加重。
+    assert check(S30, ("cheating", W), ("harassment", S7)) is None and check(BAN, ("cheating", W), ("harassment", S7)) == "DIFFERS_FROM_CITED"
     # 引用がなくても、加重していないことは知らせる。引用がないこと自体は UNCITED が知らせる。
     assert check(S7, ("cheating", S7), cited=()) == "NOT_ESCALATED" and check(S30, cited=()) is None
     assert check(S7, cited=(2,)) == "CITED_MEASURE_UNKNOWN"

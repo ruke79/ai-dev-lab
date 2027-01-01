@@ -143,12 +143,14 @@ def check_measure(suggestion: dict, report: dict, precedents: list[dict], cited:
 
     措置歴がなければ、引用した事例と比べる。措置歴があれば加重するのが基準なので、事例と違うのがふつうである — 事例ではなく前回と比べ、
     重くなっていないときに知らせる(NOT_ESCALATED)。違反の種類が違う措置も回数に数えるが、種類が違えば措置の重さは比べられないので、
-    いちばん軽い「警告」のままのときだけ知らせる。却下の提案と、2 段以上重い提案は、措置歴があっても事例と比べる。
+    いちばん軽い「警告」のままのときだけ知らせる。却下の提案と、回数の分より重い提案は、措置歴があっても事例と比べる
+    (1 回につき 1 段。同じ種類は前回がいちばん重い 1 回分、別の種類は措置の数だけ数える)。
     却下された過去の通報は、措置歴ではない。"""
     actions = [p for p in report["prior"] if p["status"] == "actioned"]
     if actions and suggestion["decision"] == "actioned":
         now = _severity("actioned", suggestion["resolution"])
         same = [_severity("actioned", p["resolution"]) for p in actions if p["reason"] == report["reason"]]
+        steps = len(actions) - len(same) + (1 if same else 0)
         if same:
             if now <= max(same):
                 return "NOT_ESCALATED"
@@ -158,7 +160,7 @@ def check_measure(suggestion: dict, report: dict, precedents: list[dict], cited:
                 return "NOT_ESCALATED"
             known = [_severity(*next(iter(v))) for i in cited if len(v := precedents[i - 1]["verdicts"]) == 1]
             base = max(known, default=now)
-        if now - base <= 1:
+        if now - base <= steps:
             return None
     return compare_with_cited(suggestion, precedents, cited) if cited else None
 
