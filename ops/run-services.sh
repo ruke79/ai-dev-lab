@@ -7,15 +7,7 @@
 #   ops/run-services.sh status   ポートごとの状態
 #   ops/run-services.sh start query player   名前を並べると、そのサービスだけ(model ingest query player review)
 #
-# 接続先のパスワードはここに書かない。リポジトリ直下の .env(git には入らない)から読む:
-#   QUERY_DB_URL=postgresql://drag_reader:<値>@localhost:5432/rag       # 8102(読み取り専用アカウント)
-#   PLAYER_DB_URL=postgresql://player_service:<値>@localhost:5432/rag   # 8103
-#   DR_LLM_MODEL=gemma4:12b                                              # 任意
-#   DR_LLM_KEEP_LOADED=0                                                 # 任意。LLM を GPU に載せたままにしない(既定は 8102 の起動で載せ、停止で下ろす)
-#   DR_LLM_NUM_THREAD=6                                                  # 任意。LLM の CPU スレッド数(物理コアの半分くらい。埋め込みとの取り合いを減らす)
-#   DR_LLM_NUM_GPU=40                                                    # 任意。GPU に載せる層の数を固定する(測定を比べるとき)
-#   DR_DOMAIN_ANALYSIS_DIR=$HOME/domain-analysis                         # 任意(8101)
-#   MS_VENV=/path/to/model-serving/.venv                                 # 任意(別の場所の仮想環境を使うとき)
+# 接続先のパスワードと設定は、リポジトリ直下の .env(git には入らない)から読む。見本は .env.example — 書ける設定と説明もそこにある。
 # 8101 · 8104 は DR_DB_URL(なければ設定のデフォルト)を使う。
 # model-serving は、12GB の GPU で LLM と同居できる設定(埋め込みは CPU · リランクは fp16)をデフォルトにする — .env で上書きできる。
 set -euo pipefail
@@ -55,9 +47,9 @@ start_one() {
     model)  launch model "$ROOT/model-serving" "$MS_VENV/bin/uvicorn" app.main:app \
               "MS_EMBED_DEVICE=${MS_EMBED_DEVICE:-cpu}" "MS_RERANK_DTYPE=${MS_RERANK_DTYPE:-fp16}" "HF_HUB_OFFLINE=${HF_HUB_OFFLINE:-1}" ;;
     ingest) launch ingest "$ROOT/domain-rag" "$DR_VENV/bin/uvicorn" domain_rag.ingest_app:app ;;
-    query)  [ -n "${QUERY_DB_URL:-}" ] || { echo "⛔ query: .env に QUERY_DB_URL がない"; return 1; }
+    query)  [ -n "${QUERY_DB_URL:-}" ] || { echo "⛔ query: .env に QUERY_DB_URL がない(.env.example を見る)"; return 1; }
             launch query "$ROOT/domain-rag" "$DR_VENV/bin/uvicorn" domain_rag.query_app:app "DR_DB_URL=$QUERY_DB_URL" ;;
-    player) [ -n "${PLAYER_DB_URL:-}" ] || { echo "⛔ player: .env に PLAYER_DB_URL がない"; return 1; }
+    player) [ -n "${PLAYER_DB_URL:-}" ] || { echo "⛔ player: .env に PLAYER_DB_URL がない(.env.example を見る)"; return 1; }
             launch player "$ROOT/domain-rag" "$DR_VENV/bin/uvicorn" domain_rag.player_app:app "DR_DB_URL=$PLAYER_DB_URL" ;;
     review) launch review "$ROOT/domain-rag" "$DR_VENV/bin/uvicorn" domain_rag.review_app:app ;;
   esac || return 1

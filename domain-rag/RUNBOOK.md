@@ -155,6 +155,20 @@ curl -X POST localhost:8101/api/admin/ingest
 パスワードには、ドキュメントの例(`drag_reader` など)をそのまま使わないでください。8101 · 8103 · 8104 は外部に公開しません — `User-Role` · `User-Id` ヘッダーは
 ゲートウェイが認証したあとに付ける値であり、サービスはそのヘッダーをそのまま信頼します。
 
+### 2 回目からはまとめて起動する
+
+パスワードと設定を `.env` に書いておけば、8000 と 8101 〜 8104 を 1 つのコマンドで起動できます(PostgreSQL と Ollama は先に起動しておきます)。リポジトリの直下で:
+
+```bash
+cp .env.example .env && chmod 600 .env    # 初回だけ。CHANGE_ME を本物のパスワードに変える
+```
+
+```bash
+ops/run-services.sh start                 # 停止は stop · 状態は status · 設定を変えたら restart
+```
+
+書ける設定とその説明は [.env.example](../.env.example) にあります。`.env` を読むのは `ops/run-services.sh` だけで、上のように 1 つずつ起動したときや、`python -m …` のコマンドには効きません。
+
 ## 4. 正常性の確認
 
 ```bash
