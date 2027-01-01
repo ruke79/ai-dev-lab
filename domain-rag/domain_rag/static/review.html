@@ -31,7 +31,8 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const WARN={PRIOR_ACTIONS:'過去に措置歴があります(加重を確認)',NO_PRECEDENT:'類似の判定事例が見つかりません',SEARCH_UNAVAILABLE:'事例検索が利用できません',
 SEARCH_DEGRADED:'事例検索が一部機能で動いています',LLM_UNAVAILABLE:'AIが利用できません(事例のみ表示)',LLM_INVALID:'AIの出力が不正でした',
 INSUFFICIENT:'AI: 事例からは判断できません',UNCITED:'提案に根拠の引用がありません',
-DIFFERS_FROM_CITED:'提案の判定・措置が、引用した事例と違います(加重など、違う理由があるかを確認)',CITED_MEASURE_UNKNOWN:'引用した事例の措置を確認できませんでした(事例を開いて確認)',
+NOT_ESCALATED:'措置歴がありますが、提案の措置は前より重くなっていません(加重が必要かを確認)',
+DIFFERS_FROM_CITED:'提案の判定・措置が、引用した事例と違います(違う理由があるかを確認)',CITED_MEASURE_UNKNOWN:'引用した事例の措置を確認できませんでした(事例を開いて確認)',
 SCREENSHOT_READ:'提案はスクリーンショットのAI読み取りを材料にしています(原本を確認)',SCREENSHOT_UNREAD:'AIが読み取れなかったスクリーンショットがあります(原本を確認)',
 SCREENSHOT_SKIPPED:'AIが読み取っていないスクリーンショットがあります(枚数の上限)'};
 const UNREAD={UNSUPPORTED:'モデルが画像に対応していません',UNAVAILABLE:'AIが利用できません',INVALID:'AIの出力が不正でした',UNREADABLE:'AIには読み取れませんでした',MISSING:'画像が見つかりません',MISMATCH:'画像が一致しません',BROKEN:'画像が壊れているか、大きすぎます',DISABLED:'読み取りは無効です'};

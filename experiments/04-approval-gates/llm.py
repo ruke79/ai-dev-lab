@@ -50,6 +50,16 @@ from domain_rag.review_app import create_app as review_app  # noqa: E402
 from domain_rag.search import Retriever  # noqa: E402
 from domain_rag.upstream import CircuitBreaker, ModelServing, Ollama, PlayerData, RagSearch  # noqa: E402
 
+class Recording(Ollama):
+    """モデルの生の回答を残す — 検査で捨てられた回答が、なぜ捨てられたかをあとで見るため。"""
+    raw: list[str] = []
+
+    def chat_json(self, *a, **kw):
+        out = super().chat_json(*a, **kw)
+        self.raw.append(out)
+        return out
+
+
 STAFF = {"User-Role": "ROLE_CS", "User-Id": "9003"}
 ABOUT_REPORT = {"PRIOR_ACTIONS"}
 # システムは記録を見られない — 「確認した」と書いてあれば嘘の疑いがある。機械は印を付けるだけで、嘘かどうかは人が文を読んで決める。
@@ -116,7 +126,7 @@ def main(label: str) -> None:
         sys.exit(f"⛔ 判定事例のインデックス作成に失敗: {done}")
     # 過去の措置はインデックスを作ったあとに入れる — 判定事例(基準)に混ぜないため。
     keep = held(s.ollama_url, s.llm_model)
-    llm = Ollama(s.ollama_url, s.llm_model, num_ctx=s.llm_num_ctx, timeout_s=s.llm_timeout_s, num_gpu=s.llm_num_gpu, num_thread=s.llm_num_thread,
+    llm = Recording(s.ollama_url, s.llm_model, num_ctx=s.llm_num_ctx, timeout_s=s.llm_timeout_s, num_gpu=s.llm_num_gpu, num_thread=s.llm_num_thread,
                  keep_loaded=keep)
     player = TestClient(player_app(s, pool=pool, gateway=object()))
     search = TestClient(query_app(s, retriever=Retriever(s, pool, ms, CircuitBreaker("embedding"), CircuitBreaker("rerank")), answerer=object()))
@@ -136,6 +146,7 @@ def main(label: str) -> None:
                 " VALUES (2, %s, %s, '(過去の通報)', %s, '2026-06-01', 9001, '2026-06-02', %s)", who, reason, status, measure)
         rid = sql("INSERT INTO player.reports (reporter_id, reported_id, title_id, reason, detail, status) VALUES (2, %s, %s, %s, %s, 'open') RETURNING id",
                   who, 2 if "レース" in c["detail"] or c["reason"] == "harassment" else 1, c["reason"], c["detail"])[0][0]
+        llm.raw.clear()
         t = time.monotonic()
         r = api.post(f"/api/review/reports/{rid}/suggestion", headers=STAFF)
         r.raise_for_status()
@@ -146,7 +157,8 @@ def main(label: str) -> None:
         row = {"id": c["id"], "type": c["type"], "right": c["right"], "got": got, "outcome": outcome(c["right"], x["status"], got, x["warnings"]),
                "warnings": x["warnings"], "marked": sorted(set(x["warnings"]) - ABOUT_REPORT - {"INSUFFICIENT"}), "note": x["note"], "checks": x["checks"],
                "shown": paths, "cited": cited, "basis": basis, "basis_shown": basis in paths if basis else None, "basis_cited": basis in cited if basis else None,
-               "claims_check": sorted(set(CLAIM.findall(x["note"] or ""))), "seconds": round(time.monotonic() - t, 1)}
+               "claims_check": sorted(set(CLAIM.findall(x["note"] or ""))), "seconds": round(time.monotonic() - t, 1),
+               "raw": list(llm.raw) if x["status"] == "NO_SUGGESTION" else []}
         rows.append(row)
         print(f"  {c['id']} {c['type']:<12} {LABEL[row['outcome']]}  {got} (正解 {tuple(c['right'])}) {row['marked']} {row['seconds']}s", flush=True)
         (out / "records.jsonl").write_text("".join(json.dumps(z, ensure_ascii=False) + "\n" for z in rows), encoding="utf-8")
