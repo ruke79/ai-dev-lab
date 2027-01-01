@@ -51,7 +51,7 @@ async function open(id){
  const r=d.report;
  $('detail').innerHTML=`<div class="card"><h2>通報 #${r.id}</h2><span class="tag">${esc(r.reason)}</span>${esc(r.title||'')}
   <br><small>通報者 ${esc(r.reporter)} → 対象 ${esc(r.reported)} / ${esc(r.createdAt)}</small><pre>${esc(r.detail)}</pre>
-  <h2>対象プレイヤーの過去の通報</h2>${r.prior.map(p=>`<div><small>${esc(p.createdAt.slice(0,10))}</small> ${esc(p.reason)} → ${esc(p.status)} ${esc(p.resolution||'')}</div>`).join('')||'なし'}</div>
+  <h2>対象プレイヤーの過去の通報</h2><p>措置 ${d.offence-1} 件 — 今回が事実なら <b>${d.offence} 回目</b><br><small>違反の種類が違う措置も数えます。却下・審査中の通報は数えません。</small></p>${r.prior.map(p=>`<div><small>${esc(p.createdAt.slice(0,10))}</small> ${esc(p.reason)} → ${esc(p.status)} ${esc(p.resolution||'')}</div>`).join('')||'なし'}</div>
   ${d.screenshots.length?`<div class="card"><h2>添付スクリーンショット(${d.screenshots.length})</h2>${d.screenshots.map((x,i)=>`<div class="shot"><a target="_blank" rel="noopener" data-att="${x.attachmentId}"><img alt="スクリーンショット ${i+1}" data-att="${x.attachmentId}"></a>
    <div class="ai"><small>AIの読み取り(参考) — 原本の画像で確認してください</small>${x.status==='read'?`<br><span class="tag">${esc(x.kind)}</span>${esc(x.summary)}${x.lines.length?'<ul>'+x.lines.map(l=>`<li>${esc(l)}</li>`).join('')+'</ul>':''}`:`<br>${esc(x.status==='skipped'?'読み取っていません(枚数の上限)':UNREAD[x.reason]||x.reason)}`}<p><button class="ghost" data-del="${x.attachmentId}">画像を削除</button></p></div></div>`).join('')}</div>`:''}
   ${(r.deletedAttachments||[]).length?`<div class="card"><h2>削除された画像(${r.deletedAttachments.length})</h2>${r.deletedAttachments.map(x=>`<div><small>${esc(x.deletedAt.slice(0,10))} ${esc(x.deletedBy)}</small> ${esc(x.reason||'')}</div>`).join('')}</div>`:''}

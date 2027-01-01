@@ -164,10 +164,14 @@ def create_app(settings: Settings | None = None, *, pool=None, gateway=None) -> 
         with state["pool"].connection() as conn:
             try:
                 r = conn.execute(REPORT + " WHERE r.id = %s", (report_id,)).fetchone()
+                # 措置のあった通報を先に — 通報が多いプレイヤーで、古い措置が上限から押し出されて「措置歴なし」に見えないように。
                 prior = [] if r is None else conn.execute(
                     "SELECT r.id, r.reason, r.status, r.resolution, r.created_at FROM player.reports r"
-                    " WHERE r.reported_id = %s AND r.id <> %s ORDER BY r.created_at DESC, r.id DESC LIMIT %s",
+                    " WHERE r.reported_id = %s AND r.id <> %s ORDER BY (r.status = 'actioned') DESC, r.created_at DESC, r.id DESC LIMIT %s",
                     (r[10], report_id, MAX_ROWS)).fetchall()
+                # 措置の回数は、上の一覧(件数の上限がある)からではなく、ここで全部を数える。違反の種類が違っても数え、却下 · 審査中は数えない。
+                actions = 0 if r is None else conn.execute(
+                    "SELECT count(*) FROM player.reports WHERE reported_id = %s AND id <> %s AND status = 'actioned'", (r[10], report_id)).fetchone()[0]
                 files = [] if r is None else conn.execute(ATTACHMENTS + " WHERE report_id = %s AND deleted_at IS NULL ORDER BY id",
                                                           (report_id,)).fetchall()
                 gone = [] if r is None else conn.execute(
@@ -180,6 +184,7 @@ def create_app(settings: Settings | None = None, *, pool=None, gateway=None) -> 
         audit.info("report=%d by=%s", report_id, (user_id or "-").replace("\n", " ")[:64])
         return {**report_row(r), "prior": [{"id": p[0], "reason": p[1], "status": p[2], "resolution": p[3],
                                             "createdAt": _plain(p[4])} for p in prior],
+                "priorActions": actions,
                 "attachments": [attachment_row(f) for f in files],
                 "deletedAttachments": [{"id": g[0], "deletedAt": _plain(g[1]), "deletedBy": g[2], "reason": g[3]} for g in gone]}
 

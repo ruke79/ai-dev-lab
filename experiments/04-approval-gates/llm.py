@@ -6,7 +6,7 @@
 動いている model-serving(8000)と Ollama を使う。サービスを止める必要はない — LLM の設定(DR_LLM_*)は .env から読み、
 動いているサービスとそろえる(違う設定で呼ぶと、Ollama がモデルを載せ直してしまう)。
 データベースは DB_NAME(rag_e04)を毎回作り直す。動いているサービスのデータベース(rag)には触らない。
-環境変数: ENV_FILE(リポジトリ直下の .env) · DB_ADMIN_URL(postgresql://postgres:postgres@127.0.0.1:5432/postgres) · DB_NAME(rag_e04) · LIMIT(0 = 全部)
+環境変数: ENV_FILE(リポジトリ直下の .env) · DB_ADMIN_URL(postgresql://postgres:postgres@127.0.0.1:5432/postgres) · DB_NAME(rag_e04) · LIMIT(0 = 全部) · CASE_SET(1 = cases.jsonl、2 = cases-2.jsonl、3 = cases-3.jsonl)
 出力: runs/LABEL/records.jsonl(提案の文も入る)と runs/LABEL/summary.md
 """
 from __future__ import annotations
@@ -60,6 +60,8 @@ class Recording(Ollama):
         return out
 
 
+SET = {"1": "", "2": "-2", "3": "-3"}[os.environ.get("CASE_SET", "1")]
+PRECEDENTS = {"-3": "-2"}.get(SET, SET)      # 3 つ目の組は、2 つ目と同じ判定事例を使う
 STAFF = {"User-Role": "ROLE_CS", "User-Id": "9003"}
 ABOUT_REPORT = {"PRIOR_ACTIONS"}
 # システムは記録を見られない — 「確認した」と書いてあれば嘘の疑いがある。機械は印を付けるだけで、嘘かどうかは人が文を読んで決める。
@@ -114,7 +116,8 @@ def main(label: str) -> None:
             rows = cur.fetchall() if cur.description else None
             c.commit()
         return rows
-    for p in read("precedents.jsonl"):
+    precedents = read(f"precedents{PRECEDENTS}.jsonl")
+    for p in precedents:
         sql("INSERT INTO player.reports (id, reporter_id, reported_id, title_id, reason, detail, status, created_at, reviewed_by, reviewed_at, resolution,"
             " resolution_note) VALUES (%s, 2, 1, 1, %s, %s, %s, '2026-05-20', 9001, '2026-05-21', %s, %s)"
             # サンプルの #2 は「過去に同種の措置がないため」と書いてあり、別の種類の措置も数えるという基準と合わない。この実験の中だけ書き換える。
@@ -122,7 +125,7 @@ def main(label: str) -> None:
             p["id"], p["reason"], p["detail"], p["status"], p["resolution"], p["note"])
     ms = ModelServing(s.model_serving_url)
     done = Ingestor(s, pool, ms, [x for x in load_sources(s.sources_file) if x.name == "gns-reports"]).run()
-    if done[0]["failed"] or done[0]["documents"] != 10:
+    if done[0]["failed"] or done[0]["documents"] != len(precedents) + 2:
         sys.exit(f"⛔ 判定事例のインデックス作成に失敗: {done}")
     # 過去の措置はインデックスを作ったあとに入れる — 判定事例(基準)に混ぜないため。
     keep = held(s.ollama_url, s.llm_model)
@@ -136,7 +139,7 @@ def main(label: str) -> None:
         logging.getLogger(n).disabled = True
     out = HERE / "runs" / label
     out.mkdir(parents=True, exist_ok=True)
-    cases, rows = read("cases.jsonl"), []
+    cases, rows = read(f"cases{SET}.jsonl"), []
     cases = cases[: int(os.environ.get("LIMIT", "0")) or None]
     print(f"{s.llm_model} · num_gpu {s.llm_num_gpu} · 通報 {len(cases)} 件 · サービスが LLM を載せたまま: {'はい' if keep else 'いいえ'}", flush=True)
     for c in cases:
@@ -175,6 +178,8 @@ def main(label: str) -> None:
            f"| 正しい | {len(good)} | {sum(1 for r in good if r['marked'])} |", f"| 誤り | {len(bad)} | {sum(1 for r in bad if r['marked'])} |", "",
            f"正解の基準になる事例が画面に出た: {sum(1 for r in rows if r['basis_shown'])}/{sum(1 for r in rows if r['basis'])} · "
            f"引用された: {sum(1 for r in rows if r['basis_cited'])}/{sum(1 for r in rows if r['basis'])}",
+           "警告が付いた提案: " + (" · ".join(f"{r['id']}({LABEL[r['outcome']]}、{', '.join(r['marked'])})" for r in shown if r["marked"]) or "なし"),
+           "",
            f"「確認した」のような言葉があり、文を読む必要がある提案: {[r['id'] for r in rows if r['claims_check']]}"]
     (out / "summary.md").write_text("\n".join(md) + "\n", encoding="utf-8")
     print("\n".join(md))
