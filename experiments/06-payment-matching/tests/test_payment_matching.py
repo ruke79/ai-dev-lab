@@ -216,3 +216,14 @@ def test_company_with_same_reading_is_held_when_it_also_fits(homonym, other, exp
 def test_pooled_upper_bound_is_wider_when_errors_cluster_in_one_seed():
     spread, clustered = [(1, 1000)] * 20, [(20, 1000)] + [(0, 1000)] * 19
     assert evaluate.pooled_upper95(clustered) > evaluate.pooled_upper95(spread) >= evaluate.upper95(20, 20_000)
+
+
+@pytest.mark.parametrize("scenario", list(gen.SCENARIOS))
+def test_committed_fifth_results_are_reproducible(scenario):
+    """20 seed の全部は数分かかるので、最初の seed だけを確かめる。"""
+    saved = next(r for r in json.loads((ROOT / "results/run5.json").read_text()) if r["scenario"] == scenario)
+    assert saved["runs"]["1回で有効"][0] == json.loads(json.dumps(evaluate._one5((scenario, "1回で有効", gen.EVAL5[0]))))
+
+
+def test_committed_fifth_tables_match_results():
+    assert (ROOT / "results/tables5.md").read_text() == evaluate.tables5(json.loads((ROOT / "results/run5.json").read_text()))

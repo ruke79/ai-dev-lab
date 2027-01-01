@@ -36,6 +36,7 @@ V3 = Policy(fees=FEE_TABLE, guard="unique", prefix="extend")   # v2 + 支店名�
 V4 = Policy(fees=FEE_TABLE, guard="unique", prefix="extend", latin=True, rule_first=True)
 # v4 + 読みが同じ請求先のどれかも同じ金額で合うなら、人の確認に回す。dev 〜 eval4 で選んだ
 V5 = replace(V4, homonym="unique")
+V5_NO_GUARD = replace(V5, guard="none")     # 比較用: v2 で入れた個人名・屋号の保護を外す
 V5_ALWAYS = replace(V4, homonym="always")   # 比較用: 読みが同じ請求先があれば、つねに人の確認に回す
 MAX_WRONG = 0.001      # 誤消込率の条件(G1)。20 seed の合計に対する 95% 上限で判定する
 TUNE_SPLITS = ("dev", "eval", "eval2", "eval3")
@@ -357,7 +358,8 @@ def tables4(res: list[dict]) -> str:
 
 
 VARIANTS5 = {"v4": "4 回目のルール", "v5": "v4 + 読みが同じ請求先も同じ金額で合うなら確認に回す",
-             "つねに確認": "v4 + 読みが同じ請求先があれば、金額によらず確認に回す(比較用)"}
+             "つねに確認": "v4 + 読みが同じ請求先があれば、金額によらず確認に回す(比較用)",
+             "保護なし": "v5 から、v2 で入れた個人名・屋号の保護を外す(比較用)"}
 
 
 def _one5(job: tuple[str, str, str]) -> dict:
@@ -366,7 +368,8 @@ def _one5(job: tuple[str, str, str]) -> dict:
     w = Weights(**json.loads((HERE / "weights-v2.json").read_text())[scenario])
     # 候補の提示(B2)は自動消込の判定を変えないので、v5 の分だけを計算する
     runs = {"v4": simulate(data, "B1", w, LEARN[learn], policy=V4), "v5": simulate(data, "B2", w, LEARN[learn], policy=V5),
-            "つねに確認": simulate(data, "B1", w, LEARN[learn], policy=V5_ALWAYS)}
+            "つねに確認": simulate(data, "B1", w, LEARN[learn], policy=V5_ALWAYS),
+            "保護なし": simulate(data, "B1", w, LEARN[learn], policy=V5_NO_GUARD)}
     out = {"split": split, "payments": len(runs["v4"])}
     for v, rows in runs.items():
         auto = [r for r in rows if r["outcome"] == "auto"]

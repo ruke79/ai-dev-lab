@@ -1,0 +1,4024 @@
+[
+ {
+  "scenario": "basic",
+  "generator_version": 1,
+  "runs": {
+   "学習なし": [
+    {
+     "split": "eval5-01",
+     "payments": 5605,
+     "v4": {
+      "auto": 4036,
+      "wrong": 0,
+      "causes": {}
+     },
+     "v5": {
+      "auto": 4036,
+      "wrong": 0,
+      "causes": {}
+     },
+     "つねに確認": {
+      "auto": 3600,
+      "wrong": 0,
+      "causes": {}
+     },
+     "保護なし": {
+      "auto": 4079,
+      "wrong": 0,
+      "causes": {}
+     },
+     "proposals": {
+      "suspense": 1198,
+      "made": 802,
+      "correct": 799,
+      "none": 157,
+      "abstained": 155
+     }
+    },
+    {
+     "split": "eval5-02",
+     "payments": 5648,
+     "v4": {
+      "auto": 4058,
+      "wrong": 0,
+      "causes": {}
+     },
+     "v5": {
+      "auto": 4057,
+      "wrong": 0,
+      "causes": {}
+     },
+     "つねに確認": {
+      "auto": 3626,
+      "wrong": 0,
+      "causes": {}
+     },
+     "保護なし": {
+      "auto": 4121,
+      "wrong": 0,
+      "causes": {}
+     },
+     "proposals": {
+      "suspense": 1230,
+      "made": 859,
+      "correct": 851,
+      "none": 171,
+      "abstained": 167
+     }
+    },
+    {
+     "split": "eval5-03",
+     "payments": 5616,
+     "v4": {
+      "auto": 4024,
+      "wrong": 3,
+      "causes": {
+       "abbrev": 3
+      }
+     },
+     "v5": {
+      "auto": 4024,
+      "wrong": 3,
+      "causes": {
+       "abbrev": 3
+      }
+     },
+     "つねに確認": {
+      "auto": 3612,
+      "wrong": 0,
+      "causes": {}
+     },
+     "保護なし": {
+      "auto": 4072,
+      "wrong": 3,
+      "causes": {
+       "abbrev": 3
+      }
+     },
+     "proposals": {
+      "suspense": 1249,
+      "made": 888,
+      "correct": 882,
+      "none": 157,
+      "abstained": 154
+     }
+    },
+    {
+     "split": "eval5-04",
+     "payments": 5586,
+     "v4": {
+      "auto": 4086,
+      "wrong": 0,
+      "causes": {}
+     },
+     "v5": {
+      "auto": 4086,
+      "wrong": 0,
+      "causes": {}
+     },
+     "つねに確認": {
+      "auto": 3679,
+      "wrong": 0,
+      "causes": {}
+     },
+     "保護なし": {
+      "auto": 4132,
+      "wrong": 3,
+      "causes": {
+       "representative": 3
+      }
+     },
+     "proposals": {
+      "suspense": 1136,
+      "made": 758,
+      "correct": 754,
+      "none": 157,
+      "abstained": 154
+     }
+    },
+    {
+     "split": "eval5-05",
+     "payments": 5622,
+     "v4": {
+      "auto": 4030,
+      "wrong": 0,
+      "causes": {}
+     },
+     "v5": {
+      "auto": 4030,
+      "wrong": 0,
+      "causes": {}
+     },
+     "つねに確認": {
+      "auto": 3672,
+      "wrong": 0,
+      "causes": {}
+     },
+     "保護なし": {
+      "auto": 4069,
+      "wrong": 0,
+      "causes": {}
+     },
+     "proposals": {
+      "suspense": 1254,
+      "made": 867,
+      "correct": 865,
+      "none": 159,
+      "abstained": 157
+     }
+    },
+    {
+     "split": "eval5-06",
+     "payments": 5602,
+     "v4": {
+      "auto": 4010,
+      "wrong": 0,
+      "causes": {}
+     },
+     "v5": {
+      "auto": 4001,
+      "wrong": 0,
+      "causes": {}
+     },
+     "つねに確認": {
+      "auto": 3571,
+      "wrong": 0,
+      "causes": {}
+     },
+     "保護なし": {
+      "auto": 4055,
+      "wrong": 0,
+      "causes": {}
+     },
+     "proposals": {
+      "suspense": 1247,
+      "made": 863,
+      "correct": 854,
+      "none": 169,
+      "abstained": 167
+     }
+    },
+    {
+     "split": "eval5-07",
+     "payments": 5608,
+     "v4": {
+      "auto": 4100,
+      "wrong": 1,
+      "causes": {
+       "tradename_unknown": 1
+      }
+     },
+     "v5": {
+      "auto": 4097,
+      "wrong": 1,
+      "causes": {
+       "tradename_unknown": 1
+      }
+     },
+     "つねに確認": {
+      "auto": 3695,
+      "wrong": 1,
+      "causes": {
+       "tradename_unknown": 1
+      }
+     },
+     "保護なし": {
+      "auto": 4161,
+      "wrong": 1,
+      "causes": {
+       "tradename_unknown": 1
+      }
+     },
+     "proposals": {
+      "suspense": 1139,
+      "made": 742,
+      "correct": 738,
+      "none": 164,
+      "abstained": 162
+     }
+    },
+    {
+     "split": "eval5-08",
+     "payments": 5603,
+     "v4": {
+      "auto": 4168,
+      "wrong": 0,
+      "causes": {}
+     },
+     "v5": {
+      "auto": 4168,
+      "wrong": 0,
+      "causes": {}
+     },
+     "つねに確認": {
+      "auto": 3723,
+      "wrong": 0,
+      "causes": {}
+     },
+     "保護なし": {
+      "auto": 4210,
+      "wrong": 0,
+      "causes": {}
+     },
+     "proposals": {
+      "suspense": 1117,
+      "made": 736,
+      "correct": 731,
+      "none": 158,
+      "abstained": 156
+     }
+    },
+    {
+     "split": "eval5-09",
+     "payments": 5631,
+     "v4": {
+      "auto": 4043,
+      "wrong": 0,
+      "causes": {}
+     },
+     "v5": {
+      "auto": 4043,
+      "wrong": 0,
+      "causes": {}
+     },
+     "つねに確認": {
+      "auto": 3679,
+      "wrong": 0,
+      "causes": {}
+     },
+     "保護なし": {
+      "auto": 4093,
+      "wrong": 0,
+      "causes": {}
+     },
+     "proposals": {
+      "suspense": 1236,
+      "made": 871,
+      "correct": 864,
+      "none": 161,
+      "abstained": 159
+     }
+    },
+    {
+     "split": "eval5-10",
+     "payments": 5583,
+     "v4": {
+      "auto": 3978,
+      "wrong": 0,
+      "causes": {}
+     },
+     "v5": {
+      "auto": 3978,
+      "wrong": 0,
+      "causes": {}
+     },
+     "つねに確認": {
+      "auto": 3596,
+      "wrong": 0,
+      "causes": {}
+     },
+     "保護なし": {
+      "auto": 4044,
+      "wrong": 0,
+      "causes": {}
+     },
+     "proposals": {
+      "suspense": 1258,
+      "made": 848,
+      "correct": 846,
+      "none": 167,
+      "abstained": 165
+     }
+    },
+    {
+     "split": "eval5-11",
+     "payments": 5614,
+     "v4": {
+      "auto": 4075,
+      "wrong": 0,
+      "causes": {}
+     },
+     "v5": {
+      "auto": 4064,
+      "wrong": 0,
+      "causes": {}
+     },
+     "つねに確認": {
+      "auto": 3660,
+      "wrong": 0,
+      "causes": {}
+     },
+     "保護なし": {
+      "auto": 4113,
+      "wrong": 0,
+      "causes": {}
+     },
+     "proposals": {
+      "suspense": 1194,
+      "made": 801,
+      "correct": 800,
+      "none": 165,
+      "abstained": 164
+     }
+    },
+    {
+     "split": "eval5-12",
+     "payments": 5630,
+     "v4": {
+      "auto": 4013,
+      "wrong": 0,
+      "causes": {}
+     },
+     "v5": {
+      "auto": 4011,
+      "wrong": 0,
+      "causes": {}
+     },
+     "つねに確認": {
+      "auto": 3613,
+      "wrong": 0,
+      "causes": {}
+     },
+     "保護なし": {
+      "auto": 4068,
+      "wrong": 0,
+      "causes": {}
+     },
+     "proposals": {
+      "suspense": 1286,
+      "made": 922,
+      "correct": 918,
+      "none": 170,
+      "abstained": 167
+     }
+    },
+    {
+     "split": "eval5-13",
+     "payments": 5616,
+     "v4": {
+      "auto": 4027,
+      "wrong": 0,
+      "causes": {}
+     },
+     "v5": {
+      "auto": 4027,
+      "wrong": 0,
+      "causes": {}
+     },
+     "つねに確認": {
+      "auto": 3629,
+      "wrong": 0,
+      "causes": {}
+     },
+     "保護なし": {
+      "auto": 4065,
+      "wrong": 0,
+      "causes": {}
+     },
+     "proposals": {
+      "suspense": 1266,
+      "made": 870,
+      "correct": 863,
+      "none": 171,
+      "abstained": 168
+     }
+    },
+    {
+     "split": "eval5-14",
+     "payments": 5619,
+     "v4": {
+      "auto": 4046,
+      "wrong": 0,
+      "causes": {}
+     },
+     "v5": {
+      "auto": 4046,
+      "wrong": 0,
+      "causes": {}
+     },
+     "つねに確認": {
+      "auto": 3615,
+      "wrong": 0,
+      "causes": {}
+     },
+     "保護なし": {
+      "auto": 4099,
+      "wrong": 0,
+      "causes": {}
+     },
+     "proposals": {
+      "suspense": 1221,
+      "made": 811,
+      "correct": 807,
+      "none": 169,
+      "abstained": 165
+     }
+    },
+    {
+     "split": "eval5-15",
+     "payments": 5627,
+     "v4": {
+      "auto": 4069,
+      "wrong": 0,
+      "causes": {}
+     },
+     "v5": {
+      "auto": 4069,
+      "wrong": 0,
+      "causes": {}
+     },
+     "つねに確認": {
+      "auto": 3635,
+      "wrong": 0,
+      "causes": {}
+     },
+     "保護なし": {
+      "auto": 4110,
+      "wrong": 0,
+      "causes": {}
+     },
+     "proposals": {
+      "suspense": 1175,
+      "made": 785,
+      "correct": 780,
+      "none": 165,
+      "abstained": 163
+     }
+    },
+    {
+     "split": "eval5-16",
+     "payments": 5597,
+     "v4": {
+      "auto": 4006,
+      "wrong": 0,
+      "causes": {}
+     },
+     "v5": {
+      "auto": 4006,
+      "wrong": 0,
+      "causes": {}
+     },
+     "つねに確認": {
+      "auto": 3603,
+      "wrong": 0,
+      "causes": {}
+     },
+     "保護なし": {
+      "auto": 4053,
+      "wrong": 0,
+      "causes": {}
+     },
+     "proposals": {
+      "suspense": 1196,
+      "made": 775,
+      "correct": 765,
+      "none": 160,
+      "abstained": 156
+     }
+    },
+    {
+     "split": "eval5-17",
+     "payments": 5610,
+     "v4": {
+      "auto": 4122,
+      "wrong": 0,
+      "causes": {}
+     },
+     "v5": {
+      "auto": 4122,
+      "wrong": 0,
+      "causes": {}
+     },
+     "つねに確認": {
+      "auto": 3733,
+      "wrong": 0,
+      "causes": {}
+     },
+     "保護なし": {
+      "auto": 4182,
+      "wrong": 0,
+      "causes": {}
+     },
+     "proposals": {
+      "suspense": 1126,
+      "made": 798,
+      "correct": 792,
+      "none": 160,
+      "abstained": 157
+     }
+    },
+    {
+     "split": "eval5-18",
+     "payments": 5613,
+     "v4": {
+      "auto": 3994,
+      "wrong": 0,
+      "causes": {}
+     },
+     "v5": {
+      "auto": 3988,
+      "wrong": 0,
+      "causes": {}
+     },
+     "つねに確認": {
+      "auto": 3574,
+      "wrong": 0,
+      "causes": {}
+     },
+     "保護なし": {
+      "auto": 4041,
+      "wrong": 0,
+      "causes": {}
+     },
+     "proposals": {
+      "suspense": 1244,
+      "made": 850,
+      "correct": 847,
+      "none": 154,
+      "abstained": 152
+     }
+    },
+    {
+     "split": "eval5-19",
+     "payments": 5625,
+     "v4": {
+      "auto": 4042,
+      "wrong": 0,
+      "causes": {}
+     },
+     "v5": {
+      "auto": 4042,
+      "wrong": 0,
+      "causes": {}
+     },
+     "つねに確認": {
+      "auto": 3695,
+      "wrong": 0,
+      "causes": {}
+     },
+     "保護なし": {
+      "auto": 4106,
+      "wrong": 0,
+      "causes": {}
+     },
+     "proposals": {
+      "suspense": 1158,
+      "made": 798,
+      "correct": 794,
+      "none": 152,
+      "abstained": 149
+     }
+    },
+    {
+     "split": "eval5-20",
+     "payments": 5591,
+     "v4": {
+      "auto": 4056,
+      "wrong": 0,
+      "causes": {}
+     },
+     "v5": {
+      "auto": 4054,
+      "wrong": 0,
+      "causes": {}
+     },
+     "つねに確認": {
+      "auto": 3622,
+      "wrong": 0,
+      "causes": {}
+     },
+     "保護なし": {
+      "auto": 4119,
+      "wrong": 0,
+      "causes": {}
+     },
+     "proposals": {
+      "suspense": 1187,
+      "made": 806,
+      "correct": 799,
+      "none": 171,
+      "abstained": 165
+     }
+    }
+   ],
+   "1回で有効": [
+    {
+     "split": "eval5-01",
+     "payments": 5605,
+     "v4": {
+      "auto": 4355,
+      "wrong": 0,
+      "causes": {}
+     },
+     "v5": {
+      "auto": 4355,
+      "wrong": 0,
+      "causes": {}
+     },
+     "つねに確認": {
+      "auto": 3850,
+      "wrong": 0,
+      "causes": {}
+     },
+     "保護なし": {
+      "auto": 4473,
+      "wrong": 0,
+      "causes": {}
+     },
+     "proposals": {
+      "suspense": 752,
+      "made": 476,
+      "correct": 473,
+      "none": 153,
+      "abstained": 151
+     }
+    },
+    {
+     "split": "eval5-02",
+     "payments": 5648,
+     "v4": {
+      "auto": 4389,
+      "wrong": 0,
+      "causes": {}
+     },
+     "v5": {
+      "auto": 4388,
+      "wrong": 0,
+      "causes": {}
+     },
+     "つねに確認": {
+      "auto": 3897,
+      "wrong": 0,
+      "causes": {}
+     },
+     "保護なし": {
+      "auto": 4511,
+      "wrong": 0,
+      "causes": {}
+     },
+     "proposals": {
+      "suspense": 798,
+      "made": 542,
+      "correct": 535,
+      "none": 167,
+      "abstained": 163
+     }
+    },
+    {
+     "split": "eval5-03",
+     "payments": 5616,
+     "v4": {
+      "auto": 4364,
+      "wrong": 3,
+      "causes": {
+       "abbrev": 3
+      }
+     },
+     "v5": {
+      "auto": 4364,
+      "wrong": 3,
+      "causes": {
+       "abbrev": 3
+      }
+     },
+     "つねに確認": {
+      "auto": 3904,
+      "wrong": 0,
+      "causes": {}
+     },
+     "保護なし": {
+      "auto": 4470,
+      "wrong": 3,
+      "causes": {
+       "abbrev": 3
+      }
+     },
+     "proposals": {
+      "suspense": 798,
+      "made": 546,
+      "correct": 541,
+      "none": 152,
+      "abstained": 149
+     }
+    },
+    {
+     "split": "eval5-04",
+     "payments": 5586,
+     "v4": {
+      "auto": 4389,
+      "wrong": 0,
+      "causes": {}
+     },
+     "v5": {
+      "auto": 4389,
+      "wrong": 0,
+      "causes": {}
+     },
+     "つねに確認": {
+      "auto": 3917,
+      "wrong": 0,
+      "causes": {}
+     },
+     "保護なし": {
+      "auto": 4491,
+      "wrong": 3,
+      "causes": {
+       "representative": 3
+      }
+     },
+     "proposals": {
+      "suspense": 730,
+      "made": 467,
+      "correct": 463,
+      "none": 154,
+      "abstained": 151
+     }
+    },
+    {
+     "split": "eval5-05",
+     "payments": 5622,
+     "v4": {
+      "auto": 4367,
+      "wrong": 0,
+      "causes": {}
+     },
+     "v5": {
+      "auto": 4367,
+      "wrong": 0,
+      "causes": {}
+     },
+     "つねに確認": {
+      "auto": 3936,
+      "wrong": 0,
+      "causes": {}
+     },
+     "保護なし": {
+      "auto": 4470,
+      "wrong": 0,
+      "causes": {}
+     },
+     "proposals": {
+      "suspense": 802,
+      "made": 527,
+      "correct": 525,
+      "none": 154,
+      "abstained": 152
+     }
+    },
+    {
+     "split": "eval5-06",
+     "payments": 5602,
+     "v4": {
+      "auto": 4359,
+      "wrong": 0,
+      "causes": {}
+     },
+     "v5": {
+      "auto": 4349,
+      "wrong": 0,
+      "causes": {}
+     },
+     "つねに確認": {
+      "auto": 3862,
+      "wrong": 0,
+      "causes": {}
+     },
+     "保護なし": {
+      "auto": 4468,
+      "wrong": 0,
+      "causes": {}
+     },
+     "proposals": {
+      "suspense": 779,
+      "made": 520,
+      "correct": 516,
+      "none": 163,
+      "abstained": 161
+     }
+    },
+    {
+     "split": "eval5-07",
+     "payments": 5608,
+     "v4": {
+      "auto": 4409,
+      "wrong": 1,
+      "causes": {
+       "tradename_unknown": 1
+      }
+     },
+     "v5": {
+      "auto": 4405,
+      "wrong": 1,
+      "causes": {
+       "tradename_unknown": 1
+      }
+     },
+     "つねに確認": {
+      "auto": 3952,
+      "wrong": 1,
+      "causes": {
+       "tradename_unknown": 1
+      }
+     },
+     "保護なし": {
+      "auto": 4522,
+      "wrong": 1,
+      "causes": {
+       "tradename_unknown": 1
+      }
+     },
+     "proposals": {
+      "suspense": 720,
+      "made": 453,
+      "correct": 449,
+      "none": 163,
+      "abstained": 161
+     }
+    },
+    {
+     "split": "eval5-08",
+     "payments": 5603,
+     "v4": {
+      "auto": 4491,
+      "wrong": 0,
+      "causes": {}
+     },
+     "v5": {
+      "auto": 4491,
+      "wrong": 0,
+      "causes": {}
+     },
+     "つねに確認": {
+      "auto": 3994,
+      "wrong": 0,
+      "causes": {}
+     },
+     "保護なし": {
+      "auto": 4593,
+      "wrong": 0,
+      "causes": {}
+     },
+     "proposals": {
+      "suspense": 690,
+      "made": 424,
+      "correct": 420,
+      "none": 154,
+      "abstained": 152
+     }
+    },
+    {
+     "split": "eval5-09",
+     "payments": 5631,
+     "v4": {
+      "auto": 4386,
+      "wrong": 0,
+      "causes": {}
+     },
+     "v5": {
+      "auto": 4386,
+      "wrong": 0,
+      "causes": {}
+     },
+     "つねに確認": {
+      "auto": 3959,
+      "wrong": 0,
+      "causes": {}
+     },
+     "保護なし": {
+      "auto": 4491,
+      "wrong": 0,
+      "causes": {}
+     },
+     "proposals": {
+      "suspense": 777,
+      "made": 532,
+      "correct": 528,
+      "none": 153,
+      "abstained": 151
+     }
+    },
+    {
+     "split": "eval5-10",
+     "payments": 5583,
+     "v4": {
+      "auto": 4324,
+      "wrong": 0,
+      "causes": {}
+     },
+     "v5": {
+      "auto": 4324,
+      "wrong": 0,
+      "causes": {}
+     },
+     "つねに確認": {
+      "auto": 3886,
+      "wrong": 0,
+      "causes": {}
+     },
+     "保護なし": {
+      "auto": 4435,
+      "wrong": 0,
+      "causes": {}
+     },
+     "proposals": {
+      "suspense": 811,
+      "made": 531,
+      "correct": 529,
+      "none": 164,
+      "abstained": 162
+     }
+    },
+    {
+     "split": "eval5-11",
+     "payments": 5614,
+     "v4": {
+      "auto": 4377,
+      "wrong": 0,
+      "causes": {}
+     },
+     "v5": {
+      "auto": 4366,
+      "wrong": 0,
+      "causes": {}
+     },
+     "つねに確認": {
+      "auto": 3900,
+      "wrong": 0,
+      "causes": {}
+     },
+     "保護なし": {
+      "auto": 4462,
+      "wrong": 0,
+      "causes": {}
+     },
+     "proposals": {
+      "suspense": 784,
+      "made": 521,
+      "correct": 520,
+      "none": 159,
+      "abstained": 158
+     }
+    },
+    {
+     "split": "eval5-12",
+     "payments": 5630,
+     "v4": {
+      "auto": 4355,
+      "wrong": 0,
+      "causes": {}
+     },
+     "v5": {
+      "auto": 4353,
+      "wrong": 0,
+      "causes": {}
+     },
+     "つねに確認": {
+      "auto": 3904,
+      "wrong": 0,
+      "causes": {}
+     },
+     "保護なし": {
+      "auto": 4449,
+      "wrong": 0,
+      "causes": {}
+     },
+     "proposals": {
+      "suspense": 839,
+      "made": 577,
+      "correct": 572,
+      "none": 166,
+      "abstained": 163
+     }
+    },
+    {
+     "split": "eval5-13",
+     "payments": 5616,
+     "v4": {
+      "auto": 4371,
+      "wrong": 0,
+      "causes": {}
+     },
+     "v5": {
+      "auto": 4371,
+      "wrong": 0,
+      "causes": {}
+     },
+     "つねに確認": {
+      "auto": 3917,
+      "wrong": 0,
+      "causes": {}
+     },
+     "保護なし": {
+      "auto": 4483,
+      "wrong": 1,
+      "causes": {
+       "none_person": 1
+      }
+     },
+     "proposals": {
+      "suspense": 784,
+      "made": 511,
+      "correct": 507,
+      "none": 167,
+      "abstained": 164
+     }
+    },
+    {
+     "split": "eval5-14",
+     "payments": 5619,
+     "v4": {
+      "auto": 4379,
+      "wrong": 0,
+      "causes": {}
+     },
+     "v5": {
+      "auto": 4379,
+      "wrong": 0,
+      "causes": {}
+     },
+     "つねに確認": {
+      "auto": 3870,
+      "wrong": 0,
+      "causes": {}
+     },
+     "保護なし": {
+      "auto": 4482,
+      "wrong": 0,
+      "causes": {}
+     },
+     "proposals": {
+      "suspense": 787,
+      "made": 506,
+      "correct": 503,
+      "none": 162,
+      "abstained": 159
+     }
+    },
+    {
+     "split": "eval5-15",
+     "payments": 5627,
+     "v4": {
+      "auto": 4396,
+      "wrong": 0,
+      "causes": {}
+     },
+     "v5": {
+      "auto": 4396,
+      "wrong": 0,
+      "causes": {}
+     },
+     "つねに確認": {
+      "auto": 3907,
+      "wrong": 0,
+      "causes": {}
+     },
+     "保護なし": {
+      "auto": 4493,
+      "wrong": 0,
+      "causes": {}
+     },
+     "proposals": {
+      "suspense": 755,
+      "made": 493,
+      "correct": 490,
+      "none": 162,
+      "abstained": 160
+     }
+    },
+    {
+     "split": "eval5-16",
+     "payments": 5597,
+     "v4": {
+      "auto": 4324,
+      "wrong": 0,
+      "causes": {}
+     },
+     "v5": {
+      "auto": 4324,
+      "wrong": 0,
+      "causes": {}
+     },
+     "つねに確認": {
+      "auto": 3850,
+      "wrong": 0,
+      "causes": {}
+     },
+     "保護なし": {
+      "auto": 4437,
+      "wrong": 0,
+      "causes": {}
+     },
+     "proposals": {
+      "suspense": 746,
+      "made": 471,
+      "correct": 464,
+      "none": 153,
+      "abstained": 149
+     }
+    },
+    {
+     "split": "eval5-17",
+     "payments": 5610,
+     "v4": {
+      "auto": 4406,
+      "wrong": 0,
+      "causes": {}
+     },
+     "v5": {
+      "auto": 4406,
+      "wrong": 0,
+      "causes": {}
+     },
+     "つねに確認": {
+      "auto": 3976,
+      "wrong": 0,
+      "causes": {}
+     },
+     "保護なし": {
+      "auto": 4516,
+      "wrong": 0,
+      "causes": {}
+     },
+     "proposals": {
+      "suspense": 766,
+      "made": 521,
+      "correct": 517,
+      "none": 158,
+      "abstained": 155
+     }
+    },
+    {
+     "split": "eval5-18",
+     "payments": 5613,
+     "v4": {
+      "auto": 4339,
+      "wrong": 0,
+      "causes": {}
+     },
+     "v5": {
+      "auto": 4333,
+      "wrong": 0,
+      "causes": {}
+     },
+     "つねに確認": {
+      "auto": 3856,
+      "wrong": 0,
+      "causes": {}
+     },
+     "保護なし": {
+      "auto": 4439,
+      "wrong": 0,
+      "causes": {}
+     },
+     "proposals": {
+      "suspense": 788,
+      "made": 525,
+      "correct": 521,
+      "none": 150,
+      "abstained": 148
+     }
+    },
+    {
+     "split": "eval5-19",
+     "payments": 5625,
+     "v4": {
+      "auto": 4341,
+      "wrong": 0,
+      "causes": {}
+     },
+     "v5": {
+      "auto": 4341,
+      "wrong": 0,
+      "causes": {}
+     },
+     "つねに確認": {
+      "auto": 3954,
+      "wrong": 0,
+      "causes": {}
+     },
+     "保護なし": {
+      "auto": 4444,
+      "wrong": 0,
+      "causes": {}
+     },
+     "proposals": {
+      "suspense": 768,
+      "made": 525,
+      "correct": 522,
+      "none": 148,
+      "abstained": 145
+     }
+    },
+    {
+     "split": "eval5-20",
+     "payments": 5591,
+     "v4": {
+      "auto": 4377,
+      "wrong": 0,
+      "causes": {}
+     },
+     "v5": {
+      "auto": 4375,
+      "wrong": 0,
+      "causes": {}
+     },
+     "つねに確認": {
+      "auto": 3887,
+      "wrong": 0,
+      "causes": {}
+     },
+     "保護なし": {
+      "auto": 4500,
+      "wrong": 0,
+      "causes": {}
+     },
+     "proposals": {
+      "suspense": 756,
+      "made": 496,
+      "correct": 490,
+      "none": 170,
+      "abstained": 164
+     }
+    }
+   ],
+   "2回で有効": [
+    {
+     "split": "eval5-01",
+     "payments": 5605,
+     "v4": {
+      "auto": 4174,
+      "wrong": 0,
+      "causes": {}
+     },
+     "v5": {
+      "auto": 4174,
+      "wrong": 0,
+      "causes": {}
+     },
+     "つねに確認": {
+      "auto": 3707,
+      "wrong": 0,
+      "causes": {}
+     },
+     "保護なし": {
+      "auto": 4248,
+      "wrong": 0,
+      "causes": {}
+     },
+     "proposals": {
+      "suspense": 1003,
+      "made": 662,
+      "correct": 659,
+      "none": 156,
+      "abstained": 154
+     }
+    },
+    {
+     "split": "eval5-02",
+     "payments": 5648,
+     "v4": {
+      "auto": 4204,
+      "wrong": 0,
+      "causes": {}
+     },
+     "v5": {
+      "auto": 4203,
+      "wrong": 0,
+      "causes": {}
+     },
+     "つねに確認": {
+      "auto": 3747,
+      "wrong": 0,
+      "causes": {}
+     },
+     "保護なし": {
+      "auto": 4293,
+      "wrong": 0,
+      "causes": {}
+     },
+     "proposals": {
+      "suspense": 1039,
+      "made": 719,
+      "correct": 712,
+      "none": 170,
+      "abstained": 166
+     }
+    },
+    {
+     "split": "eval5-03",
+     "payments": 5616,
+     "v4": {
+      "auto": 4171,
+      "wrong": 3,
+      "causes": {
+       "abbrev": 3
+      }
+     },
+     "v5": {
+      "auto": 4171,
+      "wrong": 3,
+      "causes": {
+       "abbrev": 3
+      }
+     },
+     "つねに確認": {
+      "auto": 3735,
+      "wrong": 0,
+      "causes": {}
+     },
+     "保護なし": {
+      "auto": 4249,
+      "wrong": 3,
+      "causes": {
+       "abbrev": 3
+      }
+     },
+     "proposals": {
+      "suspense": 1048,
+      "made": 733,
+      "correct": 727,
+      "none": 155,
+      "abstained": 152
+     }
+    },
+    {
+     "split": "eval5-04",
+     "payments": 5586,
+     "v4": {
+      "auto": 4212,
+      "wrong": 0,
+      "causes": {}
+     },
+     "v5": {
+      "auto": 4212,
+      "wrong": 0,
+      "causes": {}
+     },
+     "つねに確認": {
+      "auto": 3775,
+      "wrong": 0,
+      "causes": {}
+     },
+     "保護なし": {
+      "auto": 4281,
+      "wrong": 3,
+      "causes": {
+       "representative": 3
+      }
+     },
+     "proposals": {
+      "suspense": 961,
+      "made": 632,
+      "correct": 628,
+      "none": 156,
+      "abstained": 153
+     }
+    },
+    {
+     "split": "eval5-05",
+     "payments": 5622,
+     "v4": {
+      "auto": 4179,
+      "wrong": 0,
+      "causes": {}
+     },
+     "v5": {
+      "auto": 4179,
+      "wrong": 0,
+      "causes": {}
+     },
+     "つねに確認": {
+      "auto": 3790,
+      "wrong": 0,
+      "causes": {}
+     },
+     "保護なし": {
+      "auto": 4245,
+      "wrong": 0,
+      "causes": {}
+     },
+     "proposals": {
+      "suspense": 1055,
+      "made": 716,
+      "correct": 714,
+      "none": 157,
+      "abstained": 155
+     }
+    },
+    {
+     "split": "eval5-06",
+     "payments": 5602,
+     "v4": {
+      "auto": 4167,
+      "wrong": 0,
+      "causes": {}
+     },
+     "v5": {
+      "auto": 4157,
+      "wrong": 0,
+      "causes": {}
+     },
+     "つねに確認": {
+      "auto": 3699,
+      "wrong": 0,
+      "causes": {}
+     },
+     "保護なし": {
+      "auto": 4239,
+      "wrong": 0,
+      "causes": {}
+     },
+     "proposals": {
+      "suspense": 1035,
+      "made": 710,
+      "correct": 704,
+      "none": 165,
+      "abstained": 163
+     }
+    },
+    {
+     "split": "eval5-07",
+     "payments": 5608,
+     "v4": {
+      "auto": 4231,
+      "wrong": 1,
+      "causes": {
+       "tradename_unknown": 1
+      }
+     },
+     "v5": {
+      "auto": 4228,
+      "wrong": 1,
+      "causes": {
+       "tradename_unknown": 1
+      }
+     },
+     "つねに確認": {
+      "auto": 3801,
+      "wrong": 1,
+      "causes": {
+       "tradename_unknown": 1
+      }
+     },
+     "保護なし": {
+      "auto": 4319,
+      "wrong": 1,
+      "causes": {
+       "tradename_unknown": 1
+      }
+     },
+     "proposals": {
+      "suspense": 952,
+      "made": 612,
+      "correct": 608,
+      "none": 164,
+      "abstained": 162
+     }
+    },
+    {
+     "split": "eval5-08",
+     "payments": 5603,
+     "v4": {
+      "auto": 4306,
+      "wrong": 0,
+      "causes": {}
+     },
+     "v5": {
+      "auto": 4306,
+      "wrong": 0,
+      "causes": {}
+     },
+     "つねに確認": {
+      "auto": 3838,
+      "wrong": 0,
+      "causes": {}
+     },
+     "保護なし": {
+      "auto": 4377,
+      "wrong": 0,
+      "causes": {}
+     },
+     "proposals": {
+      "suspense": 929,
+      "made": 599,
+      "correct": 595,
+      "none": 155,
+      "abstained": 153
+     }
+    },
+    {
+     "split": "eval5-09",
+     "payments": 5631,
+     "v4": {
+      "auto": 4192,
+      "wrong": 0,
+      "causes": {}
+     },
+     "v5": {
+      "auto": 4192,
+      "wrong": 0,
+      "causes": {}
+     },
+     "つねに確認": {
+      "auto": 3803,
+      "wrong": 0,
+      "causes": {}
+     },
+     "保護なし": {
+      "auto": 4270,
+      "wrong": 0,
+      "causes": {}
+     },
+     "proposals": {
+      "suspense": 1032,
+      "made": 722,
+      "correct": 717,
+      "none": 158,
+      "abstained": 156
+     }
+    },
+    {
+     "split": "eval5-10",
+     "payments": 5583,
+     "v4": {
+      "auto": 4125,
+      "wrong": 0,
+      "causes": {}
+     },
+     "v5": {
+      "auto": 4125,
+      "wrong": 0,
+      "causes": {}
+     },
+     "つねに確認": {
+      "auto": 3719,
+      "wrong": 0,
+      "causes": {}
+     },
+     "保護なし": {
+      "auto": 4214,
+      "wrong": 0,
+      "causes": {}
+     },
+     "proposals": {
+      "suspense": 1063,
+      "made": 711,
+      "correct": 709,
+      "none": 165,
+      "abstained": 163
+     }
+    },
+    {
+     "split": "eval5-11",
+     "payments": 5614,
+     "v4": {
+      "auto": 4199,
+      "wrong": 0,
+      "causes": {}
+     },
+     "v5": {
+      "auto": 4188,
+      "wrong": 0,
+      "causes": {}
+     },
+     "つねに確認": {
+      "auto": 3758,
+      "wrong": 0,
+      "causes": {}
+     },
+     "保護なし": {
+      "auto": 4263,
+      "wrong": 0,
+      "causes": {}
+     },
+     "proposals": {
+      "suspense": 1018,
+      "made": 684,
+      "correct": 683,
+      "none": 162,
+      "abstained": 161
+     }
+    },
+    {
+     "split": "eval5-12",
+     "payments": 5630,
+     "v4": {
+      "auto": 4165,
+      "wrong": 0,
+      "causes": {}
+     },
+     "v5": {
+      "auto": 4163,
+      "wrong": 0,
+      "causes": {}
+     },
+     "つねに確認": {
+      "auto": 3738,
+      "wrong": 0,
+      "causes": {}
+     },
+     "保護なし": {
+      "auto": 4236,
+      "wrong": 0,
+      "causes": {}
+     },
+     "proposals": {
+      "suspense": 1086,
+      "made": 766,
+      "correct": 762,
+      "none": 168,
+      "abstained": 165
+     }
+    },
+    {
+     "split": "eval5-13",
+     "payments": 5616,
+     "v4": {
+      "auto": 4175,
+      "wrong": 0,
+      "causes": {}
+     },
+     "v5": {
+      "auto": 4175,
+      "wrong": 0,
+      "causes": {}
+     },
+     "つねに確認": {
+      "auto": 3755,
+      "wrong": 0,
+      "causes": {}
+     },
+     "保護なし": {
+      "auto": 4242,
+      "wrong": 0,
+      "causes": {}
+     },
+     "proposals": {
+      "suspense": 1064,
+      "made": 715,
+      "correct": 710,
+      "none": 170,
+      "abstained": 167
+     }
+    },
+    {
+     "split": "eval5-14",
+     "payments": 5619,
+     "v4": {
+      "auto": 4198,
+      "wrong": 0,
+      "causes": {}
+     },
+     "v5": {
+      "auto": 4198,
+      "wrong": 0,
+      "causes": {}
+     },
+     "つねに確認": {
+      "auto": 3730,
+      "wrong": 0,
+      "causes": {}
+     },
+     "保護なし": {
+      "auto": 4270,
+      "wrong": 0,
+      "causes": {}
+     },
+     "proposals": {
+      "suspense": 1031,
+      "made": 676,
+      "correct": 673,
+      "none": 167,
+      "abstained": 164
+     }
+    },
+    {
+     "split": "eval5-15",
+     "payments": 5627,
+     "v4": {
+      "auto": 4214,
+      "wrong": 0,
+      "causes": {}
+     },
+     "v5": {
+      "auto": 4214,
+      "wrong": 0,
+      "causes": {}
+     },
+     "つねに確認": {
+      "auto": 3755,
+      "wrong": 0,
+      "causes": {}
+     },
+     "保護なし": {
+      "auto": 4280,
+      "wrong": 0,
+      "causes": {}
+     },
+     "proposals": {
+      "suspense": 989,
+      "made": 657,
+      "correct": 653,
+      "none": 162,
+      "abstained": 160
+     }
+    },
+    {
+     "split": "eval5-16",
+     "payments": 5597,
+     "v4": {
+      "auto": 4146,
+      "wrong": 0,
+      "causes": {}
+     },
+     "v5": {
+      "auto": 4146,
+      "wrong": 0,
+      "causes": {}
+     },
+     "つねに確認": {
+      "auto": 3710,
+      "wrong": 0,
+      "causes": {}
+     },
+     "保護なし": {
+      "auto": 4220,
+      "wrong": 0,
+      "causes": {}
+     },
+     "proposals": {
+      "suspense": 997,
+      "made": 638,
+      "correct": 629,
+      "none": 156,
+      "abstained": 152
+     }
+    },
+    {
+     "split": "eval5-17",
+     "payments": 5610,
+     "v4": {
+      "auto": 4248,
+      "wrong": 0,
+      "causes": {}
+     },
+     "v5": {
+      "auto": 4248,
+      "wrong": 0,
+      "causes": {}
+     },
+     "つねに確認": {
+      "auto": 3839,
+      "wrong": 0,
+      "causes": {}
+     },
+     "保護なし": {
+      "auto": 4330,
+      "wrong": 0,
+      "causes": {}
+     },
+     "proposals": {
+      "suspense": 970,
+      "made": 676,
+      "correct": 671,
+      "none": 160,
+      "abstained": 157
+     }
+    },
+    {
+     "split": "eval5-18",
+     "payments": 5613,
+     "v4": {
+      "auto": 4136,
+      "wrong": 0,
+      "causes": {}
+     },
+     "v5": {
+      "auto": 4130,
+      "wrong": 0,
+      "causes": {}
+     },
+     "つねに確認": {
+      "auto": 3687,
+      "wrong": 0,
+      "causes": {}
+     },
+     "保護なし": {
+      "auto": 4211,
+      "wrong": 0,
+      "causes": {}
+     },
+     "proposals": {
+      "suspense": 1045,
+      "made": 710,
+      "correct": 706,
+      "none": 153,
+      "abstained": 151
+     }
+    },
+    {
+     "split": "eval5-19",
+     "payments": 5625,
+     "v4": {
+      "auto": 4176,
+      "wrong": 0,
+      "causes": {}
+     },
+     "v5": {
+      "auto": 4176,
+      "wrong": 0,
+      "causes": {}
+     },
+     "つねに確認": {
+      "auto": 3810,
+      "wrong": 0,
+      "causes": {}
+     },
+     "保護なし": {
+      "auto": 4256,
+      "wrong": 0,
+      "causes": {}
+     },
+     "proposals": {
+      "suspense": 985,
+      "made": 681,
+      "correct": 677,
+      "none": 150,
+      "abstained": 147
+     }
+    },
+    {
+     "split": "eval5-20",
+     "payments": 5591,
+     "v4": {
+      "auto": 4196,
+      "wrong": 0,
+      "causes": {}
+     },
+     "v5": {
+      "auto": 4194,
+      "wrong": 0,
+      "causes": {}
+     },
+     "つねに確認": {
+      "auto": 3740,
+      "wrong": 0,
+      "causes": {}
+     },
+     "保護なし": {
+      "auto": 4287,
+      "wrong": 0,
+      "causes": {}
+     },
+     "proposals": {
+      "suspense": 1000,
+      "made": 671,
+      "correct": 664,
+      "none": 171,
+      "abstained": 165
+     }
+    }
+   ]
+  }
+ },
+ {
+  "scenario": "hard",
+  "generator_version": 1,
+  "runs": {
+   "学習なし": [
+    {
+     "split": "eval5-01",
+     "payments": 5599,
+     "v4": {
+      "auto": 3217,
+      "wrong": 0,
+      "causes": {}
+     },
+     "v5": {
+      "auto": 3211,
+      "wrong": 0,
+      "causes": {}
+     },
+     "つねに確認": {
+      "auto": 2857,
+      "wrong": 0,
+      "causes": {}
+     },
+     "保護なし": {
+      "auto": 3276,
+      "wrong": 0,
+      "causes": {}
+     },
+     "proposals": {
+      "suspense": 1094,
+      "made": 676,
+      "correct": 654,
+      "none": 160,
+      "abstained": 151
+     }
+    },
+    {
+     "split": "eval5-02",
+     "payments": 5607,
+     "v4": {
+      "auto": 3068,
+      "wrong": 1,
+      "causes": {
+       "none_company": 1
+      }
+     },
+     "v5": {
+      "auto": 3057,
+      "wrong": 1,
+      "causes": {
+       "none_company": 1
+      }
+     },
+     "つねに確認": {
+      "auto": 2700,
+      "wrong": 1,
+      "causes": {
+       "none_company": 1
+      }
+     },
+     "保護なし": {
+      "auto": 3123,
+      "wrong": 1,
+      "causes": {
+       "none_company": 1
+      }
+     },
+     "proposals": {
+      "suspense": 1220,
+      "made": 781,
+      "correct": 753,
+      "none": 164,
+      "abstained": 158
+     }
+    },
+    {
+     "split": "eval5-03",
+     "payments": 5616,
+     "v4": {
+      "auto": 3187,
+      "wrong": 0,
+      "causes": {}
+     },
+     "v5": {
+      "auto": 3182,
+      "wrong": 0,
+      "causes": {}
+     },
+     "つねに確認": {
+      "auto": 2921,
+      "wrong": 0,
+      "causes": {}
+     },
+     "保護なし": {
+      "auto": 3249,
+      "wrong": 0,
+      "causes": {}
+     },
+     "proposals": {
+      "suspense": 1192,
+      "made": 743,
+      "correct": 725,
+      "none": 156,
+      "abstained": 151
+     }
+    },
+    {
+     "split": "eval5-04",
+     "payments": 5556,
+     "v4": {
+      "auto": 3065,
+      "wrong": 0,
+      "causes": {}
+     },
+     "v5": {
+      "auto": 3061,
+      "wrong": 0,
+      "causes": {}
+     },
+     "つねに確認": {
+      "auto": 2783,
+      "wrong": 0,
+      "causes": {}
+     },
+     "保護なし": {
+      "auto": 3113,
+      "wrong": 0,
+      "causes": {}
+     },
+     "proposals": {
+      "suspense": 1249,
+      "made": 764,
+      "correct": 740,
+      "none": 169,
+      "abstained": 164
+     }
+    },
+    {
+     "split": "eval5-05",
+     "payments": 5626,
+     "v4": {
+      "auto": 3108,
+      "wrong": 0,
+      "causes": {}
+     },
+     "v5": {
+      "auto": 3100,
+      "wrong": 0,
+      "causes": {}
+     },
+     "つねに確認": {
+      "auto": 2806,
+      "wrong": 0,
+      "causes": {}
+     },
+     "保護なし": {
+      "auto": 3170,
+      "wrong": 0,
+      "causes": {}
+     },
+     "proposals": {
+      "suspense": 1210,
+      "made": 746,
+      "correct": 720,
+      "none": 169,
+      "abstained": 158
+     }
+    },
+    {
+     "split": "eval5-06",
+     "payments": 5646,
+     "v4": {
+      "auto": 3177,
+      "wrong": 0,
+      "causes": {}
+     },
+     "v5": {
+      "auto": 3167,
+      "wrong": 0,
+      "causes": {}
+     },
+     "つねに確認": {
+      "auto": 2863,
+      "wrong": 0,
+      "causes": {}
+     },
+     "保護なし": {
+      "auto": 3226,
+      "wrong": 1,
+      "causes": {
+       "none_person": 1
+      }
+     },
+     "proposals": {
+      "suspense": 1222,
+      "made": 704,
+      "correct": 680,
+      "none": 153,
+      "abstained": 146
+     }
+    },
+    {
+     "split": "eval5-07",
+     "payments": 5596,
+     "v4": {
+      "auto": 3172,
+      "wrong": 0,
+      "causes": {}
+     },
+     "v5": {
+      "auto": 3166,
+      "wrong": 0,
+      "causes": {}
+     },
+     "つねに確認": {
+      "auto": 2855,
+      "wrong": 0,
+      "causes": {}
+     },
+     "保護なし": {
+      "auto": 3226,
+      "wrong": 0,
+      "causes": {}
+     },
+     "proposals": {
+      "suspense": 1143,
+      "made": 692,
+      "correct": 660,
+      "none": 153,
+      "abstained": 148
+     }
+    },
+    {
+     "split": "eval5-08",
+     "payments": 5585,
+     "v4": {
+      "auto": 3201,
+      "wrong": 1,
+      "causes": {
+       "none_company": 1
+      }
+     },
+     "v5": {
+      "auto": 3193,
+      "wrong": 1,
+      "causes": {
+       "none_company": 1
+      }
+     },
+     "つねに確認": {
+      "auto": 2855,
+      "wrong": 1,
+      "causes": {
+       "none_company": 1
+      }
+     },
+     "保護なし": {
+      "auto": 3274,
+      "wrong": 1,
+      "causes": {
+       "none_company": 1
+      }
+     },
+     "proposals": {
+      "suspense": 1131,
+      "made": 687,
+      "correct": 672,
+      "none": 160,
+      "abstained": 155
+     }
+    },
+    {
+     "split": "eval5-09",
+     "payments": 5615,
+     "v4": {
+      "auto": 3134,
+      "wrong": 2,
+      "causes": {
+       "abbrev": 2
+      }
+     },
+     "v5": {
+      "auto": 3134,
+      "wrong": 2,
+      "causes": {
+       "abbrev": 2
+      }
+     },
+     "つねに確認": {
+      "auto": 2808,
+      "wrong": 0,
+      "causes": {}
+     },
+     "保護なし": {
+      "auto": 3178,
+      "wrong": 2,
+      "causes": {
+       "abbrev": 2
+      }
+     },
+     "proposals": {
+      "suspense": 1280,
+      "made": 812,
+      "correct": 797,
+      "none": 166,
+      "abstained": 164
+     }
+    },
+    {
+     "split": "eval5-10",
+     "payments": 5594,
+     "v4": {
+      "auto": 3236,
+      "wrong": 1,
+      "causes": {
+       "tradename_unknown": 1
+      }
+     },
+     "v5": {
+      "auto": 3232,
+      "wrong": 1,
+      "causes": {
+       "tradename_unknown": 1
+      }
+     },
+     "つねに確認": {
+      "auto": 2888,
+      "wrong": 1,
+      "causes": {
+       "tradename_unknown": 1
+      }
+     },
+     "保護なし": {
+      "auto": 3296,
+      "wrong": 1,
+      "causes": {
+       "tradename_unknown": 1
+      }
+     },
+     "proposals": {
+      "suspense": 1158,
+      "made": 726,
+      "correct": 701,
+      "none": 172,
+      "abstained": 162
+     }
+    },
+    {
+     "split": "eval5-11",
+     "payments": 5628,
+     "v4": {
+      "auto": 3096,
+      "wrong": 0,
+      "causes": {}
+     },
+     "v5": {
+      "auto": 3084,
+      "wrong": 0,
+      "causes": {}
+     },
+     "つねに確認": {
+      "auto": 2811,
+      "wrong": 0,
+      "causes": {}
+     },
+     "保護なし": {
+      "auto": 3134,
+      "wrong": 0,
+      "causes": {}
+     },
+     "proposals": {
+      "suspense": 1220,
+      "made": 762,
+      "correct": 741,
+      "none": 160,
+      "abstained": 155
+     }
+    },
+    {
+     "split": "eval5-12",
+     "payments": 5624,
+     "v4": {
+      "auto": 3074,
+      "wrong": 1,
+      "causes": {
+       "none_company": 1
+      }
+     },
+     "v5": {
+      "auto": 3065,
+      "wrong": 1,
+      "causes": {
+       "none_company": 1
+      }
+     },
+     "つねに確認": {
+      "auto": 2771,
+      "wrong": 1,
+      "causes": {
+       "none_company": 1
+      }
+     },
+     "保護なし": {
+      "auto": 3109,
+      "wrong": 1,
+      "causes": {
+       "none_company": 1
+      }
+     },
+     "proposals": {
+      "suspense": 1312,
+      "made": 836,
+      "correct": 810,
+      "none": 164,
+      "abstained": 155
+     }
+    },
+    {
+     "split": "eval5-13",
+     "payments": 5614,
+     "v4": {
+      "auto": 3089,
+      "wrong": 0,
+      "causes": {}
+     },
+     "v5": {
+      "auto": 3086,
+      "wrong": 0,
+      "causes": {}
+     },
+     "つねに確認": {
+      "auto": 2764,
+      "wrong": 0,
+      "causes": {}
+     },
+     "保護なし": {
+      "auto": 3134,
+      "wrong": 0,
+      "causes": {}
+     },
+     "proposals": {
+      "suspense": 1337,
+      "made": 844,
+      "correct": 819,
+      "none": 165,
+      "abstained": 157
+     }
+    },
+    {
+     "split": "eval5-14",
+     "payments": 5592,
+     "v4": {
+      "auto": 3096,
+      "wrong": 0,
+      "causes": {}
+     },
+     "v5": {
+      "auto": 3088,
+      "wrong": 0,
+      "causes": {}
+     },
+     "つねに確認": {
+      "auto": 2834,
+      "wrong": 0,
+      "causes": {}
+     },
+     "保護なし": {
+      "auto": 3150,
+      "wrong": 0,
+      "causes": {}
+     },
+     "proposals": {
+      "suspense": 1241,
+      "made": 774,
+      "correct": 759,
+      "none": 158,
+      "abstained": 151
+     }
+    },
+    {
+     "split": "eval5-15",
+     "payments": 5601,
+     "v4": {
+      "auto": 3094,
+      "wrong": 0,
+      "causes": {}
+     },
+     "v5": {
+      "auto": 3093,
+      "wrong": 0,
+      "causes": {}
+     },
+     "つねに確認": {
+      "auto": 2775,
+      "wrong": 0,
+      "causes": {}
+     },
+     "保護なし": {
+      "auto": 3129,
+      "wrong": 0,
+      "causes": {}
+     },
+     "proposals": {
+      "suspense": 1239,
+      "made": 801,
+      "correct": 780,
+      "none": 162,
+      "abstained": 159
+     }
+    },
+    {
+     "split": "eval5-16",
+     "payments": 5575,
+     "v4": {
+      "auto": 3145,
+      "wrong": 0,
+      "causes": {}
+     },
+     "v5": {
+      "auto": 3130,
+      "wrong": 0,
+      "causes": {}
+     },
+     "つねに確認": {
+      "auto": 2821,
+      "wrong": 0,
+      "causes": {}
+     },
+     "保護なし": {
+      "auto": 3178,
+      "wrong": 0,
+      "causes": {}
+     },
+     "proposals": {
+      "suspense": 1233,
+      "made": 757,
+      "correct": 725,
+      "none": 173,
+      "abstained": 163
+     }
+    },
+    {
+     "split": "eval5-17",
+     "payments": 5620,
+     "v4": {
+      "auto": 3222,
+      "wrong": 3,
+      "causes": {
+       "none_company": 1,
+       "truncate": 2
+      }
+     },
+     "v5": {
+      "auto": 3210,
+      "wrong": 3,
+      "causes": {
+       "none_company": 1,
+       "truncate": 2
+      }
+     },
+     "つねに確認": {
+      "auto": 2898,
+      "wrong": 3,
+      "causes": {
+       "none_company": 1,
+       "truncate": 2
+      }
+     },
+     "保護なし": {
+      "auto": 3264,
+      "wrong": 3,
+      "causes": {
+       "none_company": 1,
+       "truncate": 2
+      }
+     },
+     "proposals": {
+      "suspense": 1161,
+      "made": 747,
+      "correct": 725,
+      "none": 160,
+      "abstained": 152
+     }
+    },
+    {
+     "split": "eval5-18",
+     "payments": 5589,
+     "v4": {
+      "auto": 3179,
+      "wrong": 0,
+      "causes": {}
+     },
+     "v5": {
+      "auto": 3176,
+      "wrong": 0,
+      "causes": {}
+     },
+     "つねに確認": {
+      "auto": 2856,
+      "wrong": 0,
+      "causes": {}
+     },
+     "保護なし": {
+      "auto": 3237,
+      "wrong": 0,
+      "causes": {}
+     },
+     "proposals": {
+      "suspense": 1161,
+      "made": 743,
+      "correct": 717,
+      "none": 165,
+      "abstained": 158
+     }
+    },
+    {
+     "split": "eval5-19",
+     "payments": 5620,
+     "v4": {
+      "auto": 3205,
+      "wrong": 1,
+      "causes": {
+       "none_company": 1
+      }
+     },
+     "v5": {
+      "auto": 3205,
+      "wrong": 1,
+      "causes": {
+       "none_company": 1
+      }
+     },
+     "つねに確認": {
+      "auto": 2870,
+      "wrong": 1,
+      "causes": {
+       "none_company": 1
+      }
+     },
+     "保護なし": {
+      "auto": 3274,
+      "wrong": 1,
+      "causes": {
+       "none_company": 1
+      }
+     },
+     "proposals": {
+      "suspense": 1125,
+      "made": 722,
+      "correct": 696,
+      "none": 160,
+      "abstained": 149
+     }
+    },
+    {
+     "split": "eval5-20",
+     "payments": 5612,
+     "v4": {
+      "auto": 3122,
+      "wrong": 0,
+      "causes": {}
+     },
+     "v5": {
+      "auto": 3114,
+      "wrong": 0,
+      "causes": {}
+     },
+     "つねに確認": {
+      "auto": 2794,
+      "wrong": 0,
+      "causes": {}
+     },
+     "保護なし": {
+      "auto": 3171,
+      "wrong": 0,
+      "causes": {}
+     },
+     "proposals": {
+      "suspense": 1170,
+      "made": 722,
+      "correct": 697,
+      "none": 165,
+      "abstained": 158
+     }
+    }
+   ],
+   "1回で有効": [
+    {
+     "split": "eval5-01",
+     "payments": 5599,
+     "v4": {
+      "auto": 3443,
+      "wrong": 0,
+      "causes": {}
+     },
+     "v5": {
+      "auto": 3437,
+      "wrong": 0,
+      "causes": {}
+     },
+     "つねに確認": {
+      "auto": 3038,
+      "wrong": 0,
+      "causes": {}
+     },
+     "保護なし": {
+      "auto": 3538,
+      "wrong": 0,
+      "causes": {}
+     },
+     "proposals": {
+      "suspense": 713,
+      "made": 428,
+      "correct": 411,
+      "none": 153,
+      "abstained": 144
+     }
+    },
+    {
+     "split": "eval5-02",
+     "payments": 5607,
+     "v4": {
+      "auto": 3324,
+      "wrong": 2,
+      "causes": {
+       "none_company": 1,
+       "truncate": 1
+      }
+     },
+     "v5": {
+      "auto": 3312,
+      "wrong": 2,
+      "causes": {
+       "none_company": 1,
+       "truncate": 1
+      }
+     },
+     "つねに確認": {
+      "auto": 2907,
+      "wrong": 2,
+      "causes": {
+       "none_company": 1,
+       "truncate": 1
+      }
+     },
+     "保護なし": {
+      "auto": 3439,
+      "wrong": 2,
+      "causes": {
+       "none_company": 1,
+       "truncate": 1
+      }
+     },
+     "proposals": {
+      "suspense": 752,
+      "made": 463,
+      "correct": 442,
+      "none": 158,
+      "abstained": 151
+     }
+    },
+    {
+     "split": "eval5-03",
+     "payments": 5616,
+     "v4": {
+      "auto": 3413,
+      "wrong": 0,
+      "causes": {}
+     },
+     "v5": {
+      "auto": 3408,
+      "wrong": 0,
+      "causes": {}
+     },
+     "つねに確認": {
+      "auto": 3091,
+      "wrong": 0,
+      "causes": {}
+     },
+     "保護なし": {
+      "auto": 3517,
+      "wrong": 0,
+      "causes": {}
+     },
+     "proposals": {
+      "suspense": 795,
+      "made": 494,
+      "correct": 484,
+      "none": 151,
+      "abstained": 146
+     }
+    },
+    {
+     "split": "eval5-04",
+     "payments": 5556,
+     "v4": {
+      "auto": 3324,
+      "wrong": 0,
+      "causes": {}
+     },
+     "v5": {
+      "auto": 3319,
+      "wrong": 0,
+      "causes": {}
+     },
+     "つねに確認": {
+      "auto": 2980,
+      "wrong": 0,
+      "causes": {}
+     },
+     "保護なし": {
+      "auto": 3418,
+      "wrong": 0,
+      "causes": {}
+     },
+     "proposals": {
+      "suspense": 797,
+      "made": 480,
+      "correct": 463,
+      "none": 160,
+      "abstained": 154
+     }
+    },
+    {
+     "split": "eval5-05",
+     "payments": 5626,
+     "v4": {
+      "auto": 3351,
+      "wrong": 0,
+      "causes": {}
+     },
+     "v5": {
+      "auto": 3342,
+      "wrong": 0,
+      "causes": {}
+     },
+     "つねに確認": {
+      "auto": 2995,
+      "wrong": 0,
+      "causes": {}
+     },
+     "保護なし": {
+      "auto": 3465,
+      "wrong": 1,
+      "causes": {
+       "tradename_unknown": 1
+      }
+     },
+     "proposals": {
+      "suspense": 778,
+      "made": 469,
+      "correct": 450,
+      "none": 167,
+      "abstained": 156
+     }
+    },
+    {
+     "split": "eval5-06",
+     "payments": 5646,
+     "v4": {
+      "auto": 3429,
+      "wrong": 3,
+      "causes": {
+       "reading": 3
+      }
+     },
+     "v5": {
+      "auto": 3413,
+      "wrong": 0,
+      "causes": {}
+     },
+     "つねに確認": {
+      "auto": 3062,
+      "wrong": 0,
+      "causes": {}
+     },
+     "保護なし": {
+      "auto": 3538,
+      "wrong": 1,
+      "causes": {
+       "none_person": 1
+      }
+     },
+     "proposals": {
+      "suspense": 768,
+      "made": 437,
+      "correct": 420,
+      "none": 148,
+      "abstained": 141
+     }
+    },
+    {
+     "split": "eval5-07",
+     "payments": 5596,
+     "v4": {
+      "auto": 3439,
+      "wrong": 0,
+      "causes": {}
+     },
+     "v5": {
+      "auto": 3431,
+      "wrong": 0,
+      "causes": {}
+     },
+     "つねに確認": {
+      "auto": 3069,
+      "wrong": 0,
+      "causes": {}
+     },
+     "保護なし": {
+      "auto": 3531,
+      "wrong": 0,
+      "causes": {}
+     },
+     "proposals": {
+      "suspense": 721,
+      "made": 425,
+      "correct": 406,
+      "none": 149,
+      "abstained": 143
+     }
+    },
+    {
+     "split": "eval5-08",
+     "payments": 5585,
+     "v4": {
+      "auto": 3434,
+      "wrong": 1,
+      "causes": {
+       "none_company": 1
+      }
+     },
+     "v5": {
+      "auto": 3425,
+      "wrong": 1,
+      "causes": {
+       "none_company": 1
+      }
+     },
+     "つねに確認": {
+      "auto": 3044,
+      "wrong": 1,
+      "causes": {
+       "none_company": 1
+      }
+     },
+     "保護なし": {
+      "auto": 3544,
+      "wrong": 1,
+      "causes": {
+       "none_company": 1
+      }
+     },
+     "proposals": {
+      "suspense": 715,
+      "made": 412,
+      "correct": 404,
+      "none": 156,
+      "abstained": 151
+     }
+    },
+    {
+     "split": "eval5-09",
+     "payments": 5615,
+     "v4": {
+      "auto": 3395,
+      "wrong": 2,
+      "causes": {
+       "abbrev": 2
+      }
+     },
+     "v5": {
+      "auto": 3393,
+      "wrong": 2,
+      "causes": {
+       "abbrev": 2
+      }
+     },
+     "つねに確認": {
+      "auto": 3027,
+      "wrong": 0,
+      "causes": {}
+     },
+     "保護なし": {
+      "auto": 3484,
+      "wrong": 2,
+      "causes": {
+       "abbrev": 2
+      }
+     },
+     "proposals": {
+      "suspense": 839,
+      "made": 503,
+      "correct": 493,
+      "none": 162,
+      "abstained": 160
+     }
+    },
+    {
+     "split": "eval5-10",
+     "payments": 5594,
+     "v4": {
+      "auto": 3464,
+      "wrong": 1,
+      "causes": {
+       "tradename_unknown": 1
+      }
+     },
+     "v5": {
+      "auto": 3458,
+      "wrong": 1,
+      "causes": {
+       "tradename_unknown": 1
+      }
+     },
+     "つねに確認": {
+      "auto": 3075,
+      "wrong": 1,
+      "causes": {
+       "tradename_unknown": 1
+      }
+     },
+     "保護なし": {
+      "auto": 3574,
+      "wrong": 1,
+      "causes": {
+       "tradename_unknown": 1
+      }
+     },
+     "proposals": {
+      "suspense": 761,
+      "made": 459,
+      "correct": 443,
+      "none": 170,
+      "abstained": 160
+     }
+    },
+    {
+     "split": "eval5-11",
+     "payments": 5628,
+     "v4": {
+      "auto": 3315,
+      "wrong": 1,
+      "causes": {
+       "abbrev": 1
+      }
+     },
+     "v5": {
+      "auto": 3302,
+      "wrong": 1,
+      "causes": {
+       "abbrev": 1
+      }
+     },
+     "つねに確認": {
+      "auto": 2981,
+      "wrong": 1,
+      "causes": {
+       "abbrev": 1
+      }
+     },
+     "保護なし": {
+      "auto": 3397,
+      "wrong": 1,
+      "causes": {
+       "abbrev": 1
+      }
+     },
+     "proposals": {
+      "suspense": 808,
+      "made": 504,
+      "correct": 491,
+      "none": 152,
+      "abstained": 148
+     }
+    },
+    {
+     "split": "eval5-12",
+     "payments": 5624,
+     "v4": {
+      "auto": 3346,
+      "wrong": 1,
+      "causes": {
+       "none_company": 1
+      }
+     },
+     "v5": {
+      "auto": 3336,
+      "wrong": 1,
+      "causes": {
+       "none_company": 1
+      }
+     },
+     "つねに確認": {
+      "auto": 2990,
+      "wrong": 1,
+      "causes": {
+       "none_company": 1
+      }
+     },
+     "保護なし": {
+      "auto": 3426,
+      "wrong": 1,
+      "causes": {
+       "none_company": 1
+      }
+     },
+     "proposals": {
+      "suspense": 839,
+      "made": 515,
+      "correct": 495,
+      "none": 162,
+      "abstained": 153
+     }
+    },
+    {
+     "split": "eval5-13",
+     "payments": 5614,
+     "v4": {
+      "auto": 3399,
+      "wrong": 2,
+      "causes": {
+       "abbrev": 1,
+       "truncate": 1
+      }
+     },
+     "v5": {
+      "auto": 3396,
+      "wrong": 2,
+      "causes": {
+       "abbrev": 1,
+       "truncate": 1
+      }
+     },
+     "つねに確認": {
+      "auto": 3006,
+      "wrong": 2,
+      "causes": {
+       "abbrev": 1,
+       "truncate": 1
+      }
+     },
+     "保護なし": {
+      "auto": 3496,
+      "wrong": 2,
+      "causes": {
+       "abbrev": 1,
+       "truncate": 1
+      }
+     },
+     "proposals": {
+      "suspense": 838,
+      "made": 512,
+      "correct": 495,
+      "none": 162,
+      "abstained": 154
+     }
+    },
+    {
+     "split": "eval5-14",
+     "payments": 5592,
+     "v4": {
+      "auto": 3357,
+      "wrong": 1,
+      "causes": {
+       "abbrev": 1
+      }
+     },
+     "v5": {
+      "auto": 3348,
+      "wrong": 1,
+      "causes": {
+       "abbrev": 1
+      }
+     },
+     "つねに確認": {
+      "auto": 3047,
+      "wrong": 1,
+      "causes": {
+       "abbrev": 1
+      }
+     },
+     "保護なし": {
+      "auto": 3455,
+      "wrong": 1,
+      "causes": {
+       "abbrev": 1
+      }
+     },
+     "proposals": {
+      "suspense": 795,
+      "made": 494,
+      "correct": 481,
+      "none": 154,
+      "abstained": 147
+     }
+    },
+    {
+     "split": "eval5-15",
+     "payments": 5601,
+     "v4": {
+      "auto": 3353,
+      "wrong": 0,
+      "causes": {}
+     },
+     "v5": {
+      "auto": 3352,
+      "wrong": 0,
+      "causes": {}
+     },
+     "つねに確認": {
+      "auto": 2973,
+      "wrong": 0,
+      "causes": {}
+     },
+     "保護なし": {
+      "auto": 3435,
+      "wrong": 0,
+      "causes": {}
+     },
+     "proposals": {
+      "suspense": 799,
+      "made": 506,
+      "correct": 494,
+      "none": 158,
+      "abstained": 156
+     }
+    },
+    {
+     "split": "eval5-16",
+     "payments": 5575,
+     "v4": {
+      "auto": 3375,
+      "wrong": 0,
+      "causes": {}
+     },
+     "v5": {
+      "auto": 3360,
+      "wrong": 0,
+      "causes": {}
+     },
+     "つねに確認": {
+      "auto": 3014,
+      "wrong": 0,
+      "causes": {}
+     },
+     "保護なし": {
+      "auto": 3476,
+      "wrong": 2,
+      "causes": {
+       "tradename_unknown": 2
+      }
+     },
+     "proposals": {
+      "suspense": 799,
+      "made": 480,
+      "correct": 459,
+      "none": 164,
+      "abstained": 153
+     }
+    },
+    {
+     "split": "eval5-17",
+     "payments": 5620,
+     "v4": {
+      "auto": 3439,
+      "wrong": 3,
+      "causes": {
+       "none_company": 1,
+       "truncate": 2
+      }
+     },
+     "v5": {
+      "auto": 3426,
+      "wrong": 3,
+      "causes": {
+       "none_company": 1,
+       "truncate": 2
+      }
+     },
+     "つねに確認": {
+      "auto": 3086,
+      "wrong": 3,
+      "causes": {
+       "none_company": 1,
+       "truncate": 2
+      }
+     },
+     "保護なし": {
+      "auto": 3531,
+      "wrong": 3,
+      "causes": {
+       "none_company": 1,
+       "truncate": 2
+      }
+     },
+     "proposals": {
+      "suspense": 784,
+      "made": 488,
+      "correct": 473,
+      "none": 156,
+      "abstained": 150
+     }
+    },
+    {
+     "split": "eval5-18",
+     "payments": 5589,
+     "v4": {
+      "auto": 3411,
+      "wrong": 0,
+      "causes": {}
+     },
+     "v5": {
+      "auto": 3408,
+      "wrong": 0,
+      "causes": {}
+     },
+     "つねに確認": {
+      "auto": 3042,
+      "wrong": 0,
+      "causes": {}
+     },
+     "保護なし": {
+      "auto": 3520,
+      "wrong": 0,
+      "causes": {}
+     },
+     "proposals": {
+      "suspense": 743,
+      "made": 457,
+      "correct": 439,
+      "none": 158,
+      "abstained": 151
+     }
+    },
+    {
+     "split": "eval5-19",
+     "payments": 5620,
+     "v4": {
+      "auto": 3425,
+      "wrong": 1,
+      "causes": {
+       "none_company": 1
+      }
+     },
+     "v5": {
+      "auto": 3425,
+      "wrong": 1,
+      "causes": {
+       "none_company": 1
+      }
+     },
+     "つねに確認": {
+      "auto": 3057,
+      "wrong": 1,
+      "causes": {
+       "none_company": 1
+      }
+     },
+     "保護なし": {
+      "auto": 3530,
+      "wrong": 1,
+      "causes": {
+       "none_company": 1
+      }
+     },
+     "proposals": {
+      "suspense": 731,
+      "made": 448,
+      "correct": 429,
+      "none": 158,
+      "abstained": 149
+     }
+    },
+    {
+     "split": "eval5-20",
+     "payments": 5612,
+     "v4": {
+      "auto": 3386,
+      "wrong": 0,
+      "causes": {}
+     },
+     "v5": {
+      "auto": 3377,
+      "wrong": 0,
+      "causes": {}
+     },
+     "つねに確認": {
+      "auto": 2992,
+      "wrong": 0,
+      "causes": {}
+     },
+     "保護なし": {
+      "auto": 3477,
+      "wrong": 0,
+      "causes": {}
+     },
+     "proposals": {
+      "suspense": 728,
+      "made": 433,
+      "correct": 418,
+      "none": 161,
+      "abstained": 153
+     }
+    }
+   ],
+   "2回で有効": [
+    {
+     "split": "eval5-01",
+     "payments": 5599,
+     "v4": {
+      "auto": 3310,
+      "wrong": 0,
+      "causes": {}
+     },
+     "v5": {
+      "auto": 3304,
+      "wrong": 0,
+      "causes": {}
+     },
+     "つねに確認": {
+      "auto": 2935,
+      "wrong": 0,
+      "causes": {}
+     },
+     "保護なし": {
+      "auto": 3385,
+      "wrong": 0,
+      "causes": {}
+     },
+     "proposals": {
+      "suspense": 930,
+      "made": 572,
+      "correct": 550,
+      "none": 157,
+      "abstained": 149
+     }
+    },
+    {
+     "split": "eval5-02",
+     "payments": 5607,
+     "v4": {
+      "auto": 3171,
+      "wrong": 1,
+      "causes": {
+       "none_company": 1
+      }
+     },
+     "v5": {
+      "auto": 3159,
+      "wrong": 1,
+      "causes": {
+       "none_company": 1
+      }
+     },
+     "つねに確認": {
+      "auto": 2786,
+      "wrong": 1,
+      "causes": {
+       "none_company": 1
+      }
+     },
+     "保護なし": {
+      "auto": 3256,
+      "wrong": 1,
+      "causes": {
+       "none_company": 1
+      }
+     },
+     "proposals": {
+      "suspense": 1013,
+      "made": 641,
+      "correct": 618,
+      "none": 162,
+      "abstained": 156
+     }
+    },
+    {
+     "split": "eval5-03",
+     "payments": 5616,
+     "v4": {
+      "auto": 3284,
+      "wrong": 0,
+      "causes": {}
+     },
+     "v5": {
+      "auto": 3279,
+      "wrong": 0,
+      "causes": {}
+     },
+     "つねに確認": {
+      "auto": 2993,
+      "wrong": 0,
+      "causes": {}
+     },
+     "保護なし": {
+      "auto": 3362,
+      "wrong": 0,
+      "causes": {}
+     },
+     "proposals": {
+      "suspense": 1022,
+      "made": 636,
+      "correct": 621,
+      "none": 156,
+      "abstained": 151
+     }
+    },
+    {
+     "split": "eval5-04",
+     "payments": 5556,
+     "v4": {
+      "auto": 3174,
+      "wrong": 0,
+      "causes": {}
+     },
+     "v5": {
+      "auto": 3170,
+      "wrong": 0,
+      "causes": {}
+     },
+     "つねに確認": {
+      "auto": 2867,
+      "wrong": 0,
+      "causes": {}
+     },
+     "保護なし": {
+      "auto": 3244,
+      "wrong": 0,
+      "causes": {}
+     },
+     "proposals": {
+      "suspense": 1053,
+      "made": 640,
+      "correct": 621,
+      "none": 164,
+      "abstained": 159
+     }
+    },
+    {
+     "split": "eval5-05",
+     "payments": 5626,
+     "v4": {
+      "auto": 3211,
+      "wrong": 0,
+      "causes": {}
+     },
+     "v5": {
+      "auto": 3202,
+      "wrong": 0,
+      "causes": {}
+     },
+     "つねに確認": {
+      "auto": 2884,
+      "wrong": 0,
+      "causes": {}
+     },
+     "保護なし": {
+      "auto": 3293,
+      "wrong": 0,
+      "causes": {}
+     },
+     "proposals": {
+      "suspense": 1023,
+      "made": 622,
+      "correct": 600,
+      "none": 169,
+      "abstained": 158
+     }
+    },
+    {
+     "split": "eval5-06",
+     "payments": 5646,
+     "v4": {
+      "auto": 3288,
+      "wrong": 2,
+      "causes": {
+       "reading": 2
+      }
+     },
+     "v5": {
+      "auto": 3275,
+      "wrong": 0,
+      "causes": {}
+     },
+     "つねに確認": {
+      "auto": 2948,
+      "wrong": 0,
+      "causes": {}
+     },
+     "保護なし": {
+      "auto": 3365,
+      "wrong": 1,
+      "causes": {
+       "none_person": 1
+      }
+     },
+     "proposals": {
+      "suspense": 1019,
+      "made": 588,
+      "correct": 565,
+      "none": 152,
+      "abstained": 145
+     }
+    },
+    {
+     "split": "eval5-07",
+     "payments": 5596,
+     "v4": {
+      "auto": 3294,
+      "wrong": 0,
+      "causes": {}
+     },
+     "v5": {
+      "auto": 3287,
+      "wrong": 0,
+      "causes": {}
+     },
+     "つねに確認": {
+      "auto": 2951,
+      "wrong": 0,
+      "causes": {}
+     },
+     "保護なし": {
+      "auto": 3363,
+      "wrong": 0,
+      "causes": {}
+     },
+     "proposals": {
+      "suspense": 953,
+      "made": 578,
+      "correct": 550,
+      "none": 150,
+      "abstained": 144
+     }
+    },
+    {
+     "split": "eval5-08",
+     "payments": 5585,
+     "v4": {
+      "auto": 3302,
+      "wrong": 1,
+      "causes": {
+       "none_company": 1
+      }
+     },
+     "v5": {
+      "auto": 3293,
+      "wrong": 1,
+      "causes": {
+       "none_company": 1
+      }
+     },
+     "つねに確認": {
+      "auto": 2937,
+      "wrong": 1,
+      "causes": {
+       "none_company": 1
+      }
+     },
+     "保護なし": {
+      "auto": 3393,
+      "wrong": 1,
+      "causes": {
+       "none_company": 1
+      }
+     },
+     "proposals": {
+      "suspense": 948,
+      "made": 567,
+      "correct": 557,
+      "none": 158,
+      "abstained": 153
+     }
+    },
+    {
+     "split": "eval5-09",
+     "payments": 5615,
+     "v4": {
+      "auto": 3242,
+      "wrong": 2,
+      "causes": {
+       "abbrev": 2
+      }
+     },
+     "v5": {
+      "auto": 3241,
+      "wrong": 2,
+      "causes": {
+       "abbrev": 2
+      }
+     },
+     "つねに確認": {
+      "auto": 2899,
+      "wrong": 0,
+      "causes": {}
+     },
+     "保護なし": {
+      "auto": 3303,
+      "wrong": 2,
+      "causes": {
+       "abbrev": 2
+      }
+     },
+     "proposals": {
+      "suspense": 1089,
+      "made": 678,
+      "correct": 666,
+      "none": 166,
+      "abstained": 164
+     }
+    },
+    {
+     "split": "eval5-10",
+     "payments": 5594,
+     "v4": {
+      "auto": 3336,
+      "wrong": 1,
+      "causes": {
+       "tradename_unknown": 1
+      }
+     },
+     "v5": {
+      "auto": 3331,
+      "wrong": 1,
+      "causes": {
+       "tradename_unknown": 1
+      }
+     },
+     "つねに確認": {
+      "auto": 2972,
+      "wrong": 1,
+      "causes": {
+       "tradename_unknown": 1
+      }
+     },
+     "保護なし": {
+      "auto": 3418,
+      "wrong": 1,
+      "causes": {
+       "tradename_unknown": 1
+      }
+     },
+     "proposals": {
+      "suspense": 981,
+      "made": 605,
+      "correct": 586,
+      "none": 171,
+      "abstained": 161
+     }
+    },
+    {
+     "split": "eval5-11",
+     "payments": 5628,
+     "v4": {
+      "auto": 3191,
+      "wrong": 0,
+      "causes": {}
+     },
+     "v5": {
+      "auto": 3179,
+      "wrong": 0,
+      "causes": {}
+     },
+     "つねに確認": {
+      "auto": 2883,
+      "wrong": 0,
+      "causes": {}
+     },
+     "保護なし": {
+      "auto": 3251,
+      "wrong": 0,
+      "causes": {}
+     },
+     "proposals": {
+      "suspense": 1051,
+      "made": 653,
+      "correct": 636,
+      "none": 159,
+      "abstained": 155
+     }
+    },
+    {
+     "split": "eval5-12",
+     "payments": 5624,
+     "v4": {
+      "auto": 3197,
+      "wrong": 1,
+      "causes": {
+       "none_company": 1
+      }
+     },
+     "v5": {
+      "auto": 3188,
+      "wrong": 1,
+      "causes": {
+       "none_company": 1
+      }
+     },
+     "つねに確認": {
+      "auto": 2868,
+      "wrong": 1,
+      "causes": {
+       "none_company": 1
+      }
+     },
+     "保護なし": {
+      "auto": 3254,
+      "wrong": 1,
+      "causes": {
+       "none_company": 1
+      }
+     },
+     "proposals": {
+      "suspense": 1101,
+      "made": 688,
+      "correct": 664,
+      "none": 162,
+      "abstained": 153
+     }
+    },
+    {
+     "split": "eval5-13",
+     "payments": 5614,
+     "v4": {
+      "auto": 3225,
+      "wrong": 0,
+      "causes": {}
+     },
+     "v5": {
+      "auto": 3222,
+      "wrong": 0,
+      "causes": {}
+     },
+     "つねに確認": {
+      "auto": 2871,
+      "wrong": 0,
+      "causes": {}
+     },
+     "保護なし": {
+      "auto": 3294,
+      "wrong": 0,
+      "causes": {}
+     },
+     "proposals": {
+      "suspense": 1124,
+      "made": 698,
+      "correct": 678,
+      "none": 163,
+      "abstained": 155
+     }
+    },
+    {
+     "split": "eval5-14",
+     "payments": 5592,
+     "v4": {
+      "auto": 3210,
+      "wrong": 1,
+      "causes": {
+       "abbrev": 1
+      }
+     },
+     "v5": {
+      "auto": 3202,
+      "wrong": 1,
+      "causes": {
+       "abbrev": 1
+      }
+     },
+     "つねに確認": {
+      "auto": 2927,
+      "wrong": 1,
+      "causes": {
+       "abbrev": 1
+      }
+     },
+     "保護なし": {
+      "auto": 3283,
+      "wrong": 1,
+      "causes": {
+       "abbrev": 1
+      }
+     },
+     "proposals": {
+      "suspense": 1038,
+      "made": 646,
+      "correct": 632,
+      "none": 157,
+      "abstained": 150
+     }
+    },
+    {
+     "split": "eval5-15",
+     "payments": 5601,
+     "v4": {
+      "auto": 3204,
+      "wrong": 0,
+      "causes": {}
+     },
+     "v5": {
+      "auto": 3203,
+      "wrong": 0,
+      "causes": {}
+     },
+     "つねに確認": {
+      "auto": 2857,
+      "wrong": 0,
+      "causes": {}
+     },
+     "保護なし": {
+      "auto": 3260,
+      "wrong": 0,
+      "causes": {}
+     },
+     "proposals": {
+      "suspense": 1052,
+      "made": 673,
+      "correct": 657,
+      "none": 162,
+      "abstained": 160
+     }
+    },
+    {
+     "split": "eval5-16",
+     "payments": 5575,
+     "v4": {
+      "auto": 3246,
+      "wrong": 0,
+      "causes": {}
+     },
+     "v5": {
+      "auto": 3231,
+      "wrong": 0,
+      "causes": {}
+     },
+     "つねに確認": {
+      "auto": 2906,
+      "wrong": 0,
+      "causes": {}
+     },
+     "保護なし": {
+      "auto": 3305,
+      "wrong": 0,
+      "causes": {}
+     },
+     "proposals": {
+      "suspense": 1042,
+      "made": 635,
+      "correct": 606,
+      "none": 167,
+      "abstained": 157
+     }
+    },
+    {
+     "split": "eval5-17",
+     "payments": 5620,
+     "v4": {
+      "auto": 3310,
+      "wrong": 3,
+      "causes": {
+       "none_company": 1,
+       "truncate": 2
+      }
+     },
+     "v5": {
+      "auto": 3298,
+      "wrong": 3,
+      "causes": {
+       "none_company": 1,
+       "truncate": 2
+      }
+     },
+     "つねに確認": {
+      "auto": 2974,
+      "wrong": 3,
+      "causes": {
+       "none_company": 1,
+       "truncate": 2
+      }
+     },
+     "保護なし": {
+      "auto": 3374,
+      "wrong": 3,
+      "causes": {
+       "none_company": 1,
+       "truncate": 2
+      }
+     },
+     "proposals": {
+      "suspense": 993,
+      "made": 640,
+      "correct": 619,
+      "none": 158,
+      "abstained": 151
+     }
+    },
+    {
+     "split": "eval5-18",
+     "payments": 5589,
+     "v4": {
+      "auto": 3277,
+      "wrong": 0,
+      "causes": {}
+     },
+     "v5": {
+      "auto": 3274,
+      "wrong": 0,
+      "causes": {}
+     },
+     "つねに確認": {
+      "auto": 2937,
+      "wrong": 0,
+      "causes": {}
+     },
+     "保護なし": {
+      "auto": 3359,
+      "wrong": 0,
+      "causes": {}
+     },
+     "proposals": {
+      "suspense": 987,
+      "made": 621,
+      "correct": 599,
+      "none": 162,
+      "abstained": 155
+     }
+    },
+    {
+     "split": "eval5-19",
+     "payments": 5620,
+     "v4": {
+      "auto": 3304,
+      "wrong": 1,
+      "causes": {
+       "none_company": 1
+      }
+     },
+     "v5": {
+      "auto": 3304,
+      "wrong": 1,
+      "causes": {
+       "none_company": 1
+      }
+     },
+     "つねに確認": {
+      "auto": 2958,
+      "wrong": 1,
+      "causes": {
+       "none_company": 1
+      }
+     },
+     "保護なし": {
+      "auto": 3389,
+      "wrong": 1,
+      "causes": {
+       "none_company": 1
+      }
+     },
+     "proposals": {
+      "suspense": 949,
+      "made": 599,
+      "correct": 576,
+      "none": 159,
+      "abstained": 148
+     }
+    },
+    {
+     "split": "eval5-20",
+     "payments": 5612,
+     "v4": {
+      "auto": 3236,
+      "wrong": 0,
+      "causes": {}
+     },
+     "v5": {
+      "auto": 3228,
+      "wrong": 0,
+      "causes": {}
+     },
+     "つねに確認": {
+      "auto": 2880,
+      "wrong": 0,
+      "causes": {}
+     },
+     "保護なし": {
+      "auto": 3306,
+      "wrong": 0,
+      "causes": {}
+     },
+     "proposals": {
+      "suspense": 975,
+      "made": 597,
+      "correct": 577,
+      "none": 163,
+      "abstained": 156
+     }
+    }
+   ]
+  }
+ }
+]
