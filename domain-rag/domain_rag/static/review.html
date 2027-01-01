@@ -52,14 +52,14 @@ async function open(id){
  const r=d.report;
  $('detail').innerHTML=`<div class="card"><h2>通報 #${r.id}</h2><span class="tag">${esc(r.reason)}</span>${esc(r.title||'')}
   <br><small>通報者 ${esc(r.reporter)} → 対象 ${esc(r.reported)} / ${esc(r.createdAt)}</small><pre>${esc(r.detail)}</pre>
-  <h2>対象プレイヤーの過去の通報</h2><p>措置 ${d.offence-1} 件 — 今回が事実なら <b>${d.offence} 回目</b><br><small>違反の種類が違う措置も数えます。却下・審査中の通報は数えません。</small></p>${r.prior.map(p=>`<div><small>${esc(p.createdAt.slice(0,10))}</small> ${esc(p.reason)} → ${esc(p.status)} ${esc(p.resolution||'')}</div>`).join('')||'なし'}</div>
+  <h2>対象プレイヤーの過去の通報</h2><p class="offence">措置 ${d.offence-1} 件 — 今回が事実なら <b>${d.offence} 回目</b><br><small>違反の種類が違う措置も数えます。却下・審査中の通報は数えません。</small></p>${r.prior.map(p=>`<div><small>${esc(p.createdAt.slice(0,10))}</small> ${esc(p.reason)} → ${esc(p.status)} ${esc(p.resolution||'')}</div>`).join('')||'なし'}</div>
   ${d.screenshots.length?`<div class="card"><h2>添付スクリーンショット(${d.screenshots.length})</h2>${d.screenshots.map((x,i)=>`<div class="shot"><a target="_blank" rel="noopener" data-att="${x.attachmentId}"><img alt="スクリーンショット ${i+1}" data-att="${x.attachmentId}"></a>
    <div class="ai"><small>AIの読み取り(参考) — 原本の画像で確認してください</small>${x.status==='read'?`<br><span class="tag">${esc(x.kind)}</span>${esc(x.summary)}${x.lines.length?'<ul>'+x.lines.map(l=>`<li>${esc(l)}</li>`).join('')+'</ul>':''}`:`<br>${esc(x.status==='skipped'?'読み取っていません(枚数の上限)':UNREAD[x.reason]||x.reason)}`}<p><button class="ghost" data-del="${x.attachmentId}">画像を削除</button></p></div></div>`).join('')}</div>`:''}
   ${(r.deletedAttachments||[]).length?`<div class="card"><h2>削除された画像(${r.deletedAttachments.length})</h2>${r.deletedAttachments.map(x=>`<div><small>${esc(x.deletedAt.slice(0,10))} ${esc(x.deletedBy)}</small> ${esc(x.reason||'')}</div>`).join('')}</div>`:''}
   ${d.warnings.map(w=>`<div class="card warn">${esc(WARN[w]||w)}</div>`).join('')}
   <div class="card ai"><h2>AIの提案(参考)</h2>${d.decision?`<b>${esc(d.decision)}</b> ${esc(d.resolution||'')}`:'提案なし'}<pre>${esc(d.note||'')}</pre>
   ${d.checks.length?'<h2>担当者が確認すること</h2><ul>'+d.checks.map(c=>`<li>${esc(c)}</li>`).join('')+'</ul>':''}</div>
-  ${d.decision==='dismissed'?`<div class="card"><h2>却下の提案 — 通報と、引用された事例を見比べてください</h2>
+  ${d.decision==='dismissed'?`<div class="card cmp"><h2>却下の提案 — 通報と、引用された事例を見比べてください</h2>
   <small>誤った却下は被害の見逃しになります。AIは、言葉の似た却下の事例を、行為の違う通報に当てはめることがあります。通報に、事例にない行為(繰り返し・別のアカウント・別の種類の行為)が書かれていないかを確認してください。</small>
   <div class="compare"><div><small>今回の通報</small><pre>${esc(r.detail)}</pre></div>
   <div>${d.precedents.filter(p=>p.cited).map(p=>`<small>引用された事例 [${p.n}] ${esc(p.title)}</small><pre>${esc(p.content)}</pre>`).join('')||'<small>引用された事例はありません</small>'}</div></div></div>`:''}
