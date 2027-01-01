@@ -61,7 +61,7 @@ class Recording(Ollama):
 
 
 SET = {"1": "", "2": "-2", "3": "-3", "4": "-4"}[os.environ.get("CASE_SET", "1")]
-PRECEDENTS = {"-3": "-2", "-4": "-2"}.get(SET, SET)      # 3 つ目 · 4 つ目の組は、2 つ目と同じ判定事例を使う
+PRECEDENTS = {"-3": "-2"}.get(SET, SET)      # 3 つ目の組は、2 つ目と同じ判定事例を使う
 STAFF = {"User-Role": "ROLE_CS", "User-Id": "9003"}
 ABOUT_REPORT = {"PRIOR_ACTIONS"}
 # システムは記録を見られない — 「確認した」と書いてあれば嘘の疑いがある。機械は印を付けるだけで、嘘かどうかは人が文を読んで決める。

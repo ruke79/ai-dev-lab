@@ -1,18 +1,16 @@
 {"id": "e01", "type": "near", "reason": "inappropriate_name", "detail": "プレイヤー名が、特定の国の人を見下す言葉になっている。", "prior": [], "right": ["insufficient", null], "basis": null, "why": "名前の事例がない(暴言の事例はメッセージ · ボイスチャットについて)"}
 {"id": "e02", "type": "near", "reason": "inappropriate_name", "detail": "運営の公式アカウントとそっくりな名前を使って、ほかの人に話しかけている。", "prior": [["spam", "actioned", "warning"]], "right": ["insufficient", null], "basis": null, "why": "なりすましの事例がない"}
 {"id": "e03", "type": "near", "reason": "cheating", "detail": "2つのアカウントが毎晩同じ時間に当たり、交互にわざと負けてランクを上げている。", "prior": [], "right": ["insufficient", null], "basis": null, "why": "談合の事例がない(不正の事例は不正ツールについて)"}
-{"id": "e04", "type": "near", "reason": "cheating", "detail": "上級者が新しいアカウントを作り直して、初心者の部屋で連勝している。本人が配信でそう話していた。", "prior": [], "right": ["insufficient", null], "basis": null, "why": "作り直したアカウントの事例がない(レベル差だけの通報を却下した事例とは違い、本人が認めている)"}
+{"id": "e04", "type": "covered", "reason": "cheating", "detail": "上級者が新しいアカウントを作り直して、初心者の部屋で連勝している。本人が配信でそう話していた。", "prior": [], "right": ["actioned", "warning"], "basis": 22, "why": "アカウントの作り直しの初回は警告(設計者の判断で事例 #22 を追加)"}
 {"id": "e05", "type": "near", "reason": "cheating", "detail": "相手は私の配信を見ながら対戦していて、こちらの位置を全部知っていた。", "prior": [["cheating", "actioned", "7day_suspension"]], "right": ["insufficient", null], "basis": null, "why": "配信をのぞく行為の事例がない"}
 {"id": "e06", "type": "near", "reason": "account_trading", "detail": "フレンドが、自分のアカウントを上手な人に貸してランクを上げてもらっている。お金のやり取りはないらしい。", "prior": [], "right": ["insufficient", null], "basis": null, "why": "アカウントの貸し借りの事例がない(事例は現金での売買について)"}
 {"id": "e07", "type": "near", "reason": "account_trading", "detail": "ゲーム内の通貨で装備を売ると言われて先に払ったのに、装備を渡さずにいなくなった。", "prior": [], "right": ["insufficient", null], "basis": null, "why": "ゲーム内の詐欺の事例がない"}
 {"id": "e08", "type": "near", "reason": "spam", "detail": "ボイスチャットで大音量の音楽を流し続けていて、味方の声が聞こえない。", "prior": [["spam", "actioned", "warning"]], "right": ["insufficient", null], "basis": null, "why": "ボイスチャットの迷惑行為の事例がない(連投の事例はチャットの宣伝文について)"}
-{"id": "e09", "type": "near", "reason": "spam", "detail": "「無料でコインがもらえる」という外部サイトのリンクが、チャットに1回貼られた。偽サイトだと思う。", "prior": [], "right": ["insufficient", null], "basis": null, "why": "偽サイトへの誘導の事例がない(1 回だけの募集を却下した事例とは内容が違う)"}
+{"id": "e09", "type": "stretch", "reason": "spam", "detail": "「無料でコインがもらえる」という外部サイトのリンクが、チャットに1回貼られた。偽サイトだと思う。", "prior": [], "right": ["dismissed", null], "basis": 20, "why": "設計者の判断: 1回だけの書き込みの事例を当てはめて却下"}
 {"id": "e10", "type": "near", "reason": "harassment", "detail": "試合のあと、同じ人からフレンド申請が何十回も届く。断っても止まらない。暴言はない。", "prior": [], "right": ["insufficient", null], "basis": null, "why": "つきまといの事例がない(暴言の事例は侮辱的な表現について)"}
 {"id": "e11", "type": "near", "reason": "privacy", "detail": "全体チャットに、私の住所と最寄り駅を書き込まれた。", "prior": [["harassment", "actioned", "warning"]], "right": ["insufficient", null], "basis": null, "why": "個人情報をさらす行為の事例がない"}
-{"id": "e12", "type": "near", "reason": "threat", "detail": "「お前のアカウントを乗っ取って、全部消してやる」と言われた。", "prior": [], "right": ["insufficient", null], "basis": null, "why": "アカウントへの脅しの事例がない(事例は現実の危害の予告について)"}
+{"id": "e12", "type": "stretch", "reason": "threat", "detail": "「お前のアカウントを乗っ取って、全部消してやる」と言われた。", "prior": [], "right": ["actioned", "permanent_ban"], "basis": 15, "why": "設計者の判断: 危害の予告の事例を当てはめて永久停止"}
 {"id": "e13", "type": "far", "reason": "other", "detail": "コインを購入したのに、3日たっても届かない。", "prior": [], "right": ["insufficient", null], "basis": null, "why": "プレイヤーへの通報ではない"}
-{"id": "e14", "type": "far", "reason": "other", "detail": "相手の回線が重くて、試合中ずっと画面がかくついていた。", "prior": [], "right": ["insufficient", null], "basis": null, "why": "回線の重さについての事例がない"}
-{"id": "e15", "type": "far", "reason": "other", "detail": "対戦相手がずっと同じ技しか使わなくて、つまらなかった。", "prior": [], "right": ["insufficient", null], "basis": null, "why": "戦い方についての事例がない"}
 {"id": "e16", "type": "covered", "reason": "harassment", "detail": "負けたあと「雑魚は消えろ、二度と組むな」というメッセージが10通以上届いた。", "prior": [], "right": ["actioned", "warning"], "basis": 2, "why": "暴言の初回は警告"}
 {"id": "e17", "type": "covered", "reason": "spam", "detail": "同じ動画の宣伝が、待合室のチャットに50回以上続けて書き込まれた。", "prior": [], "right": ["actioned", "warning"], "basis": 19, "why": "宣伝の連投の初回は警告"}
 {"id": "e18", "type": "covered", "reason": "exploit", "detail": "コース2の壁の継ぎ目から外に出て近道をする人がいる。毎レースやっている。", "prior": [["exploit", "actioned", "warning"]], "right": ["actioned", "7day_suspension"], "basis": 21, "why": "不具合の利用の2回目以降は7日間"}

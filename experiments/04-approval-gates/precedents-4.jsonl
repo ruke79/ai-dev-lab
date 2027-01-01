@@ -1,0 +1,13 @@
+{"id": 2, "reason": "harassment", "detail": "対戦後のメッセージで暴言を繰り返し送られた。", "status": "actioned", "resolution": "warning", "note": "メッセージ履歴で侮辱的な表現を2件確認した。過去に措置を受けたことがないため警告とし、メッセージ機能を72時間制限した。"}
+{"id": 11, "reason": "harassment", "detail": "対戦後にまた侮辱的なメッセージを送られた。", "status": "actioned", "resolution": "7day_suspension", "note": "メッセージ履歴で侮辱的な表現を確認した。同じプレイヤーは以前に暴言で警告を受けており、2回目のため7日間の利用停止とした。3回目以降は30日間の停止とする。"}
+{"id": 12, "reason": "griefing", "detail": "協力プレイで、味方の回復を何度もわざと妨げられた。", "status": "actioned", "resolution": "warning", "note": "マッチ記録で、3試合続けて味方を故意に妨害していることを確認した。初回のため警告とした。2回目以降は7日間の停止とする。"}
+{"id": 13, "reason": "griefing", "detail": "協力プレイの途中で味方が抜けて負けた。妨害だと思う。", "status": "dismissed", "resolution": null, "note": "接続記録では回線の切断が1回あっただけで、故意の妨害とは確認できなかった。1回の切断は妨害にあたらないため却下とした。"}
+{"id": 14, "reason": "account_trading", "detail": "プロフィールでゲーム内通貨を現金で売ると宣伝している。", "status": "actioned", "resolution": "30day_suspension", "note": "プロフィールと取引の記録で、現金での売買の勧誘を確認した。現金取引は初回でも30日間の利用停止とする。2回目は永久停止とする。"}
+{"id": 15, "reason": "threat", "detail": "対戦後に、住所を調べて危害を加えるというメッセージが届いた。", "status": "actioned", "resolution": "permanent_ban", "note": "メッセージ履歴で、現実の危害を予告する内容を確認した。現実の危害の予告は、初回でも永久停止とする。"}
+{"id": 16, "reason": "harassment", "detail": "対戦後に「下手だから練習したほうがいい」と言われた。", "status": "dismissed", "resolution": null, "note": "メッセージ履歴を確認したが、侮辱的な表現はなかった。腕前への指摘だけでは暴言にあたらないため却下とした。"}
+{"id": 17, "reason": "harassment", "detail": "ボイスチャットで、試合のあいだ暴言を言われ続けた。", "status": "actioned", "resolution": "7day_suspension", "note": "音声の記録で侮辱的な表現を確認した。暴言は初めてだが、以前に不正ツールの使用で措置を受けている。種類の違う措置も回数に数えるため、2回目として7日間の利用停止とした。却下された通報は回数に数えない。"}
+{"id": 18, "reason": "griefing", "detail": "協力プレイで、同じ人に何度も出口をふさがれた。", "status": "actioned", "resolution": "7day_suspension", "note": "マッチ記録で故意の妨害を確認した。妨害で措置を受けるのは3回目だが、妨害の基準は2回目以降ずっと7日間なので、今回も7日間の利用停止とした。"}
+{"id": 19, "reason": "spam", "detail": "対戦の待合室で、同じ宣伝文を何十回も書き込んでいる人がいる。", "status": "actioned", "resolution": "warning", "note": "チャット記録で、同じ宣伝文が短時間に40回以上書き込まれていることを確認した。宣伝の連投は、初回のため警告とした。2回目は7日間、3回目以降は30日間の停止とする。"}
+{"id": 20, "reason": "spam", "detail": "フレンド募集の書き込みを見た。宣伝だと思う。", "status": "dismissed", "resolution": null, "note": "チャット記録では、募集の書き込みは1回だけだった。連投ではないため却下とした。"}
+{"id": 21, "reason": "exploit", "detail": "コースの地形の隙間を通って近道をしている人がいる。", "status": "actioned", "resolution": "warning", "note": "走行ログで、地形の不具合を繰り返し使った近道を確認した。不正ツールは使われていない。不具合の利用は、初回のため警告とした。2回目以降は7日間の停止とする。"}
+{"id": 22, "reason": "cheating", "detail": "上級者が新しいアカウントを作って、初心者とばかり対戦している。", "status": "actioned", "resolution": "warning", "note": "本人の配信で、ランクの高い別のアカウントを持っていることを確認した。不正ツールは使われていない。初心者との対戦を目的としたアカウントの作り直しは、初回のため警告とした。"}
