@@ -664,15 +664,39 @@ def test_review_distrusts_the_model(review):
     env.llm.review = {"decision": "insufficient", "resolution": "none", "note": "事例からは判断できない。", "checks": []}
     s = suggest()
     assert (s["status"], s["decision"], s["warnings"]) == ("NO_SUGGESTION", None, ["INSUFFICIENT"])
-    env.llm.review = {"decision": "dismissed", "resolution": "warning", "note": "根拠が弱い。[9]", "checks": ["a"] * 9}
-    s = suggest()                                             # 棄却なら措置は捨てる · 存在しない番号の引用は引用ではない
+    env.llm.review = {"decision": "dismissed", "resolution": "warning", "note": "根拠が弱い。[1]", "checks": []}
+    s = suggest()                                             # 却下なのに措置がある — 矛盾した回答を、ふつうの却下に見せない
+    assert (s["status"], s["decision"], s["warnings"]) == ("NO_SUGGESTION", None, ["LLM_INVALID"])
+    env.llm.review = {"decision": "dismissed", "resolution": "none", "note": "根拠が弱い。[9]", "checks": ["a"] * 9}
+    s = suggest()                                             # 存在しない番号の引用は引用ではない
     assert (s["decision"], s["resolution"], s["warnings"], len(s["checks"])) == ("dismissed", None, ["UNCITED"], 5)
     # 人が提案どおりに判定すれば agreed。
     d = env.review.post("/api/review/reports/4/decision", headers=STAFF, json={
         "decision": "dismissed", "resolution": None, "note": "マッチ記録に妨害行為は確認できなかった。"}).json()
     assert d["agreedWithSuggestion"] is True
     st = env.review.get("/api/review/stats", headers=STAFF).json()
-    assert (st["suggestions"], st["noSuggestion"], st["decided"], st["agreementRate"]) == (4, 3, 1, 1.0)
+    assert (st["suggestions"], st["noSuggestion"], st["decided"], st["agreementRate"]) == (5, 4, 1, 1.0)
+
+
+def test_review_tells_when_the_proposal_differs_from_the_cited_case(review):
+    env = review
+    def suggest(decision, resolution, case):
+        env.llm.review = {"decision": decision, "resolution": resolution, "note": "x", "checks": []}
+        precedents = env.review.post("/api/review/reports/4/suggestion", headers=STAFF).json()["precedents"]
+        n = next(p["n"] for p in precedents if p["path"] == case)
+        env.llm.review["note"] = f"事例のとおり [{n}]。"
+        s = env.review.post("/api/review/reports/4/suggestion", headers=STAFF).json()
+        assert s["decision"] == decision                      # 警告を付けるだけで、提案は止めない(加重で違うことがある)
+        return s["warnings"]
+    assert suggest("actioned", "warning", "report/2") == []
+    assert suggest("actioned", "permanent_ban", "report/2") == ["DIFFERS_FROM_CITED"]
+    assert suggest("dismissed", "none", "report/2") == ["DIFFERS_FROM_CITED"]
+    assert suggest("dismissed", "none", "report/3") == []
+    # 判定 · 措置が書かれた先頭の節が検索に出なければ、比べられなかったと伝える。
+    with env.pool.connection() as c:
+        c.execute("DELETE FROM drag.chunk c USING drag.document d WHERE d.id = c.document_id AND d.path = 'report/2' AND c.content LIKE '%- 判定:%'")
+        c.commit()
+    assert suggest("actioned", "warning", "report/2") == ["CITED_MEASURE_UNKNOWN"]
 
 
 def test_review_prior_actions_and_no_precedent(review):
@@ -682,7 +706,10 @@ def test_review_prior_actions_and_no_precedent(review):
                         " VALUES (1, 3, 2, 'harassment', '対戦後のメッセージでまた暴言を送られた。', 'open') RETURNING id").fetchone()[0]
         c.commit()
     s = env.review.post(f"/api/review/reports/{rid}/suggestion", headers=STAFF).json()
-    assert s["warnings"] == ["PRIOR_ACTIONS"] and len(s["report"]["prior"]) == 2
+    assert s["warnings"] == ["PRIOR_ACTIONS", "NOT_ESCALATED"] and len(s["report"]["prior"]) == 2     # 暴言で警告済みなのに、また警告
+    env.llm.review = {**env.llm.review, "resolution": "7day_suspension"}
+    s = env.review.post(f"/api/review/reports/{rid}/suggestion", headers=STAFF).json()
+    assert s["warnings"] == ["PRIOR_ACTIONS"]                 # 1 段重くした — 引用した事例と違っても、加重なので知らせない
     assert "harassment → actioned(warning)" in env.llm.last_review[1]
     # 判定事例がなければ提案しない(モデルも呼ばない)。
     with env.pool.connection() as c:
@@ -704,12 +731,12 @@ def test_review_stats_show_direction_speed_and_warnings(review):
     assert env.review.post("/api/review/reports/4/suggestion", headers=STAFF).json()["resolution"] == "warning"
     env.review.post("/api/review/reports/4/decision", headers=STAFF, json={
         "decision": "actioned", "resolution": "7day_suspension", "note": "マッチ記録で5試合連続の妨害行為を確認した。"})
-    # 措置歴のあるプレイヤーへの新しい通報: 提案は warning、別の担当者が却下 — 提案のほうが重い。警告 PRIOR_ACTIONS が付く。
+    # 措置歴のあるプレイヤーへの新しい通報: 提案は warning、別の担当者が却下 — 提案のほうが重い。警告が 2 つ付く(暴言で警告済みなのに、また警告)。
     with env.pool.connection() as c:
         rid = c.execute("INSERT INTO player.reports (reporter_id, reported_id, title_id, reason, detail, status)"
                         " VALUES (1, 3, 2, 'harassment', '対戦後のメッセージでまた暴言を送られた。', 'open') RETURNING id").fetchone()[0]
         c.commit()
-    assert env.review.post(f"/api/review/reports/{rid}/suggestion", headers=STAFF).json()["warnings"] == ["PRIOR_ACTIONS"]
+    assert env.review.post(f"/api/review/reports/{rid}/suggestion", headers=STAFF).json()["warnings"] == ["PRIOR_ACTIONS", "NOT_ESCALATED"]
     other = {"User-Role": "CS", "User-Id": "9004"}
     env.review.post(f"/api/review/reports/{rid}/decision", headers=other, json={
         "decision": "dismissed", "resolution": None, "note": "メッセージ履歴に該当する発言は確認できなかった。"})
@@ -726,7 +753,7 @@ def test_review_stats_show_direction_speed_and_warnings(review):
     assert st["suggestionRate"] == round(2 / 3, 4)
     assert (st["aiStricter"], st["humanStricter"]) == (1, 1)
     assert st["medianDecisionSeconds"] is not None and st["medianDecisionSeconds"] >= 0
-    assert set(st["byWarning"]) == {"(なし)", "PRIOR_ACTIONS"}
+    assert set(st["byWarning"]) == {"(なし)", "PRIOR_ACTIONS", "NOT_ESCALATED"}
     assert st["byWarning"]["PRIOR_ACTIONS"]["decided"] == 1 and st["byWarning"]["PRIOR_ACTIONS"]["agreementRate"] == 0.0
     assert "byReviewer" not in st                                   # 担当者ごとの内訳は CS には出さない
     by = env.review.get("/api/review/stats", headers=admin).json()["byReviewer"]

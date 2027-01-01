@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 
 from psycopg.types.json import Jsonb
 from psycopg_pool import ConnectionPool
@@ -83,13 +84,39 @@ def by_document(hits: list[dict], limit: int) -> list[dict]:
     """チャンク → 事例。1 件の通報の断片を 1 つの事例にまとめる(同じ事例が複数の番号を占めないように)。"""
     docs: dict[str, dict] = {}
     for h in hits:
-        d = docs.setdefault(h["path"], {**h, "content": ""})
+        d = docs.setdefault(h["path"], {**h, "content": "", "verdicts": set()})
         d["content"] = (d["content"] + "\n\n" + h["content"]).strip()
+        if h.get("heading") == h["title"] and (v := _verdict(h["content"])):
+            d["verdicts"].add(v)
     return list(docs.values())[:limit]
 
 
+VERDICT = re.compile(r"^- 判定: (措置あり|措置なし\(却下\))$", re.M)
+MEASURE = re.compile(r"^- 措置: (\S+)$", re.M)
+
+
+def _verdict(head: str) -> tuple[str, str | None] | None:
+    """事例の先頭の節(ビュー player.rag_report_docs が作る)から、判定と措置を読む。"""
+    v, m = VERDICT.search(head), MEASURE.search(head)
+    if v is None:
+        return None
+    if v.group(1) != "措置あり":
+        return "dismissed", None
+    return ("actioned", m.group(1)) if m and m.group(1) in RESOLUTIONS else None
+
+
+def compare_with_cited(suggestion: dict, precedents: list[dict], cited: list[int]) -> str | None:
+    """提案の判定 · 措置が、引用した事例のどれとも違えば警告。違うことは誤りとは限らない(加重など)。
+    先頭の節が検索に出なかった事例は、措置が分からない。1 つの事例から違う措置が読めたとき(通報の本文に見出しを書いて
+    まねた場合)も、分からないものとして扱う。本物の先頭の節が出ず、まねた節だけが出たときは見抜けない — 警告が消えるだけで、判定は変わらない。分かる事例が 1 つもなければ、比べられなかったと伝える。"""
+    known = [next(iter(v)) for i in cited if len(v := precedents[i - 1]["verdicts"]) == 1]
+    if not known:
+        return "CITED_MEASURE_UNKNOWN"
+    return None if (suggestion["decision"], suggestion["resolution"]) in known else "DIFFERS_FROM_CITED"
+
+
 def parse(raw: str) -> dict | None:
-    """モデルの回答を検査する — 一覧にない判定 · 措置は受け付けない。"""
+    """モデルの回答を検査する — 一覧にない判定 · 措置と、判定と措置が食い違う回答は受け付けない。"""
     try:
         out = json.loads(raw)
     except (TypeError, ValueError):
@@ -103,10 +130,37 @@ def parse(raw: str) -> dict | None:
     if out["decision"] == "actioned":
         if resolution not in RESOLUTIONS:
             return None
+    elif resolution not in (None, "", "none"):
+        return None                     # 「却下、ただし 7 日間の停止」— 措置だけを捨てると、矛盾した回答だったことが担当者に伝わらない
     else:
         resolution = None
     checks = [c.strip()[:200] for c in out.get("checks") or [] if isinstance(c, str) and c.strip()][:5]
     return {"decision": out["decision"], "resolution": resolution, "note": note.strip()[:2000], "checks": checks}
+
+
+def check_measure(suggestion: dict, report: dict, precedents: list[dict], cited: list[int]) -> str | None:
+    """提案の措置に、担当者が確かめるべき点があれば警告のコードを返す。
+
+    措置歴がなければ、引用した事例と比べる。措置歴があれば加重するのが基準なので、事例と違うのがふつうである — 事例ではなく前回と比べ、
+    重くなっていないときに知らせる(NOT_ESCALATED)。違反の種類が違う措置も回数に数えるが、種類が違えば措置の重さは比べられないので、
+    いちばん軽い「警告」のままのときだけ知らせる。却下の提案と、2 段以上重い提案は、措置歴があっても事例と比べる。
+    却下された過去の通報は、措置歴ではない。"""
+    actions = [p for p in report["prior"] if p["status"] == "actioned"]
+    if actions and suggestion["decision"] == "actioned":
+        now = _severity("actioned", suggestion["resolution"])
+        same = [_severity("actioned", p["resolution"]) for p in actions if p["reason"] == report["reason"]]
+        if same:
+            if now <= max(same):
+                return "NOT_ESCALATED"
+            base = max(same)
+        else:
+            if now <= SEVERITY["warning"]:
+                return "NOT_ESCALATED"
+            known = [_severity(*next(iter(v))) for i in cited if len(v := precedents[i - 1]["verdicts"]) == 1]
+            base = max(known, default=now)
+        if now - base <= 1:
+            return None
+    return compare_with_cited(suggestion, precedents, cited) if cited else None
 
 
 class Reviewer:
@@ -186,6 +240,8 @@ class Reviewer:
             cited = citations(suggestion["note"], len(precedents))
             if not cited:
                 warnings.append("UNCITED")              # 根拠のない提案 — 特に注意して見ること
+            if measure := check_measure(suggestion, report, precedents, cited):
+                warnings.append(measure)
         if suggestion and readings and ORIGINAL not in suggestion["checks"]:
             suggestion["checks"] = [ORIGINAL, *suggestion["checks"]][:5]      # モデルが書かなくても、必ず入れる
         has = bool(suggestion) and suggestion["decision"] != "insufficient"

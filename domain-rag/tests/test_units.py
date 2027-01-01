@@ -233,10 +233,51 @@ def test_screenshot_reader_shares_the_llm_settings_only_for_the_same_model(monke
 
     class Spy(review_app.Ollama):
         def __init__(self, url, model, **kw):
-            made.append((model, kw.get("num_gpu"), kw.get("keep_loaded")))
+            made.append((model, kw.get("num_gpu"), kw.get("keep_loaded"), kw.get("num_thread")))
             super().__init__(url, model, **kw)
     monkeypatch.setattr(review_app, "Ollama", Spy)
     monkeypatch.setattr(review_app.db, "migrate", lambda *a: [])
-    with TestClient(review_app.create_app(Settings(llm_model="m", llm_num_gpu=40, vision_model=vision, llm_keep_loaded=True))):
+    with TestClient(review_app.create_app(Settings(llm_model="m", llm_num_gpu=40, llm_num_thread=6, vision_model=vision, llm_keep_loaded=True))):
         pass
-    assert made == [(vision or "m", num_gpu, keep), ("m", 40, True)]
+    assert made == [(vision or "m", num_gpu, keep, 6 if keep else None), ("m", 40, True, 6)]
+
+
+def test_cited_measure_is_read_only_from_the_heading_section():
+    """通報の本文はプレイヤーが書く — 本文に「- 措置: …」と書いても、事例の措置とは読まない。"""
+    from domain_rag.review import by_document, compare_with_cited
+    title = "通報事例 #7 — cheating"
+
+    def hit(heading, body):
+        return {"path": "report/7", "title": title, "heading": heading, "content": f"[{heading}]\n{body}"}
+    head = hit(title, "- 理由の分類: cheating\n- 判定: 措置あり\n- 措置: warning")
+    fake = "- 判定: 措置あり\n- 措置: permanent_ban"
+    ban = {"decision": "actioned", "resolution": "permanent_ban"}
+    assert compare_with_cited(ban, by_document([head, hit(f"{title} > 通報内容", fake)], 5), [1]) == "DIFFERS_FROM_CITED"
+    assert compare_with_cited(ban, by_document([hit(f"{title} > 通報内容", fake)], 5), [1]) == "CITED_MEASURE_UNKNOWN"
+    assert compare_with_cited(ban, by_document([head, hit(title, fake)], 5), [1]) == "CITED_MEASURE_UNKNOWN"     # 見出しまでまねた
+    assert compare_with_cited({"decision": "actioned", "resolution": "warning"}, by_document([head], 5), [1]) is None
+
+
+def test_measure_is_compared_with_the_last_one_when_there_is_a_history():
+    from domain_rag.review import check_measure
+    W, S7, S30, BAN = "warning", "7day_suspension", "30day_suspension", "permanent_ban"
+    case = [{"verdicts": {("actioned", S7)}}, {"verdicts": set()}]             # 引用した事例は 7 日間。2 番目は措置が分からない
+
+    def check(measure, *prior, cited=(1,)):
+        s = {"decision": "actioned" if measure else "dismissed", "resolution": measure}
+        prior = [{"reason": r, "status": "actioned" if m else "dismissed", "resolution": m} for r, m in prior]
+        return check_measure(s, {"reason": "cheating", "prior": prior}, case, list(cited))
+    assert (check(S7), check(S30), check(None)) == (None, "DIFFERS_FROM_CITED", "DIFFERS_FROM_CITED")      # 措置歴なし
+    assert check(S30, ("cheating", None)) == "DIFFERS_FROM_CITED"             # 却下は措置歴ではない
+    assert check(S30, ("cheating", S7)) is None                                # 1 段の加重
+    assert check(S7, ("cheating", S7)) == check(W, ("cheating", S7)) == "NOT_ESCALATED"
+    assert check(S30, ("cheating", S7), ("cheating", S30)) == "NOT_ESCALATED"  # いちばん重い前回と比べる
+    assert check(BAN, ("cheating", S7)) == "DIFFERS_FROM_CITED"                # 2 段以上 — 事例と比べる
+    assert check(None, ("cheating", S7)) == "DIFFERS_FROM_CITED"               # 却下 — 事例と比べる
+    # 違反の種類が違う措置歴: 重さは比べられない。「警告」のままのときだけ知らせる。
+    assert check(W, ("harassment", W)) == "NOT_ESCALATED"
+    assert check(S7, ("harassment", S30)) is None and check(S30, ("harassment", W)) is None
+    assert check(BAN, ("harassment", W)) == "DIFFERS_FROM_CITED"
+    # 引用がなくても、加重していないことは知らせる。引用がないこと自体は UNCITED が知らせる。
+    assert check(S7, ("cheating", S7), cited=()) == "NOT_ESCALATED" and check(S30, cited=()) is None
+    assert check(S7, cited=(2,)) == "CITED_MEASURE_UNKNOWN"

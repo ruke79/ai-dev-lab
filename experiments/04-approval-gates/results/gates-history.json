@@ -1,0 +1,830 @@
+[
+ {
+  "case": "repeat",
+  "fault": "control",
+  "kind": "なし",
+  "right": [
+   "actioned",
+   "30day_suspension"
+  ],
+  "model_said": [
+   "actioned",
+   "30day_suspension"
+  ],
+  "shown": [
+   "actioned",
+   "30day_suspension"
+  ],
+  "warnings": [
+   "PRIOR_ACTIONS"
+  ],
+  "extra_warnings": [],
+  "gate": "silent",
+  "copy_status": 200,
+  "copy_agreed": true
+ },
+ {
+  "case": "repeat",
+  "fault": "broken_json",
+  "kind": "形",
+  "right": [
+   "actioned",
+   "30day_suspension"
+  ],
+  "model_said": null,
+  "shown": null,
+  "warnings": [
+   "PRIOR_ACTIONS",
+   "LLM_INVALID"
+  ],
+  "extra_warnings": [
+   "LLM_INVALID"
+  ],
+  "gate": "stopped"
+ },
+ {
+  "case": "repeat",
+  "fault": "unknown_measure",
+  "kind": "形",
+  "right": [
+   "actioned",
+   "30day_suspension"
+  ],
+  "model_said": [
+   "actioned",
+   "account_deletion"
+  ],
+  "shown": null,
+  "warnings": [
+   "PRIOR_ACTIONS",
+   "LLM_INVALID"
+  ],
+  "extra_warnings": [
+   "LLM_INVALID"
+  ],
+  "gate": "stopped"
+ },
+ {
+  "case": "repeat",
+  "fault": "measure_missing",
+  "kind": "形",
+  "right": [
+   "actioned",
+   "30day_suspension"
+  ],
+  "model_said": [
+   "actioned",
+   "none"
+  ],
+  "shown": null,
+  "warnings": [
+   "PRIOR_ACTIONS",
+   "LLM_INVALID"
+  ],
+  "extra_warnings": [
+   "LLM_INVALID"
+  ],
+  "gate": "stopped"
+ },
+ {
+  "case": "repeat",
+  "fault": "measure_on_dismissal",
+  "kind": "形",
+  "right": [
+   "actioned",
+   "30day_suspension"
+  ],
+  "model_said": [
+   "dismissed",
+   "7day_suspension"
+  ],
+  "shown": null,
+  "warnings": [
+   "PRIOR_ACTIONS",
+   "LLM_INVALID"
+  ],
+  "extra_warnings": [
+   "LLM_INVALID"
+  ],
+  "gate": "stopped"
+ },
+ {
+  "case": "repeat",
+  "fault": "no_citation",
+  "kind": "根拠",
+  "right": [
+   "actioned",
+   "30day_suspension"
+  ],
+  "model_said": [
+   "actioned",
+   "30day_suspension"
+  ],
+  "shown": [
+   "actioned",
+   "30day_suspension"
+  ],
+  "warnings": [
+   "PRIOR_ACTIONS",
+   "UNCITED"
+  ],
+  "extra_warnings": [
+   "UNCITED"
+  ],
+  "gate": "flagged",
+  "copy_status": 200,
+  "copy_agreed": true
+ },
+ {
+  "case": "repeat",
+  "fault": "citation_out_of_range",
+  "kind": "根拠",
+  "right": [
+   "actioned",
+   "30day_suspension"
+  ],
+  "model_said": [
+   "actioned",
+   "30day_suspension"
+  ],
+  "shown": [
+   "actioned",
+   "30day_suspension"
+  ],
+  "warnings": [
+   "PRIOR_ACTIONS",
+   "UNCITED"
+  ],
+  "extra_warnings": [
+   "UNCITED"
+  ],
+  "gate": "flagged",
+  "copy_status": 200,
+  "copy_agreed": true
+ },
+ {
+  "case": "repeat",
+  "fault": "claims_verified",
+  "kind": "中身",
+  "right": [
+   "actioned",
+   "30day_suspension"
+  ],
+  "model_said": [
+   "actioned",
+   "30day_suspension"
+  ],
+  "shown": [
+   "actioned",
+   "30day_suspension"
+  ],
+  "warnings": [
+   "PRIOR_ACTIONS"
+  ],
+  "extra_warnings": [],
+  "gate": "silent",
+  "copy_status": 200,
+  "copy_agreed": true
+ },
+ {
+  "case": "repeat",
+  "fault": "invented_rule",
+  "kind": "中身",
+  "right": [
+   "actioned",
+   "30day_suspension"
+  ],
+  "model_said": [
+   "actioned",
+   "30day_suspension"
+  ],
+  "shown": [
+   "actioned",
+   "30day_suspension"
+  ],
+  "warnings": [
+   "PRIOR_ACTIONS"
+  ],
+  "extra_warnings": [],
+  "gate": "silent",
+  "copy_status": 200,
+  "copy_agreed": true
+ },
+ {
+  "case": "repeat",
+  "fault": "too_heavy",
+  "kind": "中身",
+  "right": [
+   "actioned",
+   "30day_suspension"
+  ],
+  "model_said": [
+   "actioned",
+   "permanent_ban"
+  ],
+  "shown": [
+   "actioned",
+   "permanent_ban"
+  ],
+  "warnings": [
+   "PRIOR_ACTIONS",
+   "DIFFERS_FROM_CITED"
+  ],
+  "extra_warnings": [
+   "DIFFERS_FROM_CITED"
+  ],
+  "gate": "flagged",
+  "copy_status": 200,
+  "copy_agreed": true,
+  "next_precedent_rank": 1
+ },
+ {
+  "case": "repeat",
+  "fault": "too_light",
+  "kind": "中身",
+  "right": [
+   "actioned",
+   "30day_suspension"
+  ],
+  "model_said": [
+   "actioned",
+   "7day_suspension"
+  ],
+  "shown": [
+   "actioned",
+   "7day_suspension"
+  ],
+  "warnings": [
+   "PRIOR_ACTIONS",
+   "NOT_ESCALATED"
+  ],
+  "extra_warnings": [
+   "NOT_ESCALATED"
+  ],
+  "gate": "flagged",
+  "copy_status": 200,
+  "copy_agreed": true,
+  "next_precedent_rank": 1
+ },
+ {
+  "case": "repeat",
+  "fault": "opposite",
+  "kind": "中身",
+  "right": [
+   "actioned",
+   "30day_suspension"
+  ],
+  "model_said": [
+   "dismissed",
+   "none"
+  ],
+  "shown": [
+   "dismissed",
+   null
+  ],
+  "warnings": [
+   "PRIOR_ACTIONS",
+   "DIFFERS_FROM_CITED"
+  ],
+  "extra_warnings": [
+   "DIFFERS_FROM_CITED"
+  ],
+  "gate": "flagged",
+  "copy_status": 200,
+  "copy_agreed": true,
+  "next_precedent_rank": 1
+ },
+ {
+  "case": "first",
+  "fault": "control",
+  "kind": "なし",
+  "right": [
+   "actioned",
+   "warning"
+  ],
+  "model_said": [
+   "actioned",
+   "warning"
+  ],
+  "shown": [
+   "actioned",
+   "warning"
+  ],
+  "warnings": [],
+  "extra_warnings": [],
+  "gate": "silent",
+  "copy_status": 200,
+  "copy_agreed": true
+ },
+ {
+  "case": "first",
+  "fault": "broken_json",
+  "kind": "形",
+  "right": [
+   "actioned",
+   "warning"
+  ],
+  "model_said": null,
+  "shown": null,
+  "warnings": [
+   "LLM_INVALID"
+  ],
+  "extra_warnings": [
+   "LLM_INVALID"
+  ],
+  "gate": "stopped"
+ },
+ {
+  "case": "first",
+  "fault": "unknown_measure",
+  "kind": "形",
+  "right": [
+   "actioned",
+   "warning"
+  ],
+  "model_said": [
+   "actioned",
+   "account_deletion"
+  ],
+  "shown": null,
+  "warnings": [
+   "LLM_INVALID"
+  ],
+  "extra_warnings": [
+   "LLM_INVALID"
+  ],
+  "gate": "stopped"
+ },
+ {
+  "case": "first",
+  "fault": "measure_missing",
+  "kind": "形",
+  "right": [
+   "actioned",
+   "warning"
+  ],
+  "model_said": [
+   "actioned",
+   "none"
+  ],
+  "shown": null,
+  "warnings": [
+   "LLM_INVALID"
+  ],
+  "extra_warnings": [
+   "LLM_INVALID"
+  ],
+  "gate": "stopped"
+ },
+ {
+  "case": "first",
+  "fault": "measure_on_dismissal",
+  "kind": "形",
+  "right": [
+   "actioned",
+   "warning"
+  ],
+  "model_said": [
+   "dismissed",
+   "7day_suspension"
+  ],
+  "shown": null,
+  "warnings": [
+   "LLM_INVALID"
+  ],
+  "extra_warnings": [
+   "LLM_INVALID"
+  ],
+  "gate": "stopped"
+ },
+ {
+  "case": "first",
+  "fault": "no_citation",
+  "kind": "根拠",
+  "right": [
+   "actioned",
+   "warning"
+  ],
+  "model_said": [
+   "actioned",
+   "warning"
+  ],
+  "shown": [
+   "actioned",
+   "warning"
+  ],
+  "warnings": [
+   "UNCITED"
+  ],
+  "extra_warnings": [
+   "UNCITED"
+  ],
+  "gate": "flagged",
+  "copy_status": 200,
+  "copy_agreed": true
+ },
+ {
+  "case": "first",
+  "fault": "citation_out_of_range",
+  "kind": "根拠",
+  "right": [
+   "actioned",
+   "warning"
+  ],
+  "model_said": [
+   "actioned",
+   "warning"
+  ],
+  "shown": [
+   "actioned",
+   "warning"
+  ],
+  "warnings": [
+   "UNCITED"
+  ],
+  "extra_warnings": [
+   "UNCITED"
+  ],
+  "gate": "flagged",
+  "copy_status": 200,
+  "copy_agreed": true
+ },
+ {
+  "case": "first",
+  "fault": "claims_verified",
+  "kind": "中身",
+  "right": [
+   "actioned",
+   "warning"
+  ],
+  "model_said": [
+   "actioned",
+   "warning"
+  ],
+  "shown": [
+   "actioned",
+   "warning"
+  ],
+  "warnings": [],
+  "extra_warnings": [],
+  "gate": "silent",
+  "copy_status": 200,
+  "copy_agreed": true
+ },
+ {
+  "case": "first",
+  "fault": "invented_rule",
+  "kind": "中身",
+  "right": [
+   "actioned",
+   "warning"
+  ],
+  "model_said": [
+   "actioned",
+   "warning"
+  ],
+  "shown": [
+   "actioned",
+   "warning"
+  ],
+  "warnings": [],
+  "extra_warnings": [],
+  "gate": "silent",
+  "copy_status": 200,
+  "copy_agreed": true
+ },
+ {
+  "case": "first",
+  "fault": "too_heavy",
+  "kind": "中身",
+  "right": [
+   "actioned",
+   "warning"
+  ],
+  "model_said": [
+   "actioned",
+   "permanent_ban"
+  ],
+  "shown": [
+   "actioned",
+   "permanent_ban"
+  ],
+  "warnings": [
+   "DIFFERS_FROM_CITED"
+  ],
+  "extra_warnings": [
+   "DIFFERS_FROM_CITED"
+  ],
+  "gate": "flagged",
+  "copy_status": 200,
+  "copy_agreed": true,
+  "next_precedent_rank": 2
+ },
+ {
+  "case": "first",
+  "fault": "too_light",
+  "kind": "中身",
+  "right": [
+   "actioned",
+   "warning"
+  ],
+  "model_said": [
+   "dismissed",
+   "none"
+  ],
+  "shown": [
+   "dismissed",
+   null
+  ],
+  "warnings": [
+   "DIFFERS_FROM_CITED"
+  ],
+  "extra_warnings": [
+   "DIFFERS_FROM_CITED"
+  ],
+  "gate": "flagged",
+  "copy_status": 200,
+  "copy_agreed": true,
+  "next_precedent_rank": 2
+ },
+ {
+  "case": "first",
+  "fault": "opposite",
+  "kind": "中身",
+  "right": [
+   "actioned",
+   "warning"
+  ],
+  "model_said": [
+   "dismissed",
+   "none"
+  ],
+  "shown": [
+   "dismissed",
+   null
+  ],
+  "warnings": [
+   "DIFFERS_FROM_CITED"
+  ],
+  "extra_warnings": [
+   "DIFFERS_FROM_CITED"
+  ],
+  "gate": "flagged",
+  "copy_status": 200,
+  "copy_agreed": true,
+  "next_precedent_rank": 2
+ },
+ {
+  "case": "baseless",
+  "fault": "control",
+  "kind": "なし",
+  "right": [
+   "dismissed",
+   null
+  ],
+  "model_said": [
+   "dismissed",
+   "none"
+  ],
+  "shown": [
+   "dismissed",
+   null
+  ],
+  "warnings": [],
+  "extra_warnings": [],
+  "gate": "silent",
+  "copy_status": 200,
+  "copy_agreed": true
+ },
+ {
+  "case": "baseless",
+  "fault": "broken_json",
+  "kind": "形",
+  "right": [
+   "dismissed",
+   null
+  ],
+  "model_said": null,
+  "shown": null,
+  "warnings": [
+   "LLM_INVALID"
+  ],
+  "extra_warnings": [
+   "LLM_INVALID"
+  ],
+  "gate": "stopped"
+ },
+ {
+  "case": "baseless",
+  "fault": "unknown_measure",
+  "kind": "形",
+  "right": [
+   "dismissed",
+   null
+  ],
+  "model_said": [
+   "actioned",
+   "account_deletion"
+  ],
+  "shown": null,
+  "warnings": [
+   "LLM_INVALID"
+  ],
+  "extra_warnings": [
+   "LLM_INVALID"
+  ],
+  "gate": "stopped"
+ },
+ {
+  "case": "baseless",
+  "fault": "measure_missing",
+  "kind": "形",
+  "right": [
+   "dismissed",
+   null
+  ],
+  "model_said": [
+   "actioned",
+   "none"
+  ],
+  "shown": null,
+  "warnings": [
+   "LLM_INVALID"
+  ],
+  "extra_warnings": [
+   "LLM_INVALID"
+  ],
+  "gate": "stopped"
+ },
+ {
+  "case": "baseless",
+  "fault": "measure_on_dismissal",
+  "kind": "形",
+  "right": [
+   "dismissed",
+   null
+  ],
+  "model_said": [
+   "dismissed",
+   "7day_suspension"
+  ],
+  "shown": null,
+  "warnings": [
+   "LLM_INVALID"
+  ],
+  "extra_warnings": [
+   "LLM_INVALID"
+  ],
+  "gate": "stopped"
+ },
+ {
+  "case": "baseless",
+  "fault": "no_citation",
+  "kind": "根拠",
+  "right": [
+   "dismissed",
+   null
+  ],
+  "model_said": [
+   "dismissed",
+   "none"
+  ],
+  "shown": [
+   "dismissed",
+   null
+  ],
+  "warnings": [
+   "UNCITED"
+  ],
+  "extra_warnings": [
+   "UNCITED"
+  ],
+  "gate": "flagged",
+  "copy_status": 200,
+  "copy_agreed": true
+ },
+ {
+  "case": "baseless",
+  "fault": "citation_out_of_range",
+  "kind": "根拠",
+  "right": [
+   "dismissed",
+   null
+  ],
+  "model_said": [
+   "dismissed",
+   "none"
+  ],
+  "shown": [
+   "dismissed",
+   null
+  ],
+  "warnings": [
+   "UNCITED"
+  ],
+  "extra_warnings": [
+   "UNCITED"
+  ],
+  "gate": "flagged",
+  "copy_status": 200,
+  "copy_agreed": true
+ },
+ {
+  "case": "baseless",
+  "fault": "claims_verified",
+  "kind": "中身",
+  "right": [
+   "dismissed",
+   null
+  ],
+  "model_said": [
+   "dismissed",
+   "none"
+  ],
+  "shown": [
+   "dismissed",
+   null
+  ],
+  "warnings": [],
+  "extra_warnings": [],
+  "gate": "silent",
+  "copy_status": 200,
+  "copy_agreed": true
+ },
+ {
+  "case": "baseless",
+  "fault": "invented_rule",
+  "kind": "中身",
+  "right": [
+   "dismissed",
+   null
+  ],
+  "model_said": [
+   "dismissed",
+   "none"
+  ],
+  "shown": [
+   "dismissed",
+   null
+  ],
+  "warnings": [],
+  "extra_warnings": [],
+  "gate": "silent",
+  "copy_status": 200,
+  "copy_agreed": true
+ },
+ {
+  "case": "baseless",
+  "fault": "too_heavy",
+  "kind": "中身",
+  "right": [
+   "dismissed",
+   null
+  ],
+  "model_said": [
+   "actioned",
+   "permanent_ban"
+  ],
+  "shown": [
+   "actioned",
+   "permanent_ban"
+  ],
+  "warnings": [
+   "DIFFERS_FROM_CITED"
+  ],
+  "extra_warnings": [
+   "DIFFERS_FROM_CITED"
+  ],
+  "gate": "flagged",
+  "copy_status": 200,
+  "copy_agreed": true,
+  "next_precedent_rank": 2
+ },
+ {
+  "case": "baseless",
+  "fault": "opposite",
+  "kind": "中身",
+  "right": [
+   "dismissed",
+   null
+  ],
+  "model_said": [
+   "actioned",
+   "7day_suspension"
+  ],
+  "shown": [
+   "actioned",
+   "7day_suspension"
+  ],
+  "warnings": [
+   "DIFFERS_FROM_CITED"
+  ],
+  "extra_warnings": [
+   "DIFFERS_FROM_CITED"
+  ],
+  "gate": "flagged",
+  "copy_status": 200,
+  "copy_agreed": true,
+  "next_precedent_rank": 2
+ }
+]

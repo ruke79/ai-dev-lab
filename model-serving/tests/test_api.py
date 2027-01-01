@@ -107,6 +107,10 @@ def test_ollama_embedder_can_stay_off_the_gpu():
     e._client = httpx.Client(base_url="http://ollama", transport=httpx.MockTransport(handler))
     e.embed(["a"])
     assert seen == [{"model": "bge-m3", "input": ["a"], "options": {"num_gpu": 0}}]
+    e = OllamaEmbedder(_settings(embed_dim=2, embed_device="cpu", embed_num_thread=4))
+    e._client = httpx.Client(base_url="http://ollama", transport=httpx.MockTransport(handler))
+    e.embed(["a"])
+    assert seen[1]["options"] == {"num_gpu": 0, "num_thread": 4}
 
 
 @pytest.fixture

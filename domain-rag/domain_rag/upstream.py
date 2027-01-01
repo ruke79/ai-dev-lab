@@ -114,12 +114,13 @@ class ModelServing:
 
 class Ollama:
     def __init__(self, base_url: str, model: str, *, num_ctx: int = 8192, timeout_s: float = 180.0,
-                 num_gpu: int | None = None, keep_loaded: bool = False, transport: httpx.BaseTransport | None = None):
+                 num_gpu: int | None = None, num_thread: int | None = None, keep_loaded: bool = False, transport: httpx.BaseTransport | None = None):
         self._http = httpx.Client(base_url=base_url, timeout=httpx.Timeout(timeout_s, connect=2.0), transport=transport)
         self._model = model
         # keep_alive はリクエストごとに上書きされる — 1 つでも付け忘れると、そのあと既定の 5 分で下ろされる。
         self._keep = {"keep_alive": -1} if keep_loaded else {}
-        self._options = {"num_ctx": num_ctx, "temperature": 0, **({} if num_gpu is None else {"num_gpu": num_gpu})}
+        self._options = {"num_ctx": num_ctx, "temperature": 0, **({} if num_gpu is None else {"num_gpu": num_gpu}),
+                         **({} if num_thread is None else {"num_thread": num_thread})}
         self._vision = False
 
     def chat(self, system: str, user: str) -> tuple[str, str]:

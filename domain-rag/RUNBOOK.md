@@ -155,6 +155,20 @@ curl -X POST localhost:8101/api/admin/ingest
 パスワードには、ドキュメントの例(`drag_reader` など)をそのまま使わないでください。8101 · 8103 · 8104 は外部に公開しません — `User-Role` · `User-Id` ヘッダーは
 ゲートウェイが認証したあとに付ける値であり、サービスはそのヘッダーをそのまま信頼します。
 
+### 2 回目からはまとめて起動する
+
+パスワードと設定を `.env` に書いておけば、8000 と 8101 〜 8104 を 1 つのコマンドで起動できます(PostgreSQL と Ollama は先に起動しておきます)。リポジトリの直下で:
+
+```bash
+cp .env.example .env && chmod 600 .env    # 初回だけ。CHANGE_ME を本物のパスワードに変える
+```
+
+```bash
+ops/run-services.sh start                 # 停止は stop · 状態は status · 設定を変えたら restart
+```
+
+書ける設定とその説明は [.env.example](../.env.example) にあります。`.env` を読むのは `ops/run-services.sh` だけで、上のように 1 つずつ起動したときや、`python -m …` のコマンドには効きません。
+
 ## 4. 正常性の確認
 
 ```bash
@@ -510,6 +524,7 @@ uvicorn app.main:app --port 8000
 | `MS_RERANK_MAX_LENGTH` | リランクに渡す長さの上限(トークン、デフォルト 512)。長いチャンクは後ろが切られる。256 に縮めると、本文が後ろにあるチャンクが上位から外れ、110 問のうち 2 問で回答を拒否した(ドキュメント単位の指標には出ない)。VRAM を空けるなら `MS_RERANK_DTYPE=fp16` を使う |
 | `MS_EMBED_DEVICE` | `auto`(デフォルト、Ollama に任せる) · `cpu`(Ollama に `num_gpu=0` を渡す)。LLM と bge-m3 が VRAM に一緒に載らないときは `cpu` — 質問 1 件の埋め込みは CPU でも約 0.02 秒の差 |
 | `DR_LLM_KEEP_LOADED` | `1` がデフォルト。クエリサービスの起動時に LLM を載せ、下ろされないようにし、終了時に下ろす。GPU メモリ(`gemma4:12b` で約 7 GiB)を使い続けるので、GPU をほかの用途に使うときはサービスを止める。強制終了(`kill -9`)では下りない — `ollama ps` で確かめ、`ollama stop <モデル>` で下ろす。`0` にすると、LLM が下りたあとの最初の回答のたびに検索も約 7 秒止まりうる。載ったかは `/health` の `llm`(`loading` · `loaded` · `failed`)で見る |
+| `MS_EMBED_NUM_THREAD` · `DR_LLM_NUM_THREAD` | 未設定がデフォルト(Ollama が物理コアの数を使う)。埋め込みを CPU で動かし、LLM の一部の層も CPU に残る構成で、それぞれが使う CPU スレッドの数。両方が全部のコアを使うと取り合って、どちらも遅くなる。物理コア 12 個の CPU では `DR_LLM_NUM_THREAD=6` で、回答と重なったときの検索の p50 が 302〜811 ms → 208 ms(experiments/05-llm-degradation)。LLM の設定なので、変えたら 8102 と 8104 を両方再起動する |
 | `DR_LLM_NUM_GPU` | 未設定がデフォルト。LLM を GPU に載せる層の数。未設定なら Ollama が空き VRAM で決め、回答の文面と速さが読み込みごとに変わりうる。測定を比べるときは固定する。**リランカーなどと GPU を分け合うなら、運用でも固定して余裕を残す** — 未設定だと Ollama が空きいっぱいまで載せ、あとからリランカーのメモリが増えたときに LLM が `CUDA error: out of memory` で落ち、載せ直すあいだ検索も約 10 秒止まった(2026-12-30、12GB の GPU、47/49 層) |
 
 **4. 切り替わったことを確認する**

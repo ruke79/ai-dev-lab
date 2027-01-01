@@ -59,12 +59,13 @@ def create_app(settings: Settings | None = None, *, reviewer: Reviewer | None = 
                     s.ollama_url, vision_model, num_ctx=s.llm_num_ctx, timeout_s=s.llm_timeout_s,
                     # 同じモデルを違う設定で呼ぶと、Ollama はそのたびに載せ直す(そのあいだ検索も止まる)。別のモデルなら層の数が違うので渡さない。
                     num_gpu=s.llm_num_gpu if vision_model == s.llm_model else None,
+                    num_thread=s.llm_num_thread if vision_model == s.llm_model else None,
                     keep_loaded=s.llm_keep_loaded and vision_model == s.llm_model), vision_model,
                 breaker=CircuitBreaker("ollama-vision"))
             state["reviewer"] = Reviewer(
                 s, pool, player, RagSearch(s.query_url),
                 Ollama(s.ollama_url, s.llm_model, num_ctx=s.llm_num_ctx, timeout_s=s.llm_timeout_s, num_gpu=s.llm_num_gpu,
-                       keep_loaded=s.llm_keep_loaded),
+                       num_thread=s.llm_num_thread, keep_loaded=s.llm_keep_loaded),
                 search_breaker=CircuitBreaker("rag-query"), llm_breaker=CircuitBreaker("ollama"), screenshots=reader)
         yield
         if pool is not None:
