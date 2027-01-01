@@ -21,6 +21,10 @@ import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import _venv  # noqa: E402
+
+_venv.ensure()      # 仮想環境の外から打たれたら、domain-rag の仮想環境で動かし直す
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(ROOT / "domain-rag"))
 
