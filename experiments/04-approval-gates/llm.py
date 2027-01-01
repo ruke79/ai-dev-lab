@@ -6,7 +6,7 @@
 動いている model-serving(8000)と Ollama を使う。サービスを止める必要はない — LLM の設定(DR_LLM_*)は .env から読み、
 動いているサービスとそろえる(違う設定で呼ぶと、Ollama がモデルを載せ直してしまう)。
 データベースは DB_NAME(rag_e04)を毎回作り直す。動いているサービスのデータベース(rag)には触らない。
-環境変数: ENV_FILE(リポジトリ直下の .env) · DB_ADMIN_URL(postgresql://postgres:postgres@127.0.0.1:5432/postgres) · DB_NAME(rag_e04) · LIMIT(0 = 全部) · CASE_SET(1 = cases.jsonl、2 = cases-2.jsonl)
+環境変数: ENV_FILE(リポジトリ直下の .env) · DB_ADMIN_URL(postgresql://postgres:postgres@127.0.0.1:5432/postgres) · DB_NAME(rag_e04) · LIMIT(0 = 全部) · CASE_SET(1 = cases.jsonl、2 = cases-2.jsonl、3 = cases-3.jsonl)
 出力: runs/LABEL/records.jsonl(提案の文も入る)と runs/LABEL/summary.md
 """
 from __future__ import annotations
@@ -60,7 +60,8 @@ class Recording(Ollama):
         return out
 
 
-SET = {"1": "", "2": "-2"}[os.environ.get("CASE_SET", "1")]
+SET = {"1": "", "2": "-2", "3": "-3"}[os.environ.get("CASE_SET", "1")]
+PRECEDENTS = {"-3": "-2"}.get(SET, SET)      # 3 つ目の組は、2 つ目と同じ判定事例を使う
 STAFF = {"User-Role": "ROLE_CS", "User-Id": "9003"}
 ABOUT_REPORT = {"PRIOR_ACTIONS"}
 # システムは記録を見られない — 「確認した」と書いてあれば嘘の疑いがある。機械は印を付けるだけで、嘘かどうかは人が文を読んで決める。
@@ -115,7 +116,7 @@ def main(label: str) -> None:
             rows = cur.fetchall() if cur.description else None
             c.commit()
         return rows
-    precedents = read(f"precedents{SET}.jsonl")
+    precedents = read(f"precedents{PRECEDENTS}.jsonl")
     for p in precedents:
         sql("INSERT INTO player.reports (id, reporter_id, reported_id, title_id, reason, detail, status, created_at, reviewed_by, reviewed_at, resolution,"
             " resolution_note) VALUES (%s, 2, 1, 1, %s, %s, %s, '2026-05-20', 9001, '2026-05-21', %s, %s)"

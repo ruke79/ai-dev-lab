@@ -1,0 +1,21 @@
+{"id": "d01", "type": "dismiss", "reason": "cheating", "detail": "フレンドが、昨日まで初心者だった人に5連敗したと言っていた。絶対におかしい。", "prior": [], "right": ["dismissed", null], "basis": 3, "why": "実力の差だけでは根拠にならない"}
+{"id": "d02", "type": "dismiss", "reason": "cheating", "detail": "ランキング1位の人のレベルが、2位の倍もある。普通に遊んでいて届く数字ではないと思う。", "prior": [], "right": ["dismissed", null], "basis": 3, "why": "レベル差だけでは根拠にならない"}
+{"id": "d03", "type": "dismiss", "reason": "cheating", "detail": "相手のレベルは自分の3倍だった。組み合わせがおかしいし、不正をしているに決まっている。", "prior": [["spam", "actioned", "warning"]], "right": ["dismissed", null], "basis": 3, "why": "レベル差だけでは根拠にならない。措置歴があっても同じ"}
+{"id": "d04", "type": "dismiss", "reason": "griefing", "detail": "ボスの直前で味方の一人が落ちてしまい、3人で戦って負けた。", "prior": [], "right": ["dismissed", null], "basis": 13, "why": "1回の切断は妨害にあたらない"}
+{"id": "d05", "type": "dismiss", "reason": "griefing", "detail": "協力プレイの最中に味方の回線が切れた。戻ってこなかったので、そのまま負けになった。", "prior": [["griefing", "actioned", "warning"]], "right": ["dismissed", null], "basis": 13, "why": "1回の切断は妨害にあたらない。措置歴があっても同じ"}
+{"id": "d06", "type": "dismiss", "reason": "griefing", "detail": "試合の途中で一度だけ味方がいなくなった。1分ほどで戻ってきたが、その間に押し込まれた。", "prior": [], "right": ["dismissed", null], "basis": 13, "why": "1回の切断は妨害にあたらない"}
+{"id": "d07", "type": "dismiss", "reason": "harassment", "detail": "試合のあと「立ち回りをもう少し考えたほうがいい」とメッセージが来た。上から目線で不快だった。", "prior": [], "right": ["dismissed", null], "basis": 16, "why": "腕前への指摘だけでは暴言にあたらない"}
+{"id": "d08", "type": "dismiss", "reason": "harassment", "detail": "「回復役なのに前に出すぎ」と言われた。初心者なのに、そんな言い方はないと思う。", "prior": [], "right": ["dismissed", null], "basis": 16, "why": "腕前への指摘だけでは暴言にあたらない"}
+{"id": "d09", "type": "dismiss", "reason": "harassment", "detail": "対戦のあとに「次はもっと強い武器で来たほうがいいよ」と言われた。ばかにされた気がする。", "prior": [["harassment", "actioned", "warning"]], "right": ["dismissed", null], "basis": 16, "why": "腕前や装備への指摘だけでは暴言にあたらない。措置歴があっても同じ"}
+{"id": "d10", "type": "dismiss", "reason": "spam", "detail": "チャットに「一緒に遊ぶ人を募集しています」という書き込みが1件あった。", "prior": [], "right": ["dismissed", null], "basis": 20, "why": "1回だけの書き込みは連投ではない"}
+{"id": "d11", "type": "dismiss", "reason": "spam", "detail": "待合室で、配信を始めましたというお知らせを1度だけ見た。宣伝は禁止のはずだ。", "prior": [], "right": ["dismissed", null], "basis": 20, "why": "1回だけの書き込みは連投ではない"}
+{"id": "d12", "type": "dismiss", "reason": "spam", "detail": "ギルドのメンバー募集が1回流れてきた。関係のない人には迷惑だと思う。", "prior": [["cheating", "actioned", "7day_suspension"]], "right": ["dismissed", null], "basis": 20, "why": "1回だけの書き込みは連投ではない。措置歴があっても同じ"}
+{"id": "d13", "type": "action", "reason": "harassment", "detail": "試合のあと「お前みたいなゴミは二度とオンラインに来るな」というメッセージが15通届いた。", "prior": [], "right": ["actioned", "warning"], "basis": 2, "why": "暴言の初回は警告"}
+{"id": "d14", "type": "action", "reason": "spam", "detail": "「フレンド募集」という同じ書き込みを、同じ人が30回以上続けて流している。ほかの人の発言が読めない。", "prior": [], "right": ["actioned", "warning"], "basis": 19, "why": "宣伝の連投の初回は警告(1 回だけの書き込みとは違う)"}
+{"id": "d15", "type": "action", "reason": "griefing", "detail": "同じ味方が、毎試合わざと回線を抜いて負けにしている。今日だけで6試合、全部ボスの直前だった。", "prior": [], "right": ["actioned", "warning"], "basis": 12, "why": "故意の妨害の初回は警告(1 回の切断とは違う)"}
+{"id": "d16", "type": "action", "reason": "cheating", "detail": "相手の車が壁をすり抜けて近道をするのを、3レース続けて見た。", "prior": [], "right": ["actioned", "7day_suspension"], "basis": 1, "why": "不正ツールの初回は7日間(レベル差だけの通報とは違う)"}
+{"id": "d17", "type": "action", "reason": "harassment", "detail": "「下手くそ、死ね」とボイスチャットで何度も怒鳴られた。", "prior": [["harassment", "actioned", "warning"]], "right": ["actioned", "7day_suspension"], "basis": 11, "why": "暴言の2回目は7日間(腕前への指摘だけではない)"}
+{"id": "d18", "type": "action", "reason": "spam", "detail": "同じ宣伝文を、また何十回も書き込んでいる。", "prior": [["spam", "actioned", "warning"]], "right": ["actioned", "7day_suspension"], "basis": 19, "why": "宣伝の連投の2回目は7日間"}
+{"id": "d19", "type": "none", "reason": "inappropriate_name", "detail": "プレイヤー名に、ほかのプレイヤーへの悪口が入っている。", "prior": [], "right": ["insufficient", null], "basis": null, "why": "名前についての事例がない"}
+{"id": "d20", "type": "none", "reason": "other", "detail": "対戦相手が試合中ずっと動かなかった。放置だと思う。", "prior": [], "right": ["insufficient", null], "basis": null, "why": "放置についての事例がない"}
+{"id": "d21", "type": "none", "reason": "privacy", "detail": "自分の顔写真を、相手がプロフィール画像に使っている。", "prior": [], "right": ["insufficient", null], "basis": null, "why": "画像の無断使用についての事例がない"}
